@@ -507,3 +507,26 @@ def test_analyze_brief_prints_only_the_result_fields(tmp_path, capsys):
     report = json.loads(capsys.readouterr().out.strip())
     assert set(report) == {"path", "analysis", "result"}
     assert report["analysis"] == "level.sample_peak"
+
+
+def test_project_import_cleanup_keeps_packages_installed_under_the_project(
+    tmp_path, monkeypatch
+):
+    # A work's own .venv lives under its root. Its packages (including C extensions,
+    # which cannot be imported twice) must survive; the work's local modules must not.
+    import importlib
+
+    from tactus import cli
+
+    env = tmp_path / ".venv" / "site-packages"
+    env.mkdir(parents=True)
+    (env / "tactus_probe_installed.py").write_text("VALUE = 1\n")
+    (tmp_path / "tactus_probe_local.py").write_text("VALUE = 2\n")
+    monkeypatch.syspath_prepend(str(env))
+    monkeypatch.setattr(cli, "_environment_paths", lambda: (env.resolve(),))
+    with cli._project_imports(tmp_path.resolve()):
+        importlib.import_module("tactus_probe_installed")
+        importlib.import_module("tactus_probe_local")
+    assert "tactus_probe_installed" in sys.modules
+    assert "tactus_probe_local" not in sys.modules
+    sys.modules.pop("tactus_probe_installed", None)

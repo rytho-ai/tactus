@@ -262,7 +262,7 @@ def load_audio(
     channels: int = 2,
     trim_db: float | None = None,
 ) -> np.ndarray:
-    """Read a material and return float32 `(frames, channels)` at `sample_rate`.
+    """Read a pinned `"sha256:<hex>"` ref (`str`) or local `Path` and return float32 `(frames, channels)` at `sample_rate`.
 
     `ref_or_path` is a `"sha256:<hex>"` material ref (resolved through `material()`, so the
     resolution is recorded the same as any other material) or a `Path` `material()` already

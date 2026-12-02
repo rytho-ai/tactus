@@ -29,7 +29,7 @@ import time
 from dataclasses import dataclass, field
 from importlib.metadata import version
 from pathlib import Path
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 import numpy as np
 
@@ -48,7 +48,14 @@ from .inputs import MaterialError, ToolError, _record_snapshot, _replay, _reset_
 from .inputs.pool import hash_file
 from .store import OutputStore
 
-__all__ = ["InvalidParameters", "RunError", "parse_params", "run"]
+__all__ = ["InvalidParameters", "RenderResult", "RunError", "parse_params", "run"]
+
+
+class RenderResult(TypedDict):
+    sample_rate: int
+    outputs: dict[str, np.ndarray]  # e.g. {"mix": audio}
+    takes: NotRequired[dict[str, np.ndarray]]
+    map: NotRequired[dict[str, Any]]
 
 
 def _stop(process: subprocess.Popen[str]) -> None:
@@ -82,7 +89,7 @@ def run(
     checkpoint: bool = True,
     param_files: dict[str, str | Path] | None = None,
 ) -> dict[str, Any]:
-    """Execute source's render(**params), returning paths to a completed new run.
+    """Execute source's keyword-only `render(*, **params) -> RenderResult` (`{"sample_rate": int, "outputs": {"mix": audio}}`), returning paths to a completed new run.
 
     Relative assets/imports resolve from the source directory. Overrides leave
     source unchanged. Child diagnostics go to stderr; this function prints no

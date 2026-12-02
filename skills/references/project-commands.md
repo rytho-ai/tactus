@@ -246,8 +246,9 @@ parameters keyword-only. They remain directly callable from Python.
 
 Parameters become flags: `window_ms: float = 100` becomes `--window-ms 100`. Parameters
 without defaults are required. `bool` becomes `--flag` / `--no-flag`; `str`, `int`, `float`
-use those types; lists/dicts and other annotations parse JSON. An unannotated flag takes a
-string. Use annotations and JSON-valued defaults. `out`, `brief`, an exporter's `replace`,
+use those types. `list[str]` accepts comma-separated names (`drums,bass`) or a JSON
+list; other lists, dicts and annotations parse JSON. An unannotated flag takes a string.
+Use annotations and JSON-valued defaults. `out`, `brief`, an exporter's `replace`,
 help and dispatch fields are reserved; a parameter with one of these names is an error.
 Type parsing does not replace validation inside your function.
 
@@ -378,8 +379,8 @@ reusable materials; `take export` transfers one of those bundles.
 Export verifies the checkpoint's array and receipt hashes. `wav` defaults to the identical
 PCM24 conversion and filenames used by `run`; FLOAT casts to float32 and DOUBLE to float64,
 preserving headroom. `flac` and `stems` encode PCM24 with clipping counts. `stems` defaults to
-every named output except literal `mix`; explicit `--names` selects a JSON list. `wav` and
-`flac` default to every output and accept the same `--names`. No exporter
+every named output except literal `mix`; explicit `--names` selects comma-separated names
+or a JSON list. `wav` and `flac` default to every output and accept the same `--names`. No exporter
 resamples, aligns, normalizes or assumes stems sum to the master. Older runs/excerpts without
 `render.json` use verified saved WAVs; the record labels this `published-pcm`, whose lost
 precision/headroom cannot be recovered. A corrupt checkpoint fails instead of using PCM.
@@ -418,7 +419,7 @@ Exporters without them are called as before. `export.json` records `source.map` 
 
 None of these resamples, normalizes, mixes or trims; `web --bit-depth 16` rounds samples only when asked.
 
-- **`web --codec wav|flac|aac|opus [--bitrate 224k] [--bit-depth 16] [--names JSON] [--peaks 2000 | 0]`** writes
+- **`web --codec wav|flac|aac|opus [--bitrate 224k] [--bit-depth 16] [--names NAMES] [--peaks 2000 | 0]`** writes
   `audio/<name>-<sha8>.<ext>` (`sha8` from the PCM24 WAV's sha256, the run's own WAV name) and
   `bundle.json` (`kind` `tactus.web-bundle`): `source` (`run`: the run directory's name only,
   since bundles get published; `export.json` keeps the path; `manifest_sha256`,
