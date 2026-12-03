@@ -3,8 +3,197 @@
 Use `tactus.bridges.reaper` to call REAPER's native ReaScript Lua from Python,
 co-work in a live project, or hand completed audio to a native project. REAPER runs
 separately; the bridge has no MCP dependency. Python remains the work's source, and ordinary Lua owns
-DAW-specific decisions. The [ReaScript API](https://www.reaper.fm/sdk/reascript/reascripthelp.html)
+DAW-specific decisions. Tested on REAPER 7.83. The [ReaScript API](https://www.reaper.fm/sdk/reascript/reascripthelp.html)
 is the function reference; REAPER can generate documentation for its installed version.
+For official-page lookup, local documentation and a read-only availability query,
+see [Read native DAW API documentation](daw-api.md#reaper-check-the-installed-api).
+
+## Start the bridge
+
+Install the script once, then run it in REAPER:
+
+```bash
+tactus connect
+```
+
+This copies the bundled `TactusMCP.lua` to `<REAPER resource>/Scripts/` and prints its
+path. `--reaper-path DIR` overrides the resource directory (find it through Options →
+Show REAPER resource path); `--check` only reports state. Existing differing files are
+backed up under `<resource>/.tactus-backups/`. No separate download is needed, and the
+installer leaves startup scripts and the open project alone. The same command installs
+Live's script and, with `--host codex`, registers the Codex MCP entry; see
+[MCP](#connect-an-existing-conversation-through-mcp).
+
+In REAPER, open Actions, choose **ReaScript: Load**, select the printed path, then run
+the new Action. Keep it running while using the bridge. On macOS, while REAPER is
+closed, `open -a REAPER "<installed path>"` launches REAPER and runs the script in
+one step. If an older `tactus-mcp.lua` or `Tactus MCP.lua` Action was registered, stop
+and remove it after loading the new one, then delete the old script file.
+
+To stop the bridge, end its Action or quit REAPER. After updating Tactus, rerun
+`tactus connect`, then stop and rerun the Action; the project need not be reopened.
+The script has the same
+native/file access as a ReaScript you write yourself. Use an isolated REAPER
+configuration for automated experiments.
+
+Without `tactus connect`, print the packaged path from the work's locked environment and
+load that file the same way:
+
+```bash
+uv run python -c 'from tactus.bridges.reaper import script; print(script())'
+```
+
+```python
+from tactus.bridges import reaper
+
+resource = "/your/REAPER/resource-directory"
+info = reaper.execute("return {version=reaper.GetAppVersion(), tracks=reaper.CountTracks(0)}",
+                      resource_path=resource)
+```
+
+### Queues and several REAPER processes
+
+Each run of the script creates its own queue at
+`<resource>/tactus-bridge/instances/<id>/` (`requests/`, `responses/`, `heartbeat.json`).
+The random `<id>` is the process's `connection_id`; the heartbeat is refreshed about
+once a second, and a heartbeat older than 10 seconds counts as stale. On exit the
+script removes its heartbeat and its empty queue directories; a directory that still
+holds unread replies is kept. A script from before isolated queues used `tactus-bridge/`
+directly: it still serves calls that name no target while no isolated bridge is ready,
+and cannot take an explicit `connection_id` or `project_id`; reload the packaged
+script to replace it.
+
+`reaper.connections(resource_path=...)` lists ready processes (`connection_id`,
+`version`, `isolated`). With several ready, a call without `connection_id` fails rather
+than choosing one; pass `connection_id=` to `execute`. Add `project_id=` to require
+that a tab (`tostring` of its project handle, listed by `tactus_connections`) still be
+active when the code starts. IDs are runtime-only and change when REAPER restarts.
+`reaper_support` helpers and `export_project` take no `connection_id`, so they need
+exactly one ready bridge.
+
+## Connect an existing conversation through MCP
+
+The optional stdio server exposes `reaper_status`, `reaper_execute`, and shared
+`tactus_connections` discovery; it runs no model and starts no agent conversation.
+Native Lua uses the same bridge as Python. The live RPP remains the user's project;
+accepted state/audio becomes a pinned input only when the work explicitly adopts it.
+MCP tool replies are not render receipts.
+
+Install the extra in the environment that will start the server, then connect Codex:
+
+```bash
+uv tool install --python 3.12 --editable '.[mcp]'   # from a checkout
+tactus connect --host codex
+```
+
+`--host codex` registers `tactus-mcp` as `<this environment's python> -m tactus.mcp`;
+an existing entry with a different command is reported as a conflict, not replaced.
+Then start the bridge as above. In a development checkout use `uv sync --extra mcp`
+and `uv run tactus connect --host codex`.
+
+REAPER and the MCP server must share the local filesystem. One `tactus-mcp` connection
+serves both REAPER and Live: with no arguments it finds both usual locations, and
+`--reaper-path /absolute/REAPER/resources` sets a custom REAPER directory (`--live-path`
+is Live's installed `TactusMCP` directory). For other hosts, register the absolute path
+of the `tactus-mcp` executable (or `<python> -m tactus.mcp`, using the environment's
+`Scripts/python.exe` on Windows):
+
+```json
+{
+  "mcpServers": {
+    "tactus-mcp": {
+      "command": "/absolute/path/to/tactus-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+```bash
+codex mcp add tactus-mcp -- /absolute/path/to/tactus-mcp
+claude mcp add --transport stdio tactus-mcp -- /absolute/path/to/tactus-mcp
+```
+
+Run the `claude` command from the intended project. Quote paths containing spaces. These commands
+write host configuration; they do not start a replacement agent. Formats vary by host:
+the JSON above is the common `mcpServers` form, while Codex uses TOML behind its CLI.
+See [Codex MCP](https://developers.openai.com/codex/mcp/) and
+[Claude Code MCP](https://code.claude.com/docs/en/mcp).
+
+`tactus mcp` also works, but the launcher then selects the current work's environment,
+which needs the MCP extra too. The server does not depend on a song's lock.
+
+Configure MCP once before the conversation. The server can start before REAPER or
+the bridge: `reaper_status` reports `unavailable` with setup paths/reason. Later start
+the bridge and call status again on the same connection; `ready` includes the active
+project, selected tracks/items, time selection and tempo/meter at the edit cursor. No
+MCP reload is needed when only the DAW connection changes. If adding the MCP
+configuration during an existing chat, use that host's supported reload/reconnect
+mechanism; arbitrary hosts/sessions do not share one hot-load contract. This is tool
+access from the original chat, not mirroring chat into REAPER.
+
+Call `tactus_connections` first when more than one REAPER process or project tab may
+be open. It lists each process's `connection_id`, whether it is `guarded` (isolated
+queue), and its open `project_id` values. Pass both IDs to `reaper_status` and
+`reaper_execute` for guarded work. The target tab must still be active when native
+code starts; switch tabs deliberately and read status again before editing. An omitted
+`connection_id` fails when several processes are ready.
+
+Ask the agent to call `reaper_status`, then inspect the intended native scope before
+an edit. For example, `reaper_execute` accepts:
+
+```json
+{
+  "code": "return {version=reaper.GetAppVersion(), tracks=reaper.CountTracks(0)}",
+  "args": null,
+  "timeout": 30,
+  "undo": null
+}
+```
+
+Optional `connection_id` and `project_id` complete the fields. It returns `{"result": ...}` in structured content and JSON text. `args` is finite
+JSON data, preserved without interpreting JSON-looking strings; native values use
+the ordinary bridge encoding. Exceptions are MCP tool errors (`isError`), including
+native error text and timeout/late-reply paths. Status distinguishes `unavailable`
+from `completion_unknown`. Empty native Lua tables become `{}`, including empty
+selection lists. Project instance is runtime identity, not a persistent GUID.
+
+Calls are serialized per connection. Once a native request starts, the server keeps
+its worker until bridge completion/timeout even if the MCP caller has already received
+a cancellation acknowledgement. Cancellation does not cancel Lua or roll back edits.
+Other servers/human edits are not locked. Use
+short operations, actual scope checks and explicit Undo; follow the recovery section
+after errors/timeouts. Set the host's tool timeout above the requested native timeout
+when needed. Stdout is protocol-only; diagnostics use stderr. Disconnecting MCP
+leaves REAPER and its bridge Action running. Stop the Action separately to disconnect
+the native side. This entry adds no HTTP listener, account or automatic DAW launch.
+
+## Write ordinary Lua
+
+`execute(code, *, resource_path, args=None, timeout=30, undo=None, connection_id=None,
+project_id=None)` waits for native execution and returns the first Lua result. Supply data through `args`, so paths,
+quotes and Unicode are encoded correctly instead of interpolated into Lua source:
+
+```python
+result = reaper.execute('''
+local track = reaper.GetTrack(0, args.index)
+assert(track, 'Track does not exist')
+reaper.SetMediaTrackInfo_Value(track, 'D_VOL', args.gain)
+return {guid=reaper.GetTrackGUID(track), gain=reaper.GetMediaTrackInfo_Value(track, 'D_VOL')}
+''', resource_path=resource, args={"index": 0, "gain": 0.5}, undo="Set track gain")
+```
+
+Args accept strings, paths, finite numbers, booleans, lists/tuples and string-key
+dictionaries. Lists become 1-based Lua tables. `None` becomes native `nil`, which
+removes table fields and can create array holes; use explicit flags/values when
+positions must be retained. Integers must fit signed 64 bits.
+
+Return finite JSON values: dense tables become lists, string-key tables become
+dicts, an empty table becomes `{}`, and nil becomes None. Return GUIDs or inspected
+data for native handles. Sparse/mixed tables, cycles, functions, userdata and
+non-finite numbers raise `BridgeError`; values are never silently truncated.
+`print` is forwarded to Python stderr. The interface does not wrap each reaper.*
+function or impose notes, tracks, routing or session data types on the work.
 
 ## Choose the lifecycle path
 
@@ -91,188 +280,6 @@ and plugin setup in optional, plugin-specific recipes; only extract shared mecha
 after repeated needs across plugins establish a common contract. Sound search and
 choice remain authored. Renaming or wrapping a proprietary file does not establish
 compatibility with a host-supported format.
-
-## Connect an existing conversation through MCP
-
-The optional stdio server exposes `reaper_status`, `reaper_execute`, and shared
-`tactus_connections` discovery; it runs no
-model and starts no agent conversation. Native Lua uses the same bridge as Python.
-The live RPP remains the user's project; accepted state/audio becomes a pinned input
-only when the work explicitly adopts it. MCP tool replies are not render receipts.
-
-Install the extra in the environment that will start the server. From a checkout:
-
-```bash
-uv sync --extra mcp
-uv run tactus connect --host codex
-```
-
-This copies the bundled REAPER script into the REAPER resource directory and registers
-the `tactus-mcp` Codex connection. No separate GitHub download is needed. Use
-`--reaper-path DIR` for a custom REAPER resource directory; `--check` only reports
-state. The command prints the installed `TactusMCP.lua` path. In REAPER, open Actions,
-choose **ReaScript: Load**, select that path, then run the new Action. On macOS, while
-REAPER is closed, `open -a REAPER "<installed path>"` launches REAPER and runs the script
-in one step. If an older
-`tactus-mcp.lua` or `Tactus MCP.lua` Action was registered, stop and remove it after
-loading the new one, then delete the old script file. Updating
-Tactus requires rerunning `tactus connect`, then stopping and rerunning the Action.
-The installer does not change existing startup scripts or the current project.
-
-REAPER and the MCP server must share the local filesystem. The script has full
-native ReaScript/file access, just as through the ordinary Python bridge.
-
-Each native poll rereads the request directory, bypassing REAPER's cached listing
-so newly submitted commands can be seen on that poll. After updating Tactus, stop
-and rerun the bridge Action to load its new source; the project need not be reopened.
-
-Configure one `tactus-mcp` MCP connection for both REAPER and Live. The
-`tactus connect --host codex` command handles Codex. For other hosts, use an absolute
-executable path. The no-argument command finds both usual bridge locations;
-append `--reaper-path /absolute/REAPER/resources` for a custom REAPER location:
-
-```json
-{
-  "mcpServers": {
-    "tactus-mcp": {
-      "command": "/absolute/path/to/checkout/.venv/bin/python",
-      "args": ["-m", "tactus.mcp"]
-    }
-  }
-}
-```
-
-On Windows use the environment's `Scripts/python.exe`. This executable belongs to
-the installation with the extra, independently of any song's lock. Alternatively,
-use an absolute `uv` executable with args `run --project /absolute/checkout --locked
---extra mcp python -m tactus.mcp`.
-
-For a global installation, from the checkout run
-`uv tool install --python 3.12 --editable '.[mcp]'` and use the absolute path of
-`tactus-mcp` as command, without arguments.
-`tactus mcp` is also available, but the normal Tactus launcher
-selects the current work's environment; that work must have the MCP extra too.
-
-For Codex CLI, add the same executable and arguments:
-
-```bash
-codex mcp add tactus-mcp -- /absolute/path/to/checkout/.venv/bin/python -m tactus.mcp
-```
-
-For Claude Code, from the intended project:
-
-```bash
-claude mcp add --transport stdio tactus-mcp -- /absolute/path/to/checkout/.venv/bin/python -m tactus.mcp
-```
-
-Quote each path containing spaces when using a shell. These commands write host
-configuration; they do not start a replacement agent. Host configuration formats
-vary: the JSON above is the common `mcpServers` form, while Codex uses TOML behind
-its CLI. See [Codex MCP](https://developers.openai.com/codex/mcp/) and
-[Claude Code MCP](https://code.claude.com/docs/en/mcp) for configuration/status UI.
-
-Configure MCP once before the conversation. The server can start before REAPER or
-the bridge: `reaper_status` reports `unavailable` with setup paths/reason. Later run
-the bridge, and call status again from the same conversation/connection; `ready`
-includes the active project, selected tracks/items, time selection and tempo/meter
-at the edit cursor. No MCP reload is needed when only the DAW connection changes.
-If adding the MCP configuration during an existing chat, use that host's supported
-reload/reconnect mechanism; arbitrary hosts/sessions do not share one hot-load
-contract. This is tool access from the original chat, not mirroring chat into REAPER.
-
-For multiple REAPER processes or project tabs, call `tactus_connections` first.
-It lists runtime `connection_id` values and each process's open `project_id` values.
-Pass both IDs to `reaper_status` and `reaper_execute` for guarded work. The target
-tab must still be active when native code starts; switch tabs deliberately and read
-status again before editing. A host restart invalidates these IDs. If several
-processes are ready, an omitted `connection_id` fails instead of choosing one.
-Each process uses an isolated queue after the packaged Action is reloaded.
-An older fixed-queue bridge still accepts omitted targets for compatibility, but
-cannot guard explicit targets.
-
-Ask the agent to call `reaper_status`, then inspect the intended native scope before
-an edit. For example, `reaper_execute` accepts:
-
-```json
-{
-  "code": "return {version=reaper.GetAppVersion(), tracks=reaper.CountTracks(0)}",
-  "args": null,
-  "timeout": 30,
-  "undo": null
-}
-```
-
-It returns `{"result": ...}` in structured content and JSON text. `args` is finite
-JSON data, preserved without interpreting JSON-looking strings; native values use
-the ordinary bridge encoding. Exceptions are MCP tool errors (`isError`), including
-native error text and timeout/late-reply paths. Status distinguishes `unavailable`
-from `completion_unknown`. Empty native Lua tables become `{}`, including empty
-selection lists. Project instance is runtime identity, not a persistent GUID.
-
-Calls in each server are serialized. Once a native request starts, the server keeps
-its worker until bridge completion/timeout even if the MCP caller has already received
-a cancellation acknowledgement. Cancellation does not cancel Lua or roll back edits.
-Other servers/human edits are not locked. Use
-short operations, actual scope checks and explicit Undo; follow the recovery section
-after errors/timeouts. Set the host's tool timeout above the requested native timeout
-when needed. Stdout is protocol-only; diagnostics use stderr. Disconnecting MCP
-leaves REAPER and its bridge Action running. Stop the Action separately to disconnect
-the native side. This entry adds no HTTP listener, account or automatic DAW launch.
-
-## Start the connection
-
-REAPER and Tactus must share the local filesystem. In the work's locked environment:
-
-```bash
-uv run python -c 'from tactus.bridges.reaper import script; print(script())'
-```
-
-In REAPER's Actions list, load that Lua file with ReaScript → Load, then run it.
-Keep it running while using the bridge. Each run creates its own queue at
-`tactus-bridge/instances/<connection_id>/` under REAPER's resource directory and, on exit,
-removes its heartbeat and empty queue directories; a queue still holding unread replies
-is kept. Find that directory through Options → Show REAPER resource path.
-Use an isolated REAPER configuration for automated experiments. No startup script,
-control surface, extension or account is installed automatically.
-
-```python
-from tactus.bridges import reaper
-
-resource = "/your/REAPER/resource-directory"
-info = reaper.execute("return {version=reaper.GetAppVersion(), tracks=reaper.CountTracks(0)}",
-                      resource_path=resource)
-```
-
-The script has the same native/file access as a ReaScript you write yourself.
-Load/run it once per REAPER instance; end its running action or quit REAPER to stop.
-
-## Write ordinary Lua
-
-`execute(code, *, resource_path, args=None, timeout=30, undo=None, connection_id=None,
-project_id=None)` waits for native
-execution and returns the first Lua result. Supply data through `args`, so paths,
-quotes and Unicode are encoded correctly instead of interpolated into Lua source:
-
-```python
-result = reaper.execute('''
-local track = reaper.GetTrack(0, args.index)
-assert(track, 'Track does not exist')
-reaper.SetMediaTrackInfo_Value(track, 'D_VOL', args.gain)
-return {guid=reaper.GetTrackGUID(track), gain=reaper.GetMediaTrackInfo_Value(track, 'D_VOL')}
-''', resource_path=resource, args={"index": 0, "gain": 0.5}, undo="Set track gain")
-```
-
-Args accept strings, paths, finite numbers, booleans, lists/tuples and string-key
-dictionaries. Lists become 1-based Lua tables. `None` becomes native `nil`, which
-removes table fields and can create array holes; use explicit flags/values when
-positions must be retained. Integers must fit signed 64 bits.
-
-Return finite JSON values: dense tables become lists, string-key tables become
-dicts, an empty table becomes `{}`, and nil becomes None. Return GUIDs or inspected
-data for native handles. Sparse/mixed tables, cycles, functions, userdata and
-non-finite numbers raise `BridgeError`; values are never silently truncated.
-`print` is forwarded to Python stderr. The interface does not wrap each reaper.*
-function or impose notes, tracks, routing or session data types on the work.
 
 ## Use REAPER to make audio
 

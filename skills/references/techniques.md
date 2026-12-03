@@ -13,6 +13,7 @@ synthesis in any proportion.
 | Resample your own output | Render a part, then treat the render as new material: pitch it, reverse it, slice it, granulate it | Transitions, fills and textures should belong to this piece | Any device on your own arrays |
 | Texture from anything | Stretch, granulate or freeze a short recording into pads, risers and atmospheres | A section needs air or motion without a new melodic idea | [`synth.grains`](synth.md), `dsp.spectral` |
 | Layer recorded with synthesized | Put a sample's attack on a synthesized body, or a synthesized sub under a recorded bass | Each source lacks what the other has | `sampler`, `synth`, `dsp` |
+| Section transitions and scenes | Replace only the short window before a downbeat with a move (stutter, reverse, brake, crush) punched in without moving time; colour a span with a filter, chorus and room, echo throw or wow | A form needs hand-made turns between sections and sections that sound different from one another | `timing.punch`, `dsp.varispeed`, `dsp.crush`, `dsp.svf`, `dsp.delay`; [example](../examples/transitions.py) |
 | Step-sequenced pattern | Write rhythm as a grid with accents and swing | A part is a repeating figure best seen as steps | `devices.steps`, `timing.euclid` |
 
 ## Working with material you cannot hear
@@ -29,7 +30,7 @@ key to fit the material. Each is a creative choice.
 Bringing in a recording from outside (a record, a download, a field recording): pin it
 with `tactus material add` before using it, and keep a note of what it is and where it came
 from. Then measure what a library sample would have told you on its label: how far it sits
-from concert pitch (`tactus analyze spectral tuning`; old transfers are often tens of cents
+from concert pitch (`tactus listen spectral tuning`; old transfers are often tens of cents
 off, and anything you add must match it or it must be retuned), whether the tempo drifts, whether the two channels are the
 same signal, where voices are absent, and how much noise sits before the music starts
 (usable as a texture). Whether the result may be published is the user's decision; say what

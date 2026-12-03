@@ -63,6 +63,15 @@ waveform, ratio, decay and grain choice is the example's own; rewrite them freel
 
 Run them like the others, for example `tactus run voices.py --out runs/voices`.
 
+## Processor checks
+
+- [delay_probe.py](delay_probe.py) checks repeat timing and feedback from one impulse.
+- [filter_probe.py](filter_probe.py) checks a low-pass response and block continuity
+  against known answers, including bypass and lost-state controls.
+
+Run these directly with the work's Python. See [Signal checks](../compose/references/signal-checks.md)
+for how to adapt each probe to another processor.
+
 ## Devices example
 
 - [devices.py](devices.py): a melody played on one sampled note with a sustain loop, a
@@ -72,14 +81,16 @@ Run them like the others, for example `tactus run voices.py --out runs/voices`.
 
 ## Transitions example
 
-- [transitions.py](transitions.py): a synthesized four-bar loop with stutter, reverse,
-  brake and crush moves punched before downbeats, plus radio, chorus/room, dub echo and
-  wow scenes. Run `tactus run transitions.py --out runs/transitions` from a work.
+- [transitions.py](transitions.py): a synthesized four-bar loop with section moves punched
+  into the window before a downbeat (a stutter opening a filter, a reversed downbeat, a
+  turntable brake, a crushed grain) and scenes over spans (radio band limit, washy chorus
+  and room, a dub echo throw, a deepening wow). `uv run python transitions.py out.wav` runs
+  it alone. See [Ways of making music](../references/techniques.md).
 
 Each render returns comparable named WAVs. Listen with your audio tools. For an objective
-check of the heard output, try `tactus analyze level sample_peak runs/warp` or write your own
-analysis using the [measure skill](../measure/SKILL.md) and
-[project command contract](../references/project-commands.md#analyze).
+check of the heard output, try `tactus listen level sample_peak runs/warp` or write your own
+analysis using the [listen skill](../listen/SKILL.md) and
+[project command contract](../references/project-commands.md#listen).
 
 The example `prepare` process calls `level.rms_curve` directly and records its revision and
 parameters; registration is optional. A production can use a local descriptor the same way,

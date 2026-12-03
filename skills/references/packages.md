@@ -11,9 +11,9 @@ Installed with the current Tactus runtime:
 | Tool | Useful for | Read before connecting it |
 |---|---|---|
 | `tactus.dsp` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
-| `tactus.fx` | Plugin parameters, MIDI instrument rendering, block automation, varispeed and RMS fitting | [Helpers](runtime.md#helpers-from-tactus-import-fx) and the MIDI/plugin notes below. |
+| `tactus.fx` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-fx) and the MIDI/plugin notes below. |
 | `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
-| `tactus.analysis` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [measure](../measure/SKILL.md); installed `tactus analyze ... --help` supplies definitions. |
+| `tactus.listen.analysis` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [measure](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
 | `tactus.synth`, `tactus.devices` | Synthesis blocks and a physical piano model; a sampler, pads and a step sequencer | [Synthesis](synth.md) and [Devices](devices.md). |
 | `tactus.bridges.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](reaper.md): setup, explicit live state, completion and handoff. |
 | `tactus.bridges.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](ableton.md): setup, explicit data, completion and native API limits. |
@@ -21,11 +21,11 @@ Installed with the current Tactus runtime:
 | NumPy | Audio arrays, synthesis, slicing, mixing, modulation and event data | Views can alias their source; preserve caller arrays. Align a per-frame curve with stereo as `curve[:, None]`. |
 | SciPy | Filters, resampling, FFT/STFT, interpolation and numerical algorithms | Set the time axis explicitly for frames-first audio. Carry filter state for continuity; zero-phase filtering has different timing from a causal filter. |
 | SoundFile (`soundfile`) | Read/write audio files | `sf.read` returns audio and rate, normally mono 1-D or frames-first multichannel; `always_2d=True` makes mono a column. Choose dtype/subtype deliberately; changing metadata alone does not resample. |
-| Pedalboard (`pedalboard`) | Native effects and VST3 instrument/effect hosting | Channel layout, reset behavior, tails, plugin availability and parameter scales below. |
+| Pedalboard (`pedalboard`) | Native effects and VST3 / macOS Audio Unit instrument/effect hosting | Channel layout, reset behavior, tails, plugin availability and parameter scales below. |
 | pytimestretch | Pitch-preserving stretch, pitch shift, marker warps and spectral textures | Duration ratio, marker units, engine availability and extreme-stretch behavior below. |
 | Mido (`mido`) | MIDI messages and files | MIDI track delta ticks versus absolute render seconds below. It does not synthesize sound. |
 | pyqmdsp | QM-DSP beat analysis | Tactus exposes beat tracking through `analysis.rhythm.beats`. Beat estimates are not downbeats or exact transient boundaries. |
-| Numba | Compile sequential numerical loops | [DSP acceleration](../dsp/SKILL.md#accelerate-measured-bottlenecks): compilation/cache cost, supported types and measured benefit. |
+| Numba | Compile sequential numerical loops | [DSP acceleration](../compose/SKILL.md#custom-pythonnumba-dsp--sound-design): compilation/cache cost, supported types and measured benefit. |
 
 Other libraries are welcome. Add them with `uv add PACKAGE` in the work so its lock records
 them. Librosa is optional via `uv add "tactus[librosa]"`; builtin Tactus analyses do not require

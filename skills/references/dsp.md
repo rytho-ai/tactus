@@ -119,7 +119,6 @@ Reusable whole-clip effects also use ordinary arrays:
   antialias filtering. Higher factors reduce aliasing, without a universal elimination
   guarantee. Gain is interpolated at the oversampled rate; mix applies at the original
   rate. Length/alignment are retained and mix=0 is an exact copy of the dry input.
-
 - `crush(audio, sample_rate, *, rate=26040, bits=12, mix=1.0)`: old-sampler grain.
   Each sample is held for `sample_rate / rate` frames with no anti-aliasing filter, so content
   above `rate / 2` aliases (intended), then quantised to `2**(bits-1)` steps per side. The

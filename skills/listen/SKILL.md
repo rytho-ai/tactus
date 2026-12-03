@@ -1,0 +1,76 @@
+---
+name: listen
+description: Measure and semantically evaluate audio in Tactus. Use for objective signal metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam click checks), writing custom `tactus listen` analyses, and semantic audio-text/similarity models (CLAP, CLAP2, AudioSet, event localization).
+---
+
+# Listen: Measure & Semantically Evaluate Audio
+
+Use `tactus.listen` to gather both **objective signal measurements** (`tactus.listen.analysis`) and **semantic audio-model evidence** (`tactus.listen.models`). Models and metrics report observations; listening and the author decide musical quality.
+
+*Boundary:* `listen` owns offline audio-buffer inspection (loudness, pitch, spectral peaks, loop/seam click checks, model scoring). Runtime playback, time maps, and live segment switching belong to [interactive](../interactive/SKILL.md).
+
+## 1. Objective signal measurements (`tactus.listen.analysis`)
+
+### Python usage (exact return keys)
+
+```python
+from tactus.listen.analysis import join, level, pitch, rhythm, spectral
+
+lufs = level.loudness(mix, sr)["integrated_lufs"]          # float | None (BS.1770)
+dbtp = level.true_peak(mix, sr)["true_peak_dbtp"]          # float (dBTP)
+peaks = spectral.peaks(mix, sr, n=5, min_hz=50.0)["peaks"] # [{"freq_hz", "level_db"}, ...]
+seams = join.seams(mix, sr, at_s=[4.0], wrap=True)         # discontinuity/step/residual at joins
+beats = rhythm.beats(mix, sr)                              # estimated beat times
+```
+
+### CLI usage & custom analyses
+
+```bash
+tactus listen --help
+tactus listen level loudness runs/a --brief
+tactus listen spectral peaks runs/a --min-hz 50 --brief
+uv run --locked python /path/to/listen/scripts/inspect_segment.py runs/a SEGMENT
+```
+
+- **Joins & loop wraps:** Compare declared `at_s` / `wrap=True` seams against ordinary bar lines (`reference_s`). See [Join and loop checks](references/joins.md).
+- **Pitch & chords:** Prefer known-answer `pitch.note_check` / `pitch.pitch_class_fit` over blind `pitch.pyin` (which can silently jump octaves). See [Pitch checks](references/pitch.md).
+- **Custom `tactus listen` command:** Write `def my_metric(audio, sample_rate, *, ...) -> dict:` (attach declared coordinates via `tactus.listen.analysis.schema.attach`) and register in the work's `pyproject.toml`:
+  ```toml
+  [tool.tactus.analysis]
+  "spectral.tilt" = "my_analysis:spectral_tilt"
+  ```
+  See [Project commands](../references/project-commands.md#listen) and [Measuring audio](../references/runtime.md#measuring-audio).
+
+## 2. Semantic audio models (`tactus.listen.models`)
+
+### Choose a model for the question
+
+| Question | Start with | Also consider |
+|---|---|---|
+| Match music clips to text descriptions | `Clap(model_id=CLAP_MUSIC_MODEL)` | `Clap2()` (second space), `Clap()` (SFX), `MuQMuLan()` (`tactus[muq]`), `Figma()` |
+| Non-English prompt or spoken narration | `GLAP()` (`embed_text(..., language="zho_Hant")`) | English descriptions align best |
+| Find similar samples / cluster a folder | `Clap(model_id=CLAP_MUSIC_MODEL)` | `MERT()` / `MuQ()` (audio-only) |
+| Coarse AudioSet sound tags | `EfficientAT("mn04")` (fastest) | `AST()`, `PANNs()`, `BEATs()` |
+| Match a chosen property of a reference | `TPClap(profile="mtt")` (`embed_conditioned`) | Compare against plain `embed_audio` in same profile |
+| Steer query toward/away from a concept | `SparseSteering` + `MuQMuLan()` (`tactus[muq]`) | Keep original & reconstruction baselines |
+| Locate when a described event occurs | `FineLAP()` (0.16 s bins) | `WSTAG()` (0.04 s bins) |
+
+### Runnable intended-vs-failure comparison
+
+```python
+from tactus.listen.models import CLAP_MUSIC_MODEL, Clap, require_same_space
+
+model = Clap(model_id=CLAP_MUSIC_MODEL).load()  # reuse one loaded instance across calls
+a_res = model.embed_audio([clip_a, clip_b], sample_rate=sr)
+t_res = model.embed_text(["warm analog bass", "harsh plastic synth"])
+require_same_space(a_res, t_res)
+
+scores = a_res["embeddings"] @ t_res["embeddings"].T  # (n_clips, n_texts) cosine similarity
+```
+
+### Rules that keep model results honest
+
+- **Never compare vectors across different checkpoints:** Call `require_same_space(a, b)` — equal dimensions do not mean comparable spaces.
+- **Level-match candidates first** and score the same musical span; retain the literal intended and avoided descriptions, model identity and gains. Similarity gaps are model/input dependent; they cannot approve or reject musical quality.
+- **Do not trust AudioSet tags on short one-shots:** Classifiers zero-pad to 10 s; join classifier columns by `label_ids`, not positional index.
+- **Reuse instances & save provenance:** Keep `model` alive across clips and retain the returned `model` / `method` metadata. Full checkpoint list and licenses: [Model interfaces](references/models.md).
