@@ -1,7 +1,8 @@
 """Plugin parameter discovery, unit-aware setting and stateful Pedalboard rendering.
 
-Owns valid-value matching, whole-clip processing, block automation, tail/latency
-handling and instrument warm-up. Authors choose parameters, curves and notes; helpers return Tactus layout.
+Owns valid-value matching, native curves, bus layout conversion, legacy block
+automation, tail/latency handling and instrument warm-up. Authors choose
+parameters, curves, routing and notes; helpers return Tactus layout.
 Owned signal processing lives in dsp.py. fit_rms and varispeed remain aliases here
 for existing works, with unchanged signatures and numerical behavior.
 
@@ -13,7 +14,7 @@ from __future__ import annotations
 import difflib
 import inspect
 import math
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -27,6 +28,7 @@ __all__ = [
     "format_table",
     "process",
     "process_automated",
+    "process_buses",
     "render_instrument",
     "set_param",
     "varispeed",
@@ -505,28 +507,130 @@ def _validate_process_args(
         raise ValueError("audio must be finite (no NaN/Inf)")
 
 
-def process(chain: Any, audio: np.ndarray, sample_rate: int, *, tail_seconds: float = 0.0) -> np.ndarray:
+def _curves(automation, frames: int, *, before: int = 0, after: int = 0):
+    """Keep native lane/node keys; hold endpoint values during explicit silence."""
+    if automation is None:
+        return None
+    if not isinstance(automation, Mapping):
+        raise TypeError("automation must map parameter names or effect instances to NumPy curves")
+    result = {}
+    for key, lane in automation.items():
+        if isinstance(lane, Mapping):
+            result[key] = _curves(lane, frames, before=before, after=after)
+            continue
+        if not isinstance(lane, np.ndarray) or lane.ndim != 1 or len(lane) != frames:
+            raise ValueError(
+                f"automation {key!r} requires one NumPy value per source frame ({frames})"
+            )
+        if lane.dtype.kind not in "biuf" or np.any(np.isnan(lane)):
+            raise ValueError(f"automation {key!r} must contain real values without NaN")
+        # Native gain/display models can accept infinite endpoints (e.g. -inf
+        # dB for mute). Their own preflight owns those parameter-specific rules.
+        if (before or after) and not frames:
+            raise ValueError("cannot hold an empty automation curve during warmup or tail")
+        result[key] = np.pad(lane, (before, after), mode="edge") if before or after else lane
+    return result
+
+
+def process(
+    chain: Any,
+    audio: np.ndarray,
+    sample_rate: int,
+    *,
+    tail_seconds: float = 0.0,
+    automation: Mapping | None = None,
+    buffer_size: int = 8192,
+) -> np.ndarray:
     """Run a Pedalboard plugin or chain once over a complete clip, in Tactus layout.
 
     `chain` is a `pedalboard.Pedalboard` or a single plugin, such as
     `pedalboard.Reverb(...)`; `audio` is `(frames,)` or `(frames, channels)` and is passed
-    as it is, with no transpose. The plugin is reset first, so equal input gives equal
-    output. `tail_seconds` of silence is appended before processing so reverb and delay
+    as it is, with no transpose. The plugin is reset before each clip.
+    `tail_seconds` of silence is appended before processing so reverb and delay
     tails are kept; without it the result has the input's length and the tail is cut.
-    Returns float32 in the input's layout. For parameters that change over time use
-    `process_automated`.
+    Returns float32 in the input's layout. For parameters that change over time,
+    `automation={"gain_db": curve}` supplies one native target per source frame;
+    chain maps use effect instances as keys. Tail silence holds the last targets.
+    Curves keep the plugin's display units and native smoothing. `buffer_size`
+    bounds native spans, not curve resolution. `process_automated` retains the
+    older Python callback/block workflow.
     """
     raw = np.asarray(audio)
     _validate_process_args(sample_rate, 1.0, tail_seconds, raw)
+    if isinstance(buffer_size, bool) or not isinstance(buffer_size, int) or buffer_size < 1:
+        raise ValueError("buffer_size must be a positive int")
+    curves = _curves(automation, len(raw), after=round(tail_seconds * sample_rate))
     padded = _pad_frames(raw.astype(np.float32, copy=False), round(tail_seconds * sample_rate))
     if not len(padded):
         return padded.copy()
     if padded.ndim == 2 and len(padded) <= padded.shape[1]:
         raise ValueError("audio has no more frames than channels; its layout would be ambiguous")
-    output = np.asarray(chain(padded, sample_rate, reset=True), dtype=np.float32)
+    kwargs: dict[str, Any] = {"reset": True}
+    if automation is not None:
+        kwargs["automation"] = curves
+    if buffer_size != 8192:
+        kwargs["buffer_size"] = buffer_size
+    output = np.asarray(chain(padded, sample_rate, **kwargs), dtype=np.float32)
     if output.shape != padded.shape:
         raise ValueError(f"effect returned shape {output.shape}, expected {padded.shape}")
     return output
+
+
+def process_buses(
+    plugin: Any,
+    input_buses: Mapping[int, np.ndarray],
+    sample_rate: int,
+    *,
+    output_buses: Mapping[int, int],
+    num_frames: int | None = None,
+    buffer_size: int = 8192,
+    reset: bool = True,
+    midi_messages: Iterable[Any] | None = None,
+    automation: Mapping | None = None,
+    transport: Mapping | None = None,
+    return_midi: bool = False,
+):
+    """Route explicit plugin buses using Tactus frames-first audio on each port.
+
+    Inspect `plugin.audio_buses` before choosing indices/channel counts. Inputs
+    are mono `(frames,)` or `(frames, channels)`; outputs are always
+    `(frames, channels)`, including mono. No axis inference, latency compensation,
+    tail or automatic source looping is added. `num_frames` is required without
+    audio inputs. Native MIDI timestamps/curves are relative to this source call;
+    `transport` supplies independent project BPM/PPQ/sample/play/loop metadata.
+    Reset before layout/rate/API changes; `reset=False` continues native history.
+    `return_midi=True` returns `(output_dict, [(bytes, seconds), ...])`.
+    """
+    if isinstance(sample_rate, bool) or not isinstance(sample_rate, int) or sample_rate <= 0:
+        raise ValueError("sample_rate must be a positive int")
+    inputs = {}
+    for index, audio in input_buses.items():
+        array = np.asarray(audio)
+        if array.ndim not in (1, 2):
+            raise ValueError(f"input bus {index} must be frames-first mono or multichannel audio")
+        if array.dtype.kind not in "f" or not np.all(np.isfinite(array)):
+            raise ValueError(f"input bus {index} requires finite floating-point audio")
+        inputs[index] = array[None, :] if array.ndim == 1 else array.T
+    result = plugin.process_buses(
+        inputs,
+        sample_rate,
+        output_buses=dict(output_buses),
+        num_frames=num_frames,
+        buffer_size=buffer_size,
+        reset=reset,
+        midi_messages=midi_messages,
+        automation=dict(automation) if automation is not None else None,
+        transport=dict(transport) if transport is not None else None,
+        return_midi=return_midi,
+    )
+
+    def transpose(outputs):
+        return {index: audio.T for index, audio in outputs.items()}
+
+    if return_midi:
+        outputs, messages = result
+        return transpose(outputs), messages
+    return transpose(result)
 
 
 def process_automated(
@@ -594,12 +698,80 @@ def _validate_render_instrument_args(
 ) -> None:
     if isinstance(sample_rate, bool) or not isinstance(sample_rate, int) or sample_rate <= 0:
         raise ValueError(f"sample_rate must be a positive int, got {sample_rate!r}")
-    if duration <= 0:
+    if not math.isfinite(duration) or duration <= 0:
         raise ValueError(f"duration must be > 0, got {duration!r}")
-    if warmup_seconds < 0:
+    if not math.isfinite(warmup_seconds) or warmup_seconds < 0:
         raise ValueError(f"warmup_seconds must be >= 0, got {warmup_seconds!r}")
     if num_channels not in (1, 2):
         raise ValueError(f"num_channels must be 1 or 2, got {num_channels!r}")
+
+
+def _render_instrument_native(
+    plugin,
+    messages,
+    *,
+    duration,
+    sample_rate,
+    num_channels,
+    warmup_seconds,
+    buffer_size,
+    automation,
+    compensate_latency,
+):
+    """Render pre-roll and performance together; native compensation needs one reset."""
+    from pedalboard.midi_utils import normalize_midi_messages
+
+    frames = round(duration * sample_rate)
+    warm = round(warmup_seconds * sample_rate)
+    if not frames:
+        _curves(automation, frames)
+        return np.zeros((0, num_channels), dtype=np.float32)
+    curves = _curves(automation, frames, before=warm)
+    total = warm + frames
+    if total > np.iinfo(np.int32).max:
+        raise ValueError("instrument render exceeds native frame range")
+    # The convenience renderer converts duration/rate through float32. Request
+    # enough native frames, then crop; never pad over a missing last source frame.
+    native_duration = np.float32(total / sample_rate)
+    rate32 = np.float32(sample_rate)
+    if not np.isfinite(rate32) or rate32 <= 0:
+        raise ValueError("sample_rate exceeds native instrument precision")
+    native_frames = int(native_duration * rate32)
+    if native_frames < total:
+        native_duration = np.nextafter(native_duration, np.float32(np.inf))
+        native_frames = int(native_duration * rate32)
+    if native_frames < total or native_frames > np.iinfo(np.int32).max:
+        raise ValueError("instrument frame count cannot be represented safely")
+    if curves is not None and native_frames > total:
+        curves = _curves(curves, total, after=native_frames - total)
+
+    def shifted():
+        # Let native parameter preflight run before consuming caller iterators.
+        for data, time in normalize_midi_messages(messages):
+            if not math.isfinite(time):
+                raise ValueError("MIDI timestamps must be finite")
+            if 0 <= time < duration:
+                yield data, time + warm / sample_rate
+
+    kwargs = {"compensate_latency": compensate_latency}
+    if automation is not None:
+        kwargs["automation"] = curves
+    raw = np.asarray(
+        plugin(
+            shifted(),
+            duration=float(native_duration),
+            sample_rate=sample_rate,
+            num_channels=num_channels,
+            buffer_size=buffer_size,
+            reset=True,
+            **kwargs,
+        )
+    )
+    if raw.shape != (num_channels, native_frames):
+        raise ValueError(
+            f"instrument returned shape {raw.shape}, expected {(num_channels, native_frames)}"
+        )
+    return raw[:, warm : warm + frames].T.astype(np.float32, copy=False)
 
 
 def render_instrument(
@@ -611,6 +783,8 @@ def render_instrument(
     num_channels: int = 2,
     warmup_seconds: float = 1.0,
     buffer_size: int = 64,
+    automation: Mapping | None = None,
+    compensate_latency: bool = False,
 ) -> np.ndarray:
     """Render a VST instrument plugin (MIDI in, audio out) to Tactus's `(frames,
     channels)` layout.
@@ -635,10 +809,33 @@ def render_instrument(
     to Tactus's `(frames, channels)` before returning, at exactly `round(duration *
     sample_rate)` frames (padded with silence or truncated if the plugin returns a
     different length).
+
+    `compensate_latency=True` aligns a plugin's fixed reported delay and recovers
+    the requested end. `automation` uses one display-unit NumPy target per
+    performance frame. Either option renders silent pre-roll and shifted notes
+    in one reset call, then discards pre-roll, so native reset/curve preparation
+    does not undo warmup. Warmup holds the first curve targets. Negative MIDI
+    timestamps and messages at/after duration are excluded before shifting.
+    Raw timing and the original two-call workflow remain the default when neither
+    option is used. Musical release still belongs inside the requested duration.
     """
     _validate_render_instrument_args(duration, sample_rate, num_channels, warmup_seconds)
-    if buffer_size < 1:
+    if isinstance(buffer_size, bool) or not isinstance(buffer_size, int) or buffer_size < 1:
         raise ValueError(f"buffer_size must be >= 1, got {buffer_size!r}")
+    if not isinstance(compensate_latency, bool):
+        raise TypeError("compensate_latency must be a bool")
+    if automation is not None or compensate_latency:
+        return _render_instrument_native(
+            plugin,
+            messages,
+            duration=duration,
+            sample_rate=sample_rate,
+            num_channels=num_channels,
+            warmup_seconds=warmup_seconds,
+            buffer_size=buffer_size,
+            automation=automation,
+            compensate_latency=compensate_latency,
+        )
 
     if warmup_seconds > 0:
         plugin(

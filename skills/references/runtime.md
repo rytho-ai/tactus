@@ -373,21 +373,60 @@ result when that input changes, so read inputs through `material()`.
   instrument from `mido` messages or `(bytes, seconds)` tuples in absolute seconds, after a
   silent warm-up render that removes a start transient; returns `(frames, channels)`. It renders
   in 64-frame blocks (`buffer_size`) because plugins apply pitch bend and CC at block starts.
+  AU instruments are also supported on macOS. Set `compensate_latency=True` to remove a
+  fixed reported plugin delay and recover the requested end; raw timing remains the default.
+  Optional `automation={"gain_db": curve}` uses one display-unit NumPy value per performance
+  frame. Either new option renders warmup and performance together, shifts the notes, then
+  crops the silent pre-roll; this keeps warmup without undoing native reset/initialization.
+  Warmup holds the first curve values. Negative MIDI and events at/after duration are excluded
+  before shifting. Musical release still belongs inside the requested duration.
 - `fx.process(chain, audio, rate, tail_seconds=0.0)` runs a Pedalboard plugin or chain once
   over a complete clip in Tactus layout: no transpose, plugin reset first, float32 out.
   `tail_seconds` appends silence so reverb and delay tails are kept; without it the tail is cut.
+  Pass `automation={"gain_db": curve}` for per-source-frame native targets, or
+  `{effect_instance: {"parameter": curve}}` for a Pedalboard/Chain/Mix graph. Each NumPy
+  lane has exactly `len(audio)` values; tail silence holds the final targets. Native
+  `buffer_size=8192` bounds processing spans, not curve resolution. Plugin units, ranges
+  and internal smoothers remain owned by Pedalboard/the plugin; no Python callback runs
+  for each sample. `-inf` gain endpoints remain available where the native parameter
+  supports them.
+- `fx.process_buses(plugin, inputs, rate, output_buses={0: 2}, ...)` connects native ports
+  after inspecting `plugin.audio_buses`. Inputs map indices to mono `(frames,)` or
+  frames-first `(frames, channels)` float arrays; outputs are always frames-first 2-D,
+  including mono. Supply `num_frames` for input-free instruments. Optional `midi_messages`,
+  `automation` and `transport={"bpm": 90.0, "sample_position": 0, "ppq_position": 0.0,
+  "playing": True}` share this call. MIDI and curves use source-call time; transport is
+  independent project metadata and each call supplies its own anchors. `reset=False`
+  continues history; layout/rate/API changes require reset. Output retains raw plugin
+  latency, with no implicit tail, path compensation or audio/note looping. `return_midi=True`
+  returns `(output_dict, [(bytes, seconds), ...])`. VST3 and AU bus enabling differ; follow
+  the [upstream hosting contract](https://github.com/openmirlab/pedalboard/blob/0ed536d038a8d270b61779db1242e3c0c301415c/docs/source/hosting.rst).
 - `fx.process_automated(chain, audio, rate, update, block_seconds=0.02, tail_seconds=…)`
   processes in blocks, calling `update(t)` with each block's start time so you can set
   parameters over time. It settles external-plugin latency on silence, resets once, streams
   all production blocks continuously and flushes buffered output at the end. Keep lookahead,
   oversampling and other latency-changing settings fixed during the call; a changed report
   raises ValueError. Plugin compatibility still requires testing the actual plugin.
+  This legacy callback path remains available; prefer `fx.process(..., automation=...)`
+  when the curves can be supplied as arrays.
 - `fx.varispeed(audio, rate, speed)` plays audio at a per-output-frame speed (pitch follows
   speed; `0.0` holds, negative is not supported).
 - `fx.fit_rms(audio, rate, target_dbfs, ceiling_dbfs=-1.0)` returns audio at a target
   whole-signal RMS with no sample above the ceiling, measured on what it returns; it limits
   with a smooth gain envelope instead of clipping, and raises if the target is unreachable.
   For a target integrated loudness use `dsp.fit_loudness` ([Builtin DSP](dsp.md)).
+
+For adaptable curve, routing, instrument and persistence examples, read
+[Pedalboard workflows](packages.md#native-effect-curves).
+
+For static settings use the dependency directly: `from pedalboard import configuration`,
+then `configuration.save(chain, path, sample_rate=rate, num_channels=2)` and
+`restored = configuration.load(path)`. `configuration.verify(chain, restored, audio,
+sample_rate=rate)` explicitly resets and renders both instances to compare sound.
+Saving settings is not a copy of a running delay/reverb tail or held voices. Curves,
+transport and private plugin assets remain the work's responsibility. Supported data and
+errors are documented in the
+[pinned configuration contract](https://github.com/openmirlab/pedalboard/blob/0ed536d038a8d270b61779db1242e3c0c301415c/docs/source/configuration.rst).
 
 ## Measuring audio
 

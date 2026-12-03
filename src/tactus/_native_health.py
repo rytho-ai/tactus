@@ -21,23 +21,39 @@ assert result.size > 0, 'native engine returned no samples'
 assert np.isfinite(result).all(), 'native engine returned non-finite samples'
 """
 _PROBES = {
-    "pyqmdsp": _AUDIO + """
+    "pedalboard": """
+import numpy as np
+import pedalboard
+audio = np.linspace(-0.2, 0.2, 257, dtype=np.float32)
+curve = np.linspace(-18.0, 0.0, len(audio))
+result = pedalboard.Gain()(audio, 48000, automation={"gain_db": curve})
+np.testing.assert_allclose(result, audio * 10 ** (curve / 20), atol=1e-7, rtol=2e-6)
+assert hasattr(pedalboard.VST3Plugin, 'process_buses'), 'missing OpenMIRLab hosting API'
+from pedalboard import configuration
+assert callable(configuration.save), 'missing configuration persistence'
+""",
+    "pyqmdsp": _AUDIO
+    + """
 import pyqmdsp
 result = pyqmdsp.beats(audio, rate)
 assert np.isfinite(result['beats_s']).all(), 'non-finite beat positions'
 """,
     **{
-        f"pytimestretch.{backend}": _AUDIO + f"""
+        f"pytimestretch.{backend}": _AUDIO
+        + f"""
 import pytimestretch
 result = pytimestretch.time_stretch(audio, rate, duration_ratio=1.1, backend={backend!r})
 assert result.shape == (97020,), 'unexpected stretched frame count'
-""" + _FINITE
+"""
+        + _FINITE
         for backend in ("rubberband", "signalsmith")
     },
-    "pytimestretch.paulstretch": _AUDIO + """
+    "pytimestretch.paulstretch": _AUDIO
+    + """
 import pytimestretch
 result = pytimestretch.extreme_stretch(audio, rate, duration_ratio=1.1)
-""" + _FINITE,
+"""
+    + _FINITE,
 }
 
 
@@ -65,5 +81,5 @@ def _probe(script: str) -> dict[str, str]:
 
 
 def check_native_dependencies() -> dict[str, dict[str, str]]:
-    """Exercise QM-DSP and every bundled stretch engine, not just lazy facades."""
+    """Exercise native plugin curves, QM-DSP and each bundled stretch engine."""
     return {name: _probe(script) for name, script in _PROBES.items()}

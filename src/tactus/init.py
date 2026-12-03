@@ -43,10 +43,12 @@ _GITIGNORE = "runs/\nexcerpts/\nanalyses/\nexports/\n.tactus/\n.venv/\n__pycache
 _WORK_TOOL_CONFIG = """
 # Keep native builds independent of an Intel CMake on PATH and old CMake caches.
 [tool.uv.extra-build-dependencies]
+pedalboard = ["cmake>=3.24"]
 pyqmdsp = ["cmake>=3.24"]
 pytimestretch = ["cmake>=3.24"]
 
 [tool.uv.config-settings-package]
+pedalboard = { "build-dir" = "" }
 pyqmdsp = { "build-dir" = "" }
 pytimestretch = { "build-dir" = "" }
 
