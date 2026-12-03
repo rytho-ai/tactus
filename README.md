@@ -261,6 +261,7 @@ is a film workflow outside Tactus.
 - [Interactive works](skills/interactive/SKILL.md): maps, performances as input, rendering on request, checked joins and delivery.
 - [Pictures that follow the music](skills/visual/SKILL.md): videos, playing pages and live visuals timed from a run.
 - [Reuse saved renders](skills/references/runtime.md#reuse-saved-render-outputs): load selected original arrays with one pinned ref.
+- [DAW workflow](docs/daw-workflow.md): handoff, live track insertion, adoption and explicit protection of accepted DAW edits.
 - [DAWproject exchange](docs/dawproject.md): export saved run audio or explicitly exchange audio, MIDI, tempo, meter and markers.
 - [DAW bridge setup](docs/daw-bridge.md): install, activate and check the REAPER/Live/Bitwig connection in an existing agent conversation.
 - [REAPER bridge](skills/references/reaper.md): read live state, borrow native instruments/effects, co-work, capture accepted projects for pinned rebuild/replay, and hand off native state or saved stems. Python use has no MCP dependency; an optional MCP entry serves existing agent conversations. See the [lifecycle example](examples/reaper/README.md).
