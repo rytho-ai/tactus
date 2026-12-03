@@ -1,7 +1,7 @@
 """Optional stdio tools for an existing agent host; native execution stays in bridge.
 
 The standalone entry uses its installed environment, independently of a song's
-lock. One server can expose REAPER and Ableton connections together. The SDK is imported
+lock. One server can expose REAPER, Ableton and Bitwig connections together. The SDK is imported
 only when creating a server; ordinary bridge/Python use needs no MCP dependency.
 """
 

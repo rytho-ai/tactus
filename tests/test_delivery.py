@@ -12,10 +12,10 @@ import pytest
 import soundfile as sf
 
 from tactus import RunError, run
-from tactus.analysis import level
 from tactus.cli import main
 from tactus.commands import Command, add_flags
 from tactus.export import BUILTINS, deliver, flag_view
+from tactus.listen.analysis import level
 
 WORK = """import numpy as np
 from tactus.timing import Clock

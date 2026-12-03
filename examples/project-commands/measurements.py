@@ -1,4 +1,4 @@
-"""A work-owned analysis, usable from Python or `tactus analyze stereo width`."""
+"""A work-owned analysis, usable from Python or `tactus listen stereo width`."""
 
 import numpy as np
 

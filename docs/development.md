@@ -21,6 +21,11 @@ UV_PROJECT_ENVIRONMENT=/tmp/tactus-py313 uv run --python 3.13 --locked pytest
 
 ### CLI and native build prerequisites
 
+Use a uv version that supports `tool.uv.extra-build-dependencies`; the consolidated
+workflow is verified with uv 0.13.12. Older uv versions can ignore these native-build
+settings. Update a standalone uv installation with `uv self update 0.13.12` before
+syncing, or update uv through the package manager that installed it.
+
 Tactus pins the [OpenMIRLab Pedalboard fork](https://github.com/openmirlab/pedalboard)
 for native automation, explicit audio buses, MIDI/transport and configuration persistence.
 The pinned Git dependency builds from source; installing a PyPI wheel of the same version
@@ -139,21 +144,18 @@ Use `uv tool install --force` when intentionally replacing an existing CLI insta
 
 ## Release channel
 
-The public `main` branch and its tags are the release source. Ongoing work may live in a
-separate private development repository, but it is still the same `tactus` Python
-package and plugin. A public release pull request starts from public `main` and contains
-only the reviewed feature, its tests and its usage contract. Never merge a whole
-development branch merely to publish one capability. Sync public `main` back into the
-development repository after a release.
+Public `main` is the active development and release source. Develop a bounded feature
+on a branch from current `main`, open a public PR with its tests and usage contract,
+and merge after applicable checks pass. Release tags and announcements can happen
+later; ordinary development does not require a second repository or paired branch.
 
 The required `verify` check covers installation, lint, focused runtime/plugin tests,
-CLI startup and package build. It is a minimum promotion gate. The current CLI analysis
-suite has a recorded baseline import failure on macOS and Linux, so `verify`
-does not claim that suite is green. Include relevant full tests and actual DAW or
-plugin-host verification in a feature's pull request when its claims require them.
-A green check alone does not establish musical or native-host quality. Tag the
-reviewed public commit with the package version only after the pull request and
-required checks pass.
+CLI startup, optional CPU-model dependency imports and package build. Four cold native
+jobs cover Linux, Windows, Apple Silicon and Intel macOS; source-build prerequisites
+are part of acceptance. These are minimum integration gates. Include relevant full
+checks and actual model/DAW/plugin-host evidence when a feature's claims require them.
+A green check alone does not establish musical or recognition quality. Tag the reviewed
+public commit with the package version only when intentionally releasing it.
 
 ## Building distributions
 

@@ -12,3 +12,14 @@ tactus = { path = "../..", editable = true }
 
 [tool.tactus.export]
 "my-delivery" = "delivery:bundle"
+
+# Isolate source-built native dependencies from system CMake and stale caches.
+[tool.uv.extra-build-dependencies]
+pedalboard = ["cmake>=3.24"]
+pyqmdsp = ["cmake>=3.24"]
+pytimestretch = ["cmake>=3.24"]
+
+[tool.uv.config-settings-package]
+pedalboard = { "build-dir" = "" }
+pyqmdsp = { "build-dir" = "" }
+pytimestretch = { "build-dir" = "" }

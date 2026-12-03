@@ -13,8 +13,8 @@ No additional agent, musical model, API whitelist or plugin-specific tools are r
 Install Tactus with the optional extra if using MCP. From the checkout:
 
 ```bash
-uv tool install --python 3.12 --editable '.[mcp]'
-uv run tactus connect
+uv tool install --python 3.12 --editable '.[mcp]'   # from a checkout
+tactus connect
 ```
 
 `tactus connect` installs the bundled **TactusMCP directory** into
@@ -66,12 +66,14 @@ The host runs Tactus's Python; the code string runs **Live's embedded Python**.
 For example, the verified Live 11 installation embeds Python 3.7.3, so code strings
 cannot use Python 3.12 syntax or assume the work's packages are installed inside Live.
 Inspect `sys.version`, `dir()` and actual object properties when discovering an API.
-Use the version-matched [Max 8 Live API overview](https://docs.cycling74.com/legacy/max8/vignettes/live_api_overview)
+Use the [Max 8 Live API overview](https://docs.cycling74.com/legacy/max8/vignettes/live_api_overview)
 and [Live Object Model](https://docs.cycling74.com/apiref/lom/) as starting points.
 These describe Max-facing object relationships/access, **not a complete specification
 of Python Remote Scripts**. Python access and available methods depend on Live's
 installed version and must be probed. Python `_live_ptr` identities are not Max's
 device-scoped `id N` values; never interchange the two.
+For official-page lookup, version checks and a read-only native Python help query,
+see [Read native DAW API documentation](daw-api.md#live-read-the-installed-python-bindings-help).
 
 Use short native operations. Long computation, sleeps or rendering in a code string
 block Live's main thread. Generate note data or files in the work's Python first,
@@ -128,35 +130,15 @@ read directly whenever requested. Notifications never replace exact pre-edit che
 
 ## Existing conversation through MCP
 
-Start one Tactus MCP server for both Live and REAPER:
-
-```bash
-tactus-mcp
-```
-
-For a checkout environment, `uv sync --extra mcp` then
-`uv run python -m tactus.mcp` is equivalent.
-`tactus mcp` also works through the work's selected environment. The command
-finds both installed bridge directories; use
+One Tactus MCP server (`tactus-mcp`) serves both Live and REAPER. Host registration
+(Codex via `tactus connect --host codex`, other hosts by absolute path) is described
+in [REAPER: Connect an existing conversation through MCP](reaper.md#connect-an-existing-conversation-through-mcp).
+The command finds both installed bridge directories; use
 `--live-path /absolute/User Library/Remote Scripts/TactusMCP` for a custom Live
 location. It exposes two native tools per DAW plus `tactus_connections`; either DAW
-can be unavailable while the
-other remains usable. `tactus-mcp live` and `tactus-mcp reaper` remain available
-for single-DAW connections. The older `--ableton-path DIR` and REAPER
-`--resource-path DIR` launch forms also work.
-
-Example host configuration (use absolute executable/path values):
-
-```json
-{
-  "mcpServers": {
-    "tactus-mcp": {
-      "command": "/absolute/path/to/tactus-mcp",
-      "args": []
-    }
-  }
-}
-```
+can be unavailable while the other remains usable. `tactus-mcp live` and
+`tactus-mcp reaper` remain available for single-DAW connections. The older
+`--ableton-path DIR` and REAPER `--resource-path DIR` launch forms also work.
 
 The server can start while Live is unavailable. `ableton_status` returns setup paths
 and a reason; once the script is active, the same MCP connection can read the set.
@@ -357,6 +339,42 @@ full extended note attributes. One-use snapshots reject intervening note/selecti
 changes, preserve unselected notes and group successful edits for native Undo. It
 does not infer an unavailable GUI Arrangement time selection. Broader edits remain
 ordinary native Python with operation-specific guards.
+
+## Play a Tactus sampler part with Live's own devices
+
+Printed stems preserve a part's sound; MIDI in Live is editable but plays whatever
+instrument the track holds. To make that MIDI sound like the work's sampler part, render
+one sample per used note (an ordinary `tactus run` of a kit) and load each into a Drum Rack
+pad, then match the host's conventions. Measured on Live 11.3.43 / macOS with one monophonic
+bass part through Drum Rack and Simpler; other instruments, plugins and Live versions are
+not established. Only the sampler is reproduced: compressors, saturation and bus effects
+after it in the work stay in the work.
+
+- **Where files load from.** Live 11's browser loads files only from the User Library; copy
+  the kit WAVs under `~/Music/Ableton/User Library/Samples`.
+- **Loading.** With no `track.insert_device`, select the track and
+  `app.browser.load_item` the Drum Rack from `app.browser.instruments`. Per pad, set
+  `app.browser.hotswap_target = pad`, then `load_item` the sample found by name path
+  under `app.browser.user_library`. `devices.append` does not place into a pad.
+- **Sample rate.** Render the kit at Live's device rate (48 kHz here). Live's on-the-fly
+  conversion of 44.1 kHz samples added audible high-frequency images.
+- **Level.** Set the pad volume to -24 dB. At 0 dB, Live's 24-bit recording clipped (hundreds
+  of thousands of full-scale samples per capture), which looked like a timbre difference.
+- **Velocity.** With Simpler's `Vol < Vel` at 100 %, MIDI velocity maps linearly to dB over
+  about 51.9 dB (fit error 0.05 dB); Tactus velocity is linear amplitude. Convert with
+  `127 * (1 + 20 * log10(v) / 51.9)`, clamped to 1..127; passing the amplitude through
+  unchanged flattens soft notes.
+- **Simpler.** Classic playback gated by the note: warping off, `Snap` off, choke group 0,
+  `Ve Attack` 0, `Ve Sustain` at its maximum, `Transpose` 0 and a short `Ve Release`
+  (8 ms here).
+
+Do not assume the result matches; record the part back (`audio.capture`), align it and
+null it against the Tactus render. Report the correlation, the null residual in dB, and the
+level difference per band and per note. On the bass this took six rounds: correlation
+0.902 and -7.2 dB null at first, 0.9986 and -25.7 dB at the end. The suspected cause
+(choke clicks) changed nothing when removed; the real causes, clipping and the velocity
+curve, only showed in the numbers. Handing a large Set to `project.capture` once timed out
+while Live had in fact reopened it (275 MB of media); read the Set's state before retrying.
 
 ## Verified scope
 

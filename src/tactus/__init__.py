@@ -1,5 +1,10 @@
 """Tactus: produce music with code. Built for agents.
 
+Where things live: `timing` (musical time and placement), `synth` (sound sources),
+`dsp` (array processing), `fx` (hosted plugins), `devices` (notes and samples),
+`listen` (measurements and optional models), `dawproject` (project exchange) and
+`daw` (handoff, live push and retained edits).
+
 `listen.analysis` owns level, spectral, rhythm, join and pitch observations.
 `analysis` remains its compatibility entry. Both analysis and music devices load on
 first access, so importing Tactus does not

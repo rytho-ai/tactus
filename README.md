@@ -86,15 +86,13 @@ open DAW before accepting or delivering a result.
 
 ### Agent skills
 
-The `tactus` plugin provides **compose** (write and revise works),
-**[daw](skills/daw/SKILL.md)** (REAPER/Live reads and edits, using native instruments/effects,
-and handing off accepted work),
-**[resources](skills/resources/SKILL.md)** (acquire audio and reviewed VSTs with provenance and verification), **dsp** (design sounds and build
-effects), **[plugin](skills/plugin/SKILL.md)** (make native JUCE instruments/effects,
-validate builds and use fixed releases), **measure** (use or write analyses), **version** (track work revisions
-with Git), **interactive** (give a work an interface: time map, decisions as input, checked
-joins, browser delivery) and **visual** (join pictures to the music's time — videos, pages, live
-visuals — and measure their sync). Install it from this repository root
+The `tactus` plugin provides **[compose](skills/compose/SKILL.md)** (authoring,
+custom DSP and Git versions), **[listen](skills/listen/SKILL.md)** (measurements
+and optional audio models), **[daw](skills/daw/SKILL.md)** (native REAPER/Live/Bitwig
+operations and handoff), **[interactive](skills/interactive/SKILL.md)** (time maps,
+players and synced visuals), **[plugin](skills/plugin/SKILL.md)** (native sound-tool
+authoring), and **[resources](skills/resources/SKILL.md)** (external audio and tools).
+Install it from this repository root
 for your agent host. Run the following commands from a clean checkout root.
 For an active development checkout containing local pools or dogfood runs, use the
 [tracked snapshot workflow](skills/README.md#install-from-a-development-checkout).
@@ -133,7 +131,7 @@ Inside the work, prefix the `tactus` commands below with `uv run` if you have no
 installed the global CLI. Run Python scripts with `uv run python script.py` so they
 use the work's dependencies and interpreter, rather than an unrelated system Python.
 
-Use the [version workflow](skills/version/SKILL.md) to commit the work's
+Use the [candidate adoption workflow](skills/compose/references/adopt-a-candidate.md) to commit the work's
 source and lock before rendering, then preserve and commit the revisions you choose.
 `tactus init` requires Git and creates the work's own repository, including inside another
 checkout. Commit source after writing it; initialization alone creates no version history.
@@ -188,8 +186,8 @@ and variable-tempo boundaries.
 Analyze a file, a saved run or an excerpt without rendering again:
 
 ```bash
-tactus analyze level rms runs/a
-tactus analyze spectral stft excerpts/section --out analyses --image
+tactus listen level rms runs/a
+tactus listen spectral stft excerpts/section --out analyses --image
 ```
 
 The second command saves numeric arrays, a JSON record and a labeled SVG heatmap.
@@ -200,6 +198,15 @@ input; excerpt provenance supplies the mapping back to its source run.
 Custom analyses can use the same public schema helpers. Numeric results remain
 authoritative; basic images help locate regions to inspect, and annotation workflows
 belong to downstream tools. See [analysis](docs/analysis.md) for the contract and examples.
+
+Known-note pitch checks and pYIN live in `tactus.listen.analysis.pitch`. Learned models
+are optional: use `tactus init DIR --models` for a new work, or follow the
+[model installation and capability reference](skills/listen/references/models.md)
+for an existing work. Models expose embeddings, classification or time localization;
+their scores are observations rather than musical-quality verdicts. Plain Tactus does
+not install model packages or download checkpoints. The legacy `analyze` command and
+`tactus.analysis` imports remain available.
+
 
 ## Music that other code uses
 
@@ -247,7 +254,7 @@ finished recording, make a small work that loads it as a material, fits its beat
 `tactus.timing.fit_tempo` and returns a map, so the timing still lives in one place. Timing
 that arrives in seconds (draft lyrics from subtitles, editor labels, cues) becomes map
 positions with `tactus.timemap.from_seconds`.
-The [visual skill](skills/visual/SKILL.md) asks what happens in the picture and how it is filmed,
+The [interactive skill](skills/interactive/SKILL.md) asks what happens in the picture and how it is filmed,
 renders every frame as a function of the song's time, measures sync in the encoded file, and
 suggests (does not require) five kinds of tool: Blender, three.js, a GLSL shader, anime.js
 and HyperFrames. How good a film is (research, references, storyboard, review and revision)
@@ -259,7 +266,7 @@ is a film workflow outside Tactus.
 - [Native audio plugins](skills/plugin/SKILL.md): independent JUCE projects, visual/interaction design, adaptable native editor examples, official API lookup, validation and fixed-release hosting in Tactus or a DAW.
 - [Runtime reference](skills/references/runtime.md): materials, rendering, time maps, excerpts and saved takes.
 - [Interactive works](skills/interactive/SKILL.md): maps, performances as input, rendering on request, checked joins and delivery.
-- [Pictures that follow the music](skills/visual/SKILL.md): videos, playing pages and live visuals timed from a run.
+- [Pictures that follow the music](skills/interactive/SKILL.md): videos, playing pages and live visuals timed from a run.
 - [Reuse saved renders](skills/references/runtime.md#reuse-saved-render-outputs): load selected original arrays with one pinned ref.
 - [DAW workflow](docs/daw-workflow.md): handoff, live track insertion, adoption and explicit protection of accepted DAW edits.
 - [DAWproject exchange](docs/dawproject.md): export saved run audio or explicitly exchange audio, MIDI, tempo, meter and markers.
@@ -267,6 +274,6 @@ is a film workflow outside Tactus.
 - [REAPER bridge](skills/references/reaper.md): read live state, borrow native instruments/effects, co-work, capture accepted projects for pinned rebuild/replay, and hand off native state or saved stems. Python use has no MCP dependency; an optional MCP entry serves existing agent conversations. See the [lifecycle example](examples/reaper/README.md).
 - [Ableton bridge](skills/references/ableton.md): native Python and optional two-tool MCP access; real-time Max audio, saved native handoff, guarded MIDI co-work, and pinned project/media rebuild/replay. See [Ableton workflows and coverage](examples/ableton/README.md).
 - [Physical synthesis](skills/references/instruments.md): `synth.piano` (grand/felt, pedals), with no external sound assets.
-- [Devices](skills/references/devices.md) (sampler, pads, step sequencer), [synthesis](skills/references/synth.md), [DSP](skills/references/dsp.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md).
-- [Visual style, tokens and brand assets](design/README.md). The listening and review interface is a separate package, `audition-ui`.
+- [Devices](skills/references/devices.md) (sampler, multisample, pads, step sequencer), [synthesis](skills/references/synth.md), [DSP](skills/references/dsp.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md).
+- [Visual style, tokens and brand assets](design/README.md). Listening and review tooling is developed independently from this runtime consolidation.
 - [Product principles](docs/positioning.md), [current design](docs/design.md) and [development setup](docs/development.md).

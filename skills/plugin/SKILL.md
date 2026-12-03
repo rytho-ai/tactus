@@ -1,83 +1,58 @@
 ---
 name: plugin
-description: Create, modify and validate native audio effects or MIDI instruments with JUCE/C++, producing VST3, Audio Unit or Standalone builds. Use for authoring an audio plugin, its parameters, editor, state or build, and adopting a chosen build in a Tactus work. For using an existing plugin or operating its DAW instance, use compose or daw.
+description: Create, compile, validate, and adopt standalone native JUCE/C++ audio effects or MIDI instruments (VST3, AU, Standalone). Use for authoring native plugins, parameters, editors, state migration, CMake builds, pluginval checks, and adopting pinned builds in Tactus works.
 ---
 
-# Author an audio plugin
+# Author a Native Audio Plugin (JUCE / C++)
 
-Build the sound tool the user wants as an independent JUCE project. Its DSP, MIDI
-behavior, controls and editor are authored C++; no Tactus processor registration or
-fixed sound architecture is required. Music works choose a built release and settings.
+Build native plugins as independent JUCE/C++ projects — never coupled to one song's files or Python runtime. Music works consume an immutable built release via `tactus material add` + `tool()`.
 
-For designing or adapting a sound algorithm, use [dsp](../dsp/SKILL.md) for signal
-contracts, synthesis/processing mechanisms and revealing numerical checks. Implement
-the chosen algorithm as realtime-safe C++ in the JUCE project; its Python examples
-are optional references, and a Python prototype is optional. Check native behavior
-against the intended signal/state contract and hear it in the music work.
+## 1. Scaffold & build with CMake
 
-Read [Authoring and hosting](../references/plugin-authoring.md) for the relevant build,
-parameter/state, host or release step. It links official JUCE APIs and explains how to
-read the exact selected source rather than copying a stale tutorial.
+Copy the minimal transparent starter from [CMakeLists.txt](assets/CMakeLists.txt) and [Processor.cpp](assets/Processor.cpp) into a new project directory, update its plugin ID/name/buses/parameters, pin a JUCE checkout, and build:
 
-When the plugin has a human-facing editor, read [Plugin design](../references/plugin-design.md)
-to shape its visual identity and interaction around the musical task, then
-[JUCE editors](../references/plugin-ui.md) for implementation and actual-host checks.
-The optional [parameter control](assets/editor-example/ParameterControl.h) and
-[gain editor example](assets/editor-example/Processor.cpp) demonstrate mechanisms to
-adapt, not a required style or processor architecture. A generic editor is useful for
-debugging; evaluate a delivered custom editor through real tasks, screenshots and sound.
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DJUCE_SOURCE_DIR=/path/to/JUCE
+cmake --build build --config Release --parallel
+```
 
-## Develop independently
+- Built artifacts appear under `build/<Target>_artefacts/Release/{VST3,AU,Standalone}/`.
+- Never rebuild a bundle while a DAW host currently has it loaded.
+- Full JUCE API lookup and host/signing details: [Authoring and hosting](../references/plugin-authoring.md).
 
-- Start with the intended audible behavior and target host/format/platform. Keep the
-  plugin's source, dependencies, tests and Git history in its own project. A repo per
-  plugin is optional; coupling it to one song's files or Tactus imports is unnecessary.
-- Reuse an existing JUCE project, the official examples, or copy the minimal
-  [CMakeLists.txt](assets/CMakeLists.txt) and [Processor.cpp](assets/Processor.cpp).
-  The starter is an audio-transparent effect, with no musical parameters or editor.
-  Change its identity before sharing/installing; choose instrument flags, buses, DSP,
-  GUI and dependencies for the actual request. The starter does not constrain them.
-- Fix the JUCE revision and record compiler/platform/architecture. Select Python and
-  native host architectures explicitly when testing; a Python lock alone does not
-  select a compatible interpreter. Build into a development directory and freeze
-  completed releases separately. Never rebuild a bundle still loaded by a host.
+## 2. Host contract & editor discipline
 
-## Make the host contract deliberate
+- **Parameters & state:** Assign stable parameter IDs, units, ranges, and defaults. Preserve existing IDs/order; append new parameters with explicit old-state migration.
+- **Realtime safety:** Keep audio/MIDI processing independent of editor lifetime. Allocate memory in `prepareToPlay`, handle variable/empty blocks, and keep file I/O, locks, and GUI work off the audio thread.
+- **Custom editor:** Design controls around the audible task first ([Plugin design](../references/plugin-design.md)), then follow [JUCE editors](../references/plugin-ui.md) for implementation and live-host screenshot/interaction checks.
 
-- Give parameters stable IDs, units, ranges, text parsing and useful defaults. Preserve
-  old IDs/order; append new parameters and provide explicit old-state migration. AU
-  version hints have their own ordering rules. Validate old automation, not just presets.
-- Keep audio/MIDI processing independent of editor lifetime. Allocate processing memory
-  in preparation, handle changing/empty blocks and supported buses, and keep file I/O,
-  locks and GUI work outside the audio callback. Choose smoothing, latency and tails
-  to match the sound. APVTS state copy/replace uses locks even though it is thread-safe.
-- Use JUCE attachments for standard controls when useful; custom editors and original
-  DSP remain ordinary options. Host parameter readback can settle after the setter call.
+## 3. Verify offline and in a real host
 
-## Build, verify and revise
+```bash
+# Offline host validation (adjust strictness 1..10 as appropriate)
+pluginval --strictness-level 5 --validate build/MyPlugin_artefacts/Release/VST3/MyPlugin.vst3
+```
 
-Use the selected JUCE revision's CMake tools. On macOS verify the finished bundle's
-signature after resources/manifest generation, before installation. A development
-signature is not distribution/notarization verification.
+1. **Offline signal/MIDI check:** Run the starter build + impulse/tone check in [Check a native build](references/check-a-build.md) (or test via Pedalboard in an isolated Python subprocess).
+2. **Real host check:** Load the built binary in REAPER, Ableton Live, or Bitwig via [daw](../daw/SKILL.md); test parameter changes, save/reopen, and editor UI. On macOS, verify codesigning after bundle generation.
 
-Check meaningful signals and MIDI against the intended behavior, then load the actual
-binary in the target host. Use SDK validation and pluginval where available; keep logs
-and report which checks ran. Inspect the actual current editor, exercise parameter
-changes, save/reopen and test old-project migration when revising a released plugin.
-Use owned test projects; preserve existing unsaved work. [Daw](../daw/SKILL.md) routes
-native REAPER/Live operations and isolation guidance. A passing validator alone does
-not prove sound quality, realtime performance or compatibility with every DAW.
+## 4. Freeze & adopt in a Tactus music work
 
-## Adopt a build in music
+Copy the verified release bundle into an immutable release folder (with its source commit & build info), pin it as a tree material, and load it through `tool()` + `fx`:
 
-Keep an immutable release containing the named plugin bundle and its build/source
-identity. Pin the release with a tree material ref; resolve the bundle and declare it
-with `tool()` before loading through the existing host. `tool()` records bytes but
-does not by itself pin a mutable path. Preserve required external sample/preset data
-and explicit settings. Missing builds must not silently select another sound.
+```bash
+tactus material add releases/MyPlugin-0.1.0/
+# returns e.g. tree:sha256:<hex>
+```
 
-Use [compose](../compose/SKILL.md) for a separate music work, `tactus init` / `run` and
-receipted auditions. Existing Pedalboard plus `fx.process` or `fx.render_instrument`
-is a hosting route, not a required DSP choice. A native DAW can host the same release.
-Upgrade a music work explicitly, and compare old pinned outputs before claiming they
-are preserved. Deliver native builds/source separately from the work's audio/receipt.
+```python
+from pedalboard import load_plugin
+from tactus import fx, material, tool
+
+bundle = material("tree:sha256:<hex>") / "MyPlugin.vst3"
+plugin = load_plugin(str(tool(str(bundle))))
+fx.set_param(plugin, "gain_db", -3.0)
+wet = fx.process(plugin, audio, sample_rate=48_000, tail_seconds=0.5)
+```
+
+Keep native build deliverables separate from the music work's audio/receipts ([compose](../compose/SKILL.md)).

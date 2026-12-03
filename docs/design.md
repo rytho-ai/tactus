@@ -34,7 +34,19 @@ Pedalboard 內建效果（reverb、chorus 等）以 `fx.process` 套用到完整
 
 長音訊的 `dsp.saturate` 以內部重疊分塊限制超取樣暫存陣列大小，保留原本的整段處理定義與超取樣倍數。32-frame 輸入邊界涵蓋兩次預設 polyphase FIR 的有限影響範圍，只採用分塊內部結果；這是執行細節，不是連續串流 API。數值回歸涵蓋 mono／stereo、逐樣本控制、三種曲線及 2／4／8／16 倍超取樣。
 
-**尚未定案：**是否提供單音的 root 音高估計；`devices` 這個名稱是否會被誤解成音訊硬體；是否增加琶音器、tracker、looper。targeted rendering 與更廣的交付型別。`select`、`render_audio`、`mix`、`render_all` 是實驗使用過的語彙，不是 public API。
+**尚未定案：**是否自動採用單音 root（現有 pitch 分析只回報證據）；`devices` 這個名稱是否會被誤解成音訊硬體；是否增加琶音器、tracker、looper。targeted rendering 與更廣的交付型別。`select`、`render_audio`、`mix`、`render_all` 是實驗使用過的語彙，不是 public API。
+
+## 觀察聲音與可選模型
+
+`tactus.listen.analysis` 是 level、spectral、rhythm、join 與 pitch 的正式入口；
+舊 `tactus.analysis` 與 `analyze` CLI 仍可用。`pyin` 估計單音主頻，
+`note_check` 和 `pitch_class_fit` 對照已知音符／音級；弱基頻、八度混淆與多音限制
+在 [分析契約](analysis.md) 說明，不能當成通用轉譜。
+
+`tactus.listen.models` 提供五種可組合的能力介面、明確的下載／載入／卸載、
+特徵快取與向量空間核對。模型目前使用 CPU／float32；新作品仍預設 plain Tactus，
+`--models` 才加入可選套件。各 adapter 的 checkpoint、授權與時間意義見
+[模型 reference](../skills/listen/references/models.md)，不把描述相似度當作人類試聽。
 
 ## 音訊外掛製作：獨立工程與固定版本
 
@@ -62,21 +74,25 @@ DSP、參數、介面與聲部架構由外掛工程自行決定。工程擁有�
 [authoring reference](../skills/references/plugin-authoring.md)。
 
 
-## DAW skill：依目的讀取原生操作指引
+## DAW：原生橋接與交付邊界
 
-共用的 [daw skill](../skills/daw/SKILL.md) 承接 REAPER／Ableton Live 的直接查看與修改，
-依當前 host 與目的讀取既有 bridge reference。涵蓋 DAW 作為音源／效果套件、Tactus 成果
-交接與真人同步操作三種用途；它們可組合，不是強制階段。小修改以原生讀回與現場試聽
-延續對話，採用狀態或交付音訊才接回 compose／version 的保存與 receipt 流程。
+共用的 [daw skill](../skills/daw/SKILL.md) 承接 REAPER、Ableton Live 與 Bitwig
+的查看、MIDI／裝置修改、音訊擷取與交付。各 host 保留原生 API、單位、選取與 Undo
+差異，不引入共同的音軌或創作模型。
 
-這個入口共用工作方法，沒有新增跨 DAW 操作模型、runtime API 或 MCP 工具。原生 Lua／
-Python、Max patch 與 VST 的音樂選擇仍由作品決定；各 host 的選取能力、參數單位與
-工程生命週期差異保留在原有 reference。理由是讓直接 DAW 請求容易找到正確指引，
-同時避免把完整製作流程套在每次短操作上。
+`tactus.daw` 共用外層的 `handoff`、`push`、`adopt` 與 override 保存／解析。
+作品明確採用的 DAW 修改優先於重新生成內容；來源 digest 存在時另回報 drift，
+不自動覆蓋修改。Bitwig 即時送入使用 Launcher slots，缺少 scene 時先建立；
+固定 bank 容量在寫入前檢查。音訊擷取是含延遲的即時 master 錄音，不是離線 bounce。
+[DAW 工作流程](daw-workflow.md) 說明實際邊界與採用方式。
+
+`tactus.dawproject` 以普通 audio／MIDI 資料雙向交換 DAWproject 1.0，
+`export dawproject` 可交付已保存 run 的音軌。它保存支援的常數 tempo／meter 與 markers，
+不逆轉任意 Python、plugin 或完整原生工程；見 [工程交換](dawproject.md)。
 
 ## 外部 DAW：REAPER bridge
 
-`tactus.bridges.reaper` 以 `execute` 把作品提供的普通 Lua 與資料送到 REAPER 原生 ReaScript，回傳有限 JSON 資料。REAPER 內執行隨套件提供的 Lua script，Python 以本機檔案佇列連接；不依賴 MCP。理由是 Agent 能直接撰寫既有 `reaper.*` 語法，橋接只共用傳輸、完成與錯誤處理，不逐一包裝原生函式，也不引入 DAW／Track／Session 創作模型。其他 DAW 有需要時另做自己的 bridge；目前沒有共用的音樂操作介面。
+`tactus.bridges.reaper` 以 `execute` 把作品提供的普通 Lua 與資料送到 REAPER 原生 ReaScript，回傳有限 JSON 資料。REAPER 內執行隨套件提供的 Lua script，Python 以本機檔案佇列連接；不依賴 MCP。理由是 Agent 能直接撰寫既有 `reaper.*` 語法，橋接只共用傳輸、完成與錯誤處理，不逐一包裝原生函式，也不引入 DAW／Track／Session 創作模型。其他 DAW 使用自己的原生 bridge；`tactus.daw` 只共用交付與採用的外層資料。
 
 每輪原生回呼先清除 REAPER 的檔案列舉快取，再掃描請求目錄，讓新命令在該輪即可被發現。更新 bridge source 後需停止並重跑 Action，現有工程不需重開。
 
@@ -130,15 +146,14 @@ setup 與 unavailable；稍後啟動 bridge 即可在同一條 MCP 連線讀取�
 worker；caller 可能較早收到取消確認，不代表取消 Lua 或 rollback。其他 clients／GUI
 編輯不被鎖定。
 
-多 DAW 的共用範圍只涵蓋程序身分、佇列探索、明確目標與完成／錯誤語意；目前
-`bridges._instances` 共用佇列探索與選取，MCP 路由仍明確列出 REAPER／Live。第三套
-DAW 有實際橋接需求時，先用其原生 API 驗證這些邊界，再把重複的路由抽成可註冊的
-bridge adapter。Adapter 只交付發現連線、讀取工程摘要與執行原生程式的入口，不把
-音軌、clip、效果或創作選擇轉成強制共用模型；Live 一個程序只讀當前 Set，不為此
-建立多 Set 管理層。沒有第三套 DAW 的實測前，不預先建立通用 adapter framework。
+多 DAW 共用程序身分、連線探索、明確目標與完成／錯誤語意。
+`bridges._instances` 共用探索與選取，MCP 明確路由 REAPER、Live 和 Bitwig。
+Bitwig 透過本機 TCP 執行短 JavaScript；Controller Script 在初始化時建立所有 handles，
+執行中不能再呼叫 `host.create*`，修改後等待 observer settlement 再讀回。
+這些機制不把音軌、clip、效果或創作選擇轉成強制共用模型。
 
 Host 設定與 skills 可獨立安裝。使用者明確執行 `tactus connect` 時，安裝套件內附的
-REAPER／Live 腳本；`--host codex` 才註冊名為 `tactus-mcp` 的 Codex MCP 入口，
+REAPER／Live／Bitwig 腳本；`--host codex` 才註冊名為 `tactus-mcp` 的 Codex MCP 入口，
 `--check` 只讀取狀態。更新既有腳本前保留備份；不修改 REAPER startup script、
 Live Control Surface 槽位、當前工程、模型設定，也不啟動／結束 DAW 或複製對話。
 REAPER 的 Action 載入／執行與 Live 的 Control Surface 選取仍需在 DAW 內完成。
@@ -317,10 +332,15 @@ Reuse 的價值主要是讓候選比較公平，而非速度：每次 render 都
 
 **Agent 指引與 plugin：**指引由單一 [`tactus` plugin](../skills/README.md) 提供，manifest 放在 repo 根目錄的 `.claude-plugin/` 與 `.codex-plugin/`，兩個 marketplace 都指向根目錄。共用 skills 放在 `skills/`，共用契約由 `skills/references/` 維護，小型合成音源範例放在 `skills/examples/`；整個 skills 目錄的相對引用可獨立使用，runtime 另行安裝。
 
-- `compose` 負責用 functional、modular Python 撰寫、執行與修訂作品，以 progressive disclosure 組織和閱讀 code：先看整體 form／signal flow，再進入相關模組契約與演算法。模組採 deep module 原則：小而清楚的 interface 承載完整能力，隱藏演算法與協調細節，保留 caller 要控制的音樂選擇；不只增加轉接層。套件清單與整合注意事項在共用 reference 按需查閱。
-- `dsp` 負責使用、撰寫與驗證聲音源與 processor（sound design 與訊號處理）；`measure` 涵蓋使用與撰寫分析、驗證定義，以及註冊作品自己的 analyze 指令。Compose 在需要時連到這兩個 skills，把量測、time-stretch 與效果組合成作品自己的做法，不要求每首作品走同一流程。
-- `version` 指導 Agent 用版本探索、比較、保留與重用創作方向，並負責 Git 操作紀律：確認作品實際被追蹤、初始 commit、候選採用與舊版本恢復。Compose 在開始作品與接受修訂時使用它。
-- `interactive` 與 `visual` 負責作品交出時間、收進決定與接點檢查，以及畫面怎麼對上音樂的時間，見下方「作品的介面」。
+- `compose` 整合 functional Python 作品、custom DSP、stage reuse 與 Git 候選保存／恢復。
+- `listen` 整合客觀分析、自訂分析註冊與可選音訊模型；數值是證據，不是音樂品質判決。
+- `daw` 處理原生 host 操作、工程交換與修改採用。
+- `interactive` 處理時間圖、播放器、按需渲染與同步視覺。
+- `plugin` 製作與驗證獨立原生聲音工具；`resources` 取得、驗證與固定外部素材。
+
+舊 `dsp`／`version` skill 的內容由 compose 承接，`measure` 改為 listen，
+`visual` 由 interactive 承接。獨立試聽、描述比較、素材驗證與 cue-player 範本
+尚未納入這次整合；現有 render、模型、量測和 web export API 可獨立使用。
 
 `init` 要求 Git 可用並建立作品自己的 repository，即使作品位於外層 checkout；缺失或失敗明確報錯。Commit 由 Agent 在 source 準備好後直接操作 Git；renderer 只唯讀記錄，`doctor` 不檢查 Git。Git binary 與 ancestor HEAD 都不足以證明作品已保存；生成音訊在 Git 外保存，receipt 保留當次執行的原始身分。
 
@@ -338,7 +358,7 @@ MV、互動作品與現場演出用到的功能是同一個介面的三個部分
 | 收進決定 | 以參數或演奏檔案接受決定，不合法時丟 `InvalidParameters` | `--params`／`--param-file`，演奏隨 run 保存（見演奏檔案作為輸入）；要在播放中算下一段時用 `tactus serve`（見常駐的渲染服務） |
 | 接得起來 | 在地圖宣告可循環、可離開的位置與可接的片段，把位置交給量測 | 結構與參照檢查；`join` 分析在宣告的位置量測不連續（`seams`）、交叉淡化（`fades`）與拍點相位（`onset_phase`），只回報數值（見驗證與觀察的接縫與循環） |
 
-一首只交付聲音的作品三件都不需要；MV 通常只用第一件；互動作品三件都用。[`interactive` skill](../skills/interactive/SKILL.md) 教這三件的用法與選擇渲染方式，不列舉玩法；[`visual` skill](../skills/visual/SKILL.md) 教畫面怎麼從 run 讀時間、怎麼渲染與量測同步，不分作品類型；它建議（不規定）五條路，各有一個主要工具：Blender（物理光影）、three.js（3D 場景；React Three Fiber、A-Frame、TSL 是同一條路的變體）、GLSL fragment shader（用 moderngl，不開瀏覽器）、anime.js（2D 動態設計）、HyperFrames（文字與排版），依「想要什麼畫面」分配，理由來自 18 個工具對同一首歌的試做與 Paul 的偏好。Remotion 不列：公司超過三人要付費授權、速度慢、會重新編碼聲音。`visual` 的責任到時間、同步、算圖做法與陷阱為止，另外只問「發生什麼事、怎麼拍」，不規定答案；MV 拍得好不好（查歌手與參考片、分鏡、看片檢查、與人來回修改）是 Tactus 之外的拍片流程。理由：兩個只靠 skill 的全新 agent 在〈POV〉上時間與同步都合格，Paul 仍偏好先做過調查、參考片與兩輪修改的舊版；差別在調查與修改，不在時間或工具。理由：一個不分類型的 `visual` 與「`mv` skill 加上 `interactive` 的網頁章」在四個全新 agent 的實驗中檢查表同分（都是 6/6）、形式相同，Paul 盲看時兩件 `visual` 版排在前兩名。畫面、遊戲規則、狀態轉移與播放器 UI 留在作品或下游：Tactus 不知道「玩家剛才去過哪裡」，作品從演奏紀錄自己算。理由：五件互動作品與三支 MV 各自重寫同一套 `world.json`、速度常數、轉檔與接點檢查，《一卷帶子》改用地圖與 `export web` 後不再有自己的轉檔、雜湊與速度常數，Island 改用 `tactus serve` 後每步從 3.97 秒降到 1.38 秒，兩者聲音逐 byte 相同。
+一首只交付聲音的作品三件都不需要；MV 通常只用第一件；互動作品三件都用。[`interactive` skill](../skills/interactive/SKILL.md) 教這三件的用法與選擇渲染方式，不列舉玩法；[`interactive` skill](../skills/interactive/SKILL.md) 教畫面怎麼從 run 讀時間、怎麼渲染與量測同步，不分作品類型；它建議（不規定）五條路，各有一個主要工具：Blender（物理光影）、three.js（3D 場景；React Three Fiber、A-Frame、TSL 是同一條路的變體）、GLSL fragment shader（用 moderngl，不開瀏覽器）、anime.js（2D 動態設計）、HyperFrames（文字與排版），依「想要什麼畫面」分配，理由來自 18 個工具對同一首歌的試做與 Paul 的偏好。Remotion 不列：公司超過三人要付費授權、速度慢、會重新編碼聲音。畫面指引的責任到時間、同步、算圖做法與陷阱為止，另外只問「發生什麼事、怎麼拍」，不規定答案；MV 拍得好不好（查歌手與參考片、分鏡、看片檢查、與人來回修改）是 Tactus 之外的拍片流程。理由：兩個只靠 skill 的全新 agent 在〈POV〉上時間與同步都合格，Paul 仍偏好先做過調查、參考片與兩輪修改的舊版；差別在調查與修改，不在時間或工具。理由：一個不分類型的 `visual` 與「`mv` skill 加上 `interactive` 的網頁章」在四個全新 agent 的實驗中檢查表同分（都是 6/6）、形式相同，Paul 盲看時兩件 `visual` 版排在前兩名。畫面、遊戲規則、狀態轉移與播放器 UI 留在作品或下游：Tactus 不知道「玩家剛才去過哪裡」，作品從演奏紀錄自己算。理由：五件互動作品與三支 MV 各自重寫同一套 `world.json`、速度常數、轉檔與接點檢查，《一卷帶子》改用地圖與 `export web` 後不再有自己的轉檔、雜湊與速度常數，Island 改用 `tactus serve` 後每步從 3.97 秒降到 1.38 秒，兩者聲音逐 byte 相同。
 
 **尚未定案：**多份 receipt 組成的一場演奏是否需要 Tactus 的 session 格式；一起循環的平行 stems 是否需要在地圖裡分組（《門》目前把 segment 掛在其中一軌，其餘由作品自己的資料命名）。
 

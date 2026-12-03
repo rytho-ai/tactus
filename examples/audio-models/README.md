@@ -37,8 +37,8 @@ when a recipe uses MuQ, MuQ-MuLan or Sparse steering).
 The checkout selects PyTorch's CPU wheel index on Linux/Windows. uv source settings
 are project-local: a separate Linux work should also configure its Torch source
 using the official [uv PyTorch guide](https://docs.astral.sh/uv/guides/integration/pytorch/)
-to avoid downloading unused CUDA dependencies. This implementation has been exercised
-on macOS arm64; other platforms still need real model validation.
+to avoid downloading unused CUDA dependencies. Model inference has been exercised
+on macOS arm64 and Linux x64; other platforms still need real model validation.
 
 ## Run through tactus listen
 

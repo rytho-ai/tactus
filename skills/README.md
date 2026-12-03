@@ -4,28 +4,19 @@
 
 Arrange, render, analyze, and refine.
 
-Nine composable skills for making music and its sound tools. Music works use the
+Six composable skills for making music and its sound tools. Music works use the
 separately installed Tactus Python runtime; native plugin projects build independently.
 
 | Skill | Responsibility |
 |---|---|
-| [compose](compose/SKILL.md) | Develop and maintain a work as functional, modular code, choosing among synthesis, recorded material and devices; render, listen and revise. |
-| [daw](daw/SKILL.md) | Use REAPER, Ableton Live or Bitwig Studio as a music package, hand off accepted work, or co-work through scoped native reads and edits, including Max for Live and hosted VSTs. |
-| [resources](resources/SKILL.md) | Acquire audio files and reviewed VST instruments/effects; verify access, rights and file or host behavior, preserving provenance. |
-| [dsp](dsp/SKILL.md) | Use or build sound sources, processors and controls, validate their behavior and accelerate measured bottlenecks. |
-| [plugin](plugin/SKILL.md) | Author native JUCE/C++ instruments and effects in independent projects; build, validate and adopt fixed releases in music. |
-| [measure](measure/SKILL.md) | Use or write analyses, check joins and loop wraps, evaluate their limits and supply observations for creative choices. |
-| [version](version/SKILL.md) | Explore, compare, preserve and reuse versions; use Git to connect source, refs and locks to audio. |
-| [visual](visual/SKILL.md) | Make pictures that follow the music's time in any form — a video, a page that plays, live visuals — and measure their sync. |
-| [interactive](interactive/SKILL.md) | Give a work an interface: its time map for players and pictures, decisions and performances as inputs, rendering on request, checked joins and browser delivery. |
+| [compose](compose/SKILL.md) | Develop, organize, version, and revise Python/Numba works with default multi-part layout (`score`/`voices`/`mix`/`song`), `@stage` reuse, custom DSP, Git baseline/adoption, and A/B auditioning. |
+| [listen](listen/SKILL.md) | Measure objective audio metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam checks) and evaluate sounds semantically with audio-text models (CLAP, CLAP2, AudioSet, localization). |
+| [daw](daw/SKILL.md) | Connect Tactus with REAPER, Ableton Live, and Bitwig Studio: bidirectional `.dawproject` I/O, full-project `handoff`, live API `push`, `adopt` auto-overrides, and scoped native host edits. |
+| [interactive](interactive/SKILL.md) | Drive players, on-demand `tactus serve`, browser UIs, synced video/visuals (`export curves`), subtitles (`export srt`), and runtime loop/switch continuity from a work's time map. |
+| [plugin](plugin/SKILL.md) | Author standalone native JUCE/C++ instruments and effects (VST3/AU/Standalone), build with CMake, validate with `pluginval`, and adopt pinned builds via `tool()`. |
+| [resources](resources/SKILL.md) | Acquire external audio samples/loops and reviewed free VSTs with license checks, full decode verification, provenance records, and `tactus material add`. |
 
-Compose uses version when starting and adopting revisions, and links to DSP and
-measurement when an idea needs them; interactive builds on compose when other code reads or
-changes the work, and visual joins pictures to its time. Resources supplies external audio
-and plugin choices when compose needs material or tools. Daw selects REAPER, Live or Bitwig
-guidance for direct host operations and joins compose when adopting or delivering audio.
-Plugin-authoring develops independent native sound tools and joins compose when a
-chosen build is used in music. All nine are independently usable. Builtin functions,
+Compose owns song authoring, custom Python/Numba DSP, and Git versioning; listen owns offline signal measurement and semantic models; daw bridges REAPER/Live/Bitwig and `.dawproject`; interactive connects time maps to players and visuals; plugin builds native C++ plugins; resources acquires and verifies external audio and VSTs. All six are independently usable. Builtin functions,
 Pedalboard and local Python
 are ordinary options. The skills
 provide working methods and adaptable examples; musical form and aesthetics remain yours.
@@ -65,21 +56,19 @@ Keep these platform entry points at their current locations:
 | `.codex-plugin/plugin.json` | Codex plugin metadata and the shared `./skills/` path |
 | `.agents/plugins/marketplace.json` | Codex marketplace catalog, targeting `.` |
 
-The shared content has one owner:
+The shared content has one owner. Start at a skill's `SKILL.md` and follow the
+link for the job. References hold the details, scripts execute repeatable steps,
+assets are files to copy into a work or delivery, and examples are editable work
+or verification code.
 
 ```text
 skills/
-  compose/SKILL.md
-  daw/SKILL.md
-  resources/SKILL.md
-  dsp/SKILL.md
-  plugin/SKILL.md
-  measure/SKILL.md
-  version/SKILL.md
-  interactive/SKILL.md
-  visual/SKILL.md
-  references/
-  examples/
+  <skill>/SKILL.md
+  <skill>/references/    # task-specific detail
+  <skill>/scripts/       # executable helpers where useful
+  <skill>/assets/        # templates and inputs where useful
+  references/           # shared runtime and integration contracts
+  examples/             # shared runnable examples
 ```
 
 References and small synthetic examples stay with the skills, so their relative links
@@ -118,7 +107,7 @@ marketplace commands, then update/reinstall the plugin.
 ## Runtime and references
 
 Install/select the runtime using [Creating a work](references/runtime.md#creating-a-work).
-The plugin supplies guidance, not an MCP server or Python dependency installer.
+The plugin supplies guidance and work-local tools, not an MCP server or Python dependency installer.
 
 - [Runtime contract](references/runtime.md): materials, render, candidates, takes, receipts.
 - [Project commands](references/project-commands.md): custom analysis/export, delivery with the map and environment selection.
@@ -135,6 +124,8 @@ The plugin supplies guidance, not an MCP server or Python dependency installer.
 - [Creative connections](references/connections.md): connect observations, time changes and processing.
 - [Source regions and audio delivery](references/production.md): loop-body/tail boundaries and channel/master relationships.
 - [Runnable examples](examples/README.md): synthetic, editable starting points; no sample downloads.
+- [Join and loop checks](listen/references/joins.md): map-to-signal examples for measured switches and wraps.
+- [Visual workflows](interactive/SKILL.md): shared music-time guidance that routes to video, rendering-tool and playing-page references.
 
 To verify the package in its repository, run `uv run pytest tests/test_skill.py tests/test_plugin.py`
 and `claude plugin validate .claude-plugin/marketplace.json --strict` for the marketplace. Validate the plugin itself
@@ -149,3 +140,10 @@ C++ toolchain. It compiles a copied starter and checks actual mono/stereo transp
 ```bash
 TACTUS_JUCE_SOURCE=/path/to/JUCE uv run pytest tests/test_plugin_authoring.py
 ```
+
+## Entry-point migration
+
+The former `dsp` and `version` skills are covered by `compose` and its signal,
+acceleration and candidate references. `measure` is now `listen`; `visual` is covered
+by `interactive`. Update explicit slash-command invocations after refreshing the
+plugin. Runtime `tactus.analysis` imports and the `analyze` CLI alias remain available.

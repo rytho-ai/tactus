@@ -35,8 +35,8 @@ A successful `--json` response is always an array, including for a single file.
 Errors remain one error object with a nonzero exit code.
 
 To write an analysis or register a work-local command, read the
-[measure skill](../skills/measure/SKILL.md) and
-[project command contract](../skills/references/project-commands.md#analyze).
+[listen skill](../skills/listen/SKILL.md) and
+[project command contract](../skills/references/project-commands.md#listen).
 
 ## Model features and editable recipes
 

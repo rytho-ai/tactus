@@ -1,11 +1,10 @@
 # Tactus reference
 
-Shared execution contracts for the [compose](../compose/SKILL.md),
-[dsp](../dsp/SKILL.md), [measure](../measure/SKILL.md),
-[interactive](../interactive/SKILL.md) and [visual](../visual/SKILL.md) skills.
-Read the relevant section on demand; installed help describes the work's pinned version.
-Use [version](../version/SKILL.md) when establishing Git history,
-adopting a candidate or recovering a work revision.
+Shared execution contracts for [compose](../compose/SKILL.md),
+[listen](../listen/SKILL.md), [daw](../daw/SKILL.md) and
+[interactive](../interactive/SKILL.md). Read the relevant section on demand;
+installed help describes the work's pinned version. Compose's candidate references
+cover Git baseline, adoption and recovery.
 
 ## Contents
 
@@ -121,6 +120,11 @@ Install once with
 `uv tool install --python 3.12 --editable TACTUS_CHECKOUT`; use
 `tactus init DIR --tactus-path TACTUS_CHECKOUT` during local development, or pin a published
 revision with `--tactus URL@REV`. Inside the work, plain `tactus ...` uses its locked environment.
+New works depend on plain `tactus`. Add `--models` (or use `init(models=True)`)
+to opt into learned models; `--no-models` explicitly selects the default. Model weights
+are downloaded only on explicit download/load or first inference. A work owns its uv
+source/index configuration; use the [model installation reference](../listen/references/models.md)
+when adding extras separately.
 New works also isolate CMake builds for the native analysis/stretch dependencies.
 Run `tactus doctor` to exercise their native engines; see [health and recovery](project-commands.md#native-dependency-health-and-recovery).
 
@@ -430,22 +434,22 @@ errors are documented in the
 
 ## Measuring audio
 
-Start at `tactus analyze --help` to list categories (`join`, `level`, `rhythm`, `spectral`), then
-`tactus analyze CATEGORY --help` to list that category's analyses, then
-`tactus analyze CATEGORY NAME --help` for its parameters, result fields, units and
+Start at `tactus listen --help` to list categories (`join`, `level`, `rhythm`, `spectral`), then
+`tactus listen CATEGORY --help` to list that category's analyses, then
+`tactus listen CATEGORY NAME --help` for its parameters, result fields, units and
 definitions — read definitions there, not here. Run with
-`tactus analyze CATEGORY NAME PATH... [--flags] [--out DIR]`; `PATH` is a WAV file or a
+`tactus listen CATEGORY NAME PATH... [--flags] [--out DIR]`; `PATH` is a WAV file or a
 run/excerpt directory (every named output measured). Each stdout line is one JSON object
 with `path`, `analysis`, `revision`, `params` and a `result` object holding the measurements;
 run/excerpt outputs also have `output`. Add `--brief` to print only `path`, `output`,
 `analysis` and `result`. For example, read beat times at `.result.beats_s`.
 The library returns the measurements directly and mirrors the CLI:
-`from tactus.analysis import spectral; spectral.centroid(audio, rate, threshold_hz=2000.0)`.
+`from tactus.listen.analysis import spectral; spectral.centroid(audio, rate, threshold_hz=2000.0)`.
 Every analysis reports values, never a verdict — apply your own thresholds.
 
-For beat times and tempo, use `tactus analyze rhythm beats FILE > beats.json` outside
+For beat times and tempo, use `tactus listen rhythm beats FILE > beats.json` outside
 `render`. Inspect the result, then pin the accepted JSON with `tactus material add beats.json`
-or copy the chosen values into source constants. Read `tactus analyze rhythm beats --help` for duration
+or copy the chosen values into source constants. Read `tactus listen rhythm beats --help` for duration
 limits and the distinction between estimated beats and bar/downbeat positions.
 
 Values are measured on whatever array you pass, or on the saved WAV for a resolved run/excerpt
@@ -456,7 +460,7 @@ absent in another. Cut the section from the saved run, then measure every output
 
 ```bash
 tactus excerpt runs/a --range 11.16:33.49 --out excerpts/hook1
-tactus analyze level rms excerpts/hook1 --brief
+tactus listen level rms excerpts/hook1 --brief
 ```
 
 One line per output. Compare the stems against each other and against the same stems in
@@ -495,13 +499,13 @@ For example, `level.rms_curve(...)` describes `schema.fields.rms_dbfs.x` with
 `at: "end"`: a value at time `t` measures `[t - width, t)`. Read the resolved width;
 the requested duration can round to a different number of samples.
 
-In Python, `from tactus.analysis import schema; x = schema.coordinates(result, field)`
+In Python, `from tactus.listen.analysis import schema; x = schema.coordinates(result, field)`
 resolves declared root/record/column/inline selectors and explicit factors; grids also
 accept `axis="y"`. It returns a separate array without inferring origins or converting
 units beyond the declared factor. Use `schema.validate(result)` to check structural
 consistency. Both operate on in-memory results: materialize NPZ references first.
 For declaring custom data with the same helpers, see
-[Project analyses](project-commands.md#analyze).
+[Project analyses](project-commands.md#listen).
 
 `schema.input` gives sample rate and original frame count, not file identity or project
 position. Preserve CLI `path`, `input_sha256`, `analysis` and `params` from the full
@@ -509,9 +513,9 @@ report when passing data downstream. For excerpt input, follow the source manife
 chain and add each saved `range.start_frame` to the local frame position; sum recorded
 frames rather than re-rounding requested seconds. A bare array establishes no lineage.
 
-For supported matrices, `tactus analyze spectral stft PATH --out NEW_DIR --image`
+For supported matrices, `tactus listen spectral stft PATH --out NEW_DIR --image`
 writes an SVG alongside the numerical result and NPZ arrays. In Python,
-`from tactus.analysis import image; svg = image(result)` renders the direct result.
+`from tactus.listen.analysis import image; svg = image(result)` renders the direct result.
 The same entry point supports Mel, chroma, MFCC, CQT, VQT and tempogram. A narrowed
 excerpt can reveal features hidden in an overview. Read axis labels and the full
 numerical coordinates: image downsampling does not provide sample-accurate positions.
@@ -521,7 +525,7 @@ numerical coordinates: image downsampling does not provide sample-accurate posit
 Register work-owned Python callables in `pyproject.toml`:
 `[tool.tactus.analysis]` maps `"category.name"` to `"module:function"`;
 `[tool.tactus.export]` maps `"delivery-name"` to `"module:function"`.
-They appear as `tactus analyze category name` and `tactus export delivery-name`.
+They appear as `tactus listen category name` and `tactus export delivery-name`.
 Read [the project command contract](project-commands.md) before writing one: it
 owns signatures, flags, array attachments, provenance and trusted-code limits.
 
@@ -595,7 +599,7 @@ outside `render`, and freeze the result. `fit_tempo` fits the numbers it is give
 listens to audio, and it never picks the felt tempo or the downbeat.
 
 ```bash
-tactus analyze rhythm beats master.wav > beats.json   # or another tracker, or taps
+tactus listen rhythm beats master.wav > beats.json   # or another tracker, or taps
 tactus material add beats.json
 ```
 
@@ -701,7 +705,7 @@ That checkpoint is the largest part of a run: sixteen 92-second stereo float64 o
 about 1.1 GB per run, so a session that renders dozens of candidates fills tens of gigabytes.
 When a run's original precision is no longer needed, `tactus prune RUN_DIR...` removes
 `render.json` and `render/` after verifying the published audio, and reports the bytes
-freed. A pruned run keeps its WAVs, manifest, receipt and take candidates; `analyze`,
+freed. A pruned run keeps its WAVs, manifest, receipt and take candidates; `listen`,
 `excerpt`, `take save` and PCM export still work, and the run reads as `published-pcm`.
 It can no longer export the original float precision or be imported for `load_render`.
 For candidates known in advance to be throwaway (a parameter sweep, a probe that renders

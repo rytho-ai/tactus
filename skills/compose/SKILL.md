@@ -1,155 +1,93 @@
 ---
 name: compose
-description: Make music with Tactus — a song, beat, track, loop, remix or sample flip — as a Python work that is written, run, auditioned and revised. Use for developing works and producing deliverable audio, including inside the Tactus repository itself and by an agent that already knows the library. Covers arranging clips, sampling instruments, chopping loops onto pads, step sequencing, synthesis, MIDI, routing, automation, combining analysis with effects, pinning inputs, comparing candidates and preserving chosen performances. For direct REAPER or Ableton Live inspection and editing, use daw. Connect to dsp for sound design and processing, and measure for using or writing analyses.
+description: Compose, organize, version, and revise songs, beats, loops, or custom Python/Numba DSP works in Tactus. Use for scaffolding multi-part works, designing voices/effects, Git baseline/adoption, A/B auditioning, and delivering receipted renders.
 ---
 
 # Compose with Tactus
 
-A work is ordinary Python and NumPy defining `render(*, ...)`. You choose its materials,
-notes, timing, processing order, routing and form. Tactus runs it, saves audio and records
-what produced it. Builtin DSP, Pedalboard, other libraries and your own functions are
-equally valid building blocks; builtin source can also be studied and adapted.
-To make sounds from scratch, [synthesis building blocks](../references/synth.md) provide
-oscillators, seeded noise, envelopes, resonators, plucked strings and grains; the
-[instrument examples](../examples/README.md#synthesis-examples) are starting points, not presets.
-Recorded material and your own renders are sound sources too:
-[Ways of making music](../references/techniques.md) lists techniques such as playing a
-sample as an instrument, chopping a loop onto pads and resampling your output, and
-[Devices](../references/devices.md) provides a sampler, pads and a step sequencer to
-import or copy.
-When choosing a package or connecting its audio/MIDI to the work, read
-[Packages and integration notes](../references/packages.md) for available tools,
-installation scope, layouts, time units and state/reproducibility caveats.
-For REAPER or Ableton Live inspection/edits, borrowing instruments/effects, Max for
-Live or hosted VSTs, adopting GUI changes or handing off a saved run, use
-[daw](../daw/SKILL.md). It selects the host-specific reference and the appropriate
-package, handoff or co-working path. Short DAW edits use native readback and audition;
-adopting the result or delivering audio follows the work/run/receipt flow below.
-Creating the intended sound can include authoring your own native instrument or effect.
-Use [plugin](../plugin/SKILL.md) to create or revise it as an independent JUCE project,
-then adopt a chosen build and settings in the music work. Choose this route when it
-serves the sound or workflow; work-local DSP and existing plugins remain valid options.
+A Tactus work is ordinary Python/NumPy defining a keyword-only `render(*, ...) -> RenderResult`. Use `tactus init` to scaffold, `tactus run` to render with receipts, and `tactus export` to deliver.
 
-## Develop the work
+## Default song layout (override only when a piece genuinely needs another form)
 
-Every piece is a work: created with `tactus init`, rendered with `tactus run`, delivered from
-a run directory. A run's receipt is what shows the audio came from this source; audio written
-by a script of your own has none. Knowing the library is a reason to move faster through
-these steps, with the same steps.
+Separate **tracked musical source** from **untracked outputs** so every edit and every render lands in a predictable place (see [Work layout & navigation](references/work-layout.md) for scaling small files into `score/` and `voices/` packages):
 
-1. **Start from the intended sound or revision.** Locate the existing source and inputs.
-   Before choosing sound sources, read [Ways of making music](../references/techniques.md)
-   and weigh recorded material, slices and resampling beside synthesis.
-   For a new work, `tactus init DIR` creates its uv project; it does not compose a song.
-   A global CLI is optional: from a checkout use `uv run tactus init DIR --tactus-path .`;
-   inside a work use `uv run tactus ...` if `tactus` is not on PATH. Run work scripts
-   with `uv run python`, not an assumed system `python3`.
-   For an existing work, check `tactus --project WORK doctor` before running commands;
-   read [Selecting a work's environment](../references/project-commands.md#selecting-a-works-environment)
-   for command paths, locked Python scratch scripts and runtime diagnostics.
-   Read [Creating a work](../references/runtime.md#creating-a-work) when installing.
-   Follow [version](../version/SKILL.md) to verify the work is tracked and
-   commit its starting source before the first render.
-2. **Pin inputs.** When source audio is missing, use [resources](../resources/SKILL.md) to find and download
-   usable files with their provenance and use conditions.
-   Use `tactus material add FILE_OR_DIR` and keep the returned ref in source;
-   resolve it with `material(REF)`. Declare external binaries and plugin bundles with
-   `tool()`. See [Inputs](../references/runtime.md#inputs) for folder materials and loading.
-   When chopping loops or mixing from saved stems, read
-   [Source regions and audio delivery](../references/production.md) to declare the musical
-   body, tails and processing boundaries.
-3. **Express the idea in functional code.** Extract coherent musical and processing logic
-   into functions and modules that make the next edit easy. Choose the arrangement
-   representation that suits the work. Read the
-   [render contract](../references/runtime.md#the-render-contract) before returning audio.
-   Expose choices you want to compare as keyword-only parameters with JSON-valued defaults.
-   When players, checks or picture work need the piece's bars, sections or playable clips,
-   return them from the same code as a [time map](../references/runtime.md#the-time-map-optional)
-   rather than restating tempo constants elsewhere; its form is yours.
-4. **Render a candidate:** `tactus run song.py --out runs/a --params '{"gain": 0.2}'`.
-   Choose a new directory each time; keep generated runs outside Git and available while
-   listeners use them. Read the returned paths and [run results](../references/runtime.md#run-results).
-5. **Listen, compare and revise.** Numerical checks establish technical facts; use listening
-   and the user's intent to judge musical results. If listening tools are unavailable, say
-   what was measured and what remains unheard. For an excerpt, use `tactus excerpt` on the
-   saved full run so tails, phase and preceding state match the actual candidate.
-   For beat-based listening, use an adopted grid on that run's timeline; read
-   [Listening to part of a run](../references/runtime.md#listening-to-part-of-a-run)
-   for `--beat-grid`, 1-based boundary indices and grid provenance. Do not reanalyze
-   implicitly or mistake beat points for bars/downbeats.
-   Use [version](../version/SKILL.md#revise-and-adopt) for the Git base,
-   candidate attribution and adoption commit.
-6. **Preserve the selected result.** Adopt parameter values or material refs in source.
-   Use [Saved takes](../references/runtime.md#saved-takes) for performances that vary on
-   each render. Follow [Keeping a candidate](../references/runtime.md#keeping-a-candidate)
-   to archive approved audio and record the revision. If source changed, render and compare
-   the new candidate before claiming it is the approved one. Preserve unrelated user edits.
+```text
+my_song/
+├── song.py                  # Thin entry (~30 lines): render(*, ...) -> RenderResult + DAW overrides
+├── materials.py             # Pinned sha256 refs + tool() paths (single source of external inputs)
+├── score.py (or score/)     # Clock, sections, time_map, pure note/pattern data (no audio math)
+├── voices.py (or voices/)   # One @stage function per part -> stereo (frames, 2) float32/float64
+├── mix.py                   # Stem gains, bus FX / ducking, master loudness (dsp.fit_loudness)
+├── .tactus/daw-overrides/   # Auto-managed DAW overrides (tactus.daw)
+└── runs/ · exports/ · auditions/ · analyses/ · materials/   # [gitignore] uniform output/input dirs
+```
 
-## Connect capabilities when the idea calls for them
+### Illustrative layout (`song.py`; supply the piece's notes and voice implementation)
 
-- Read [dsp](../dsp/SKILL.md) when designing a sound source or processor, adapting an
-  algorithm, deciding state/tail behavior, or turning a curve into an audio effect.
-- Read [measure](../measure/SKILL.md) when choosing observations, writing an analysis,
-  comparing candidates objectively, or extracting controls from source audio.
-- Read [Creative connections](../references/connections.md) when an idea crosses these
-  boundaries: source energy could change phrase lengths, then move a filter after stretching;
-  onset candidates could guide chopping; a custom descriptor could control another voice.
-  Decide the musical mapping yourself. These are starting points to alter or discard.
-- Read [interactive](../interactive/SKILL.md) when players, pages, pictures or a live set will
-  read the work's timing or change it: time maps, performances as input, rendering on
-  request, checked joins and browser delivery.
-- Read [visual](../visual/SKILL.md) when a picture follows the music — a video, a page that
-  plays, live visuals: time from the run, deterministic frames, measured sync.
+```python
+from pathlib import Path
+from tactus import RenderResult, load_audio, stage
+from tactus.daw import resolve_audio, resolve_midi
+from tactus.dsp import fit_loudness
+from tactus.timing import Clock
 
-The [runnable examples](../examples/README.md) combine local DSP, Tactus, Pedalboard and
-analysis-driven time warping. They are optional vocabulary, not a required production sequence.
 
-## Maintain music as code
+@stage
+def render_lead(notes: list[dict], sample_rate: int, frames: int):
+    ...  # return stereo (frames, 2) float32/float64; never mutate inputs
 
-**Write functional code.** Pass data through arguments and return values. Keep input arrays
-unchanged; allocate buffers you own for in-place mixing. Make processor state and random
-seeds explicit, and keep module-level values constant. Separate file/tool access at clear
-boundaries from transformations where practical. Bind shared intermediates once and reuse
-them, so parallel branches have visible dependencies.
 
-**Modularize coherent responsibilities.** When a phrase, instrument, arrangement rule,
-processor or measurement can be understood and changed independently, give it a named
-function or module with clear inputs and outputs. Reuse shared logic rather than copying
-it across sections. Keep one owner for each musical choice; let callers express how parts
-connect. Name modules by their role in the work. Choose the grouping yourself: a mandatory
-Track/Bus model or fixed material/effect/arrangement directory tree is unnecessary.
+def render(*, bpm: float = 120.0, lead_db: float = 0.0) -> RenderResult:
+    sr = 48_000
+    clock = Clock(sample_rate=sr, tempo=bpm, meter=4.0)
+    _, frames = clock.span(1, 9)  # 8 bars (half-open: bar 1..bar 9 start)
+    work_dir = Path(__file__).parent
 
-**Design deep modules.** A module can be a function or a file: its depth comes from how
-much useful behavior a caller gets through a small, clear interface. The interface includes
-units, shapes, state lifetime, ordering and failure behavior, not just its signature.
-Keep implementation details local while exposing the musical choices callers need to control.
-For example, a phrase processor can own buffer allocation, interpolation and tail handling
-behind audio, rate and meaningful controls. A change to its algorithm should usually stay
-inside that module. If callers must coordinate all its internal steps, deepen the module;
-if deleting a wrapper removes complexity rather than spreading it to callers, simplify it.
-Test meaningful behavior through the same interface the work uses.
+    lead_notes = resolve_midi(work_dir, "lead", generated_lead_notes)["notes"]
+    lead = render_lead(lead_notes, sr, frames)
+    mix = fit_loudness(lead, sr, target_lufs=-14.0)
 
-**Use progressive disclosure to write and navigate code.** The entry point should reveal
-the work's overall form and signal flow through meaningful calls. Module/function summaries
-describe purpose, inputs, outputs and relevant state/time conventions; open implementation
-details when the current question needs them. To revise a work, start at `render`, follow
-the relevant calls, read the owning module's contract, then inspect its algorithm. Keep the
-other parts understandable through those boundaries instead of reading every file up front.
+    time_map = {"outputs": {"mix": {"grid": clock.grid(1, 8)}}}
+    return {"sample_rate": sr, "outputs": {"mix": mix, "lead": lead}, "map": time_map}
+```
 
-**Make revisions reviewable.** Change the owner of the musical decision, inspect the diff,
-and check its intended impact. Render/listen to the affected context; when a part should
-stay identical, compare its saved output or intermediate array. Add focused tests for
-reusable algorithms and bug fixes where they protect a meaningful behavior. Git records
-source, refs and locks; generated runs provide evidence for the musical revision.
+- **Piece contract:** `render` parameters MUST be keyword-only (`def render(*, ...)`), with JSON-valued defaults. Return `{"sample_rate": int, "outputs": {"mix": audio, ...}}` (optional `"takes"`, `"map"`). Full contract: [runtime reference](../references/runtime.md#the-render-contract).
+- **Audio layout:** 1D `(frames,)` for mono, 2D `(frames, channels)` channels-last for stereo. Never mutate input arrays.
+- **Stage reuse:** Decorate expensive part renderers with `@stage` and run `tactus run song.py --out runs/b --reuse` so unchanged stems reuse cached outputs.
+- **DAW overrides:** Call `resolve_midi(work_dir, key, generated)` or `resolve_audio(work_dir, key, generated, sr)` in `song.py` so human edits adopted via [daw](../daw/SKILL.md) survive future `tactus run` executions automatically.
 
-Freeze accepted analysis decisions as source constants or pinned data, with source identity
-and units. Reanalysis then becomes an explicit revision. Signal-following processors such as
-envelope followers may run inside `render` as part of the sound. When timing changes, choose
-whether controls follow source time or output time; see the connections reference.
+## Workflow: init → commit → render → audition → adopt
 
-Consult [Musical time](../references/runtime.md#musical-time-optional) for optional timing
-helpers, [stage reuse](../references/runtime.md#reusing-unchanged-stages) for unchanged
-computations, and [project commands](../references/project-commands.md) for delivery from
-saved renders. A piece played while it renders (the next bars on request) keeps the work
-loaded with [`tactus serve`](../references/serve.md). Installed signatures and `--help`
-describe the work's pinned runtime version.
+1. **Create the work, write its musical source, then commit before the first render:**
+   ```bash
+   tactus init my_song
+   cd my_song
+   # Write song.py and the piece's modules before staging them.
+   git add -- song.py pyproject.toml uv.lock .gitignore
+   git commit -m "Start the work"
+   tactus run song.py --out runs/baseline
+   ```
+   Keep `runs/`, exports, caches, and audio pools out of Git. Check `tactus --project . doctor` if the environment is unclear. See [Adopt a candidate](references/adopt-a-candidate.md) and [Recover a work](references/recover-a-work.md) for branching, adoption, and detached-worktree recovery.
+2. **Pin & measure external inputs before slicing:** Use [resources](../resources/SKILL.md) to find and verify samples/VSTs, pin them with `tactus material add FILE_OR_DIR`, and declare external binaries/plugins with `tool()`. **Before chopping any loop/stem or writing bass/chords around it**, measure its real tempo/downbeat (`rhythm.beats` + `timing.fit_tempo`) and pitch content (`pitch.pitch_class_fit`) via [listen](../listen/SKILL.md) — then varispeed (`dsp.varispeed`) or time-warp to lock to the piece's BPM instead of slicing raw off-tempo chunks.
+3. **Iterate & audition:** Render each candidate into a fresh directory (`tactus run song.py --out runs/v2 --params '{"lead_db": -2.0}'`). Compare the same musical span and outputs with explicitly matched listening gain. Save the run identities, gain and feedback coordinates with the chosen candidate. For excerpts from a full run, use `tactus excerpt runs/a --range 8:16 --out runs/a_cut`; the ordinary audio/web exporters can deliver the excerpt.
+4. **Check the candidate before presenting:** Before handing a candidate to a listener, run [listen](../listen/SKILL.md) for (a) **timing/groove alignment** (`rhythm.beats` + `timing.fit_tempo` and `join.onset_phase`), (b) **levels & seams** (`level.loudness`, `level.true_peak`, `join.seams`), and (c) optional model evidence for literal intended and avoided descriptions. If `tactus[models]` is not installed or audio was not actually heard by a human, state that gap explicitly.
+
+## Custom Python/Numba DSP & sound design
+
+Custom voices and effects are plain Python functions in `voices.py` or a local module — no base class or registration needed.
+
+```python
+import numpy as np
+from tactus import dsp, fx, synth
+
+# Pure whole-clip processor contract: explicit shape, tail, units, no input mutation
+def stereo_echo(audio: np.ndarray, sample_rate: int, *, delay_s: float = 0.25, tail_s: float = 1.0) -> np.ndarray:
+    wet = dsp.delay(audio, sample_rate, delay_seconds=delay_s, feedback=0.35, tail_seconds=tail_s)
+    padded = np.pad(audio, ((0, len(wet) - len(audio)), (0, 0))) if audio.ndim == 2 else np.pad(audio, (0, len(wet) - len(audio)))
+    return padded + 0.35 * wet
+```
+
+- **Builtin building blocks:** [Builtin DSP](../references/dsp.md), [Synthesis](../references/synth.md) (`saw`, `envelope`, `piano`, `pluck`, `resonators`, `grains`), [Devices](../references/devices.md) (`steps`, `pads`, `sampler`, `multisample`), [Techniques](../references/techniques.md).
+- **VST/Pedalboard FX:** Use `fx.process(chain, audio, sr, tail_seconds=1.0, automation=...)`, `fx.describe(plugin)`, `fx.set_param(plugin, name, val)`, `fx.render_instrument(...)`. See [Packages](../references/packages.md).
+- **Signal checks & acceleration:** Verify custom processors on an impulse or known tone ([Signal checks](references/signal-checks.md)). Benchmark before optimizing; compile hot sample loops with `@njit(cache=True)` ([Acceleration](../references/acceleration.md)).
+- **Other workflows:** [listen](../listen/SKILL.md) for audio inspection, [daw](../daw/SKILL.md) for REAPER/Live/Bitwig & `.dawproject`, [interactive](../interactive/SKILL.md) for time maps/web players/video, [plugin](../plugin/SKILL.md) for native JUCE C++ plugins, [resources](../resources/SKILL.md) for sourcing samples/VSTs.

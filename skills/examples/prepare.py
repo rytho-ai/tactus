@@ -13,7 +13,7 @@ import numpy as np
 import soundfile as sf
 from phrase import phrase
 
-from tactus.analysis import level
+from tactus.listen.analysis import level
 
 
 def pin(path):
@@ -42,7 +42,7 @@ def prepare():
         "source_ref": source_ref,
         "source_frames": len(audio),
         "sample_rate": rate,
-        "analysis": "tactus.analysis.level.rms_curve",
+        "analysis": "tactus.listen.analysis.level.rms_curve",
         "revision": level.rms_curve.revision,
         "params": {"window_s": 0.05, "hop_s": 0.025},
         "curve": curve,

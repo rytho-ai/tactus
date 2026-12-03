@@ -55,7 +55,7 @@ def wav(
     FLOAT casts to float32; DOUBLE casts to float64; both are written without a
     timestamp, so the same audio gives the same bytes. PCM_24 uses the same clipping,
     float32 conversion and hashed names as run's default delivery. No resampling.
-    Pass --names as a JSON list to write only those outputs; the default writes all.
+    Pass --names (vox,keys or a JSON list) to write only those outputs; the default writes all.
     """
     if subtype not in ("PCM_24", "FLOAT", "DOUBLE"):
         raise ValueError("subtype must be PCM_24, FLOAT or DOUBLE")
@@ -78,7 +78,7 @@ def wav(
 def flac(outputs, sample_rate, *, out: Path, names: list[str] | None = None) -> dict:
     """Write PCM24 FLACs, clipping to full scale with the default WAV conversion policy.
 
-    Pass --names as a JSON list to write only those outputs; the default writes all.
+    Pass --names (vox,keys or a JSON list) to write only those outputs; the default writes all.
     """
     clipped = {}
     for name, audio in _selected(outputs, names).items():
@@ -94,7 +94,7 @@ def flac(outputs, sample_rate, *, out: Path, names: list[str] | None = None) -> 
 def stems(outputs, sample_rate, *, out: Path, names: list[str] | None = None) -> dict:
     """Bundle named PCM24 WAVs into stems.zip. Default includes every output except mix.
 
-    Pass --names as a JSON list to select explicitly. Lengths are preserved; this does
+    Pass --names (vox,keys or a JSON list) to select explicitly. Lengths are preserved; this does
     not align, mix, normalize or infer stems, and stem sums need not match a master.
     """
     selected = list(_selected(outputs, [n for n in outputs if n != "mix"] if names is None else names))

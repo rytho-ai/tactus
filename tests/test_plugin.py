@@ -39,15 +39,7 @@ def test_marketplaces_resolve_the_same_versioned_plugin():
             assert (PLUGIN / manifest["skills"]).resolve() == SKILLS
             assert manifest["interface"]["shortDescription"] == description
     assert {p.parent.name for p in SKILLS.glob("*/SKILL.md")} == {
-        "compose",
-        "daw",
-        "dsp",
-        "interactive",
-        "measure",
-        "plugin",
-        "resources",
-        "version",
-        "visual",
+        "compose", "daw", "interactive", "listen", "plugin", "resources",
     }
 
 

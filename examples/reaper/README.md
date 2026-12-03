@@ -17,8 +17,9 @@ for setup and exact behavior. No MCP or third-party REAPER extension is needed.
 
 Create a work with `tactus init`, copy song.py and instrument.lua from this folder
 into it, and add the `[tool.tactus.export]` registration from pyproject.toml. Commit the work's
-source and lock before rendering. Run the packaged bridge Lua inside your REAPER
-instance, then pass its actual resource directory and REAPER binary/bundle:
+source and lock before rendering. [Start the bridge](../../skills/references/reaper.md#start-the-bridge)
+in your REAPER instance (these examples need exactly one ready bridge), then pass its
+actual resource directory and REAPER binary/bundle:
 
 ```bash
 tactus run song.py --out runs/a --params '{"resource_path":"/your/REAPER/resources","reaper_bundle":"/your/REAPER"}'
@@ -180,7 +181,7 @@ unrelated settings. Never automatically undo a later human action.
 
 Errors/timeouts can leave changes. Inspect state and the late reply before deciding
 to Undo or retry; an executing request continues after timeout. Keep its scratch
-and output available until completion is known. Reconnect by stopping the old
-bridge action and running the packaged script again, then inspect project identity
-and take a fresh selection snapshot. Stop the bridge through Actions or quit
-REAPER to disconnect; stop preview servers separately if you started any.
+and output available until completion is known. To reconnect or disconnect, see
+[Start the bridge](../../skills/references/reaper.md#start-the-bridge); afterwards inspect
+project identity and take a fresh selection snapshot. Stop preview servers separately
+if you started any.

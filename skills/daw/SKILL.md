@@ -1,86 +1,87 @@
 ---
 name: daw
-description: Work with REAPER, Ableton Live or Bitwig Studio through Tactus bridges. Use for reading the open project or selection, editing MIDI and effects, discovering or loading devices, Max for Live and hosted VST operations, using a DAW as an instrument/effect package, handing Tactus results to a DAW, or co-working while the person edits in the DAW. Applies to short conversational requests such as checking what is selected or changing the selected clip; a new Tactus render is only needed when producing deliverable audio.
+description: Connect Tactus with REAPER, Ableton Live, and Bitwig Studio. Use for bidirectional .dawproject I/O, full-project handoff, live API push into open DAWs, adopting human MIDI/audio edits back as auto-overrides, and scoped native DAW control.
 ---
 
 # Work with a DAW
 
-Use the host's native API to express the requested music. Tactus shares connection,
-completion, target checks and repeated execution mechanics; you choose notes, sounds,
-effects, routing, automation and arrangement. The helpers are conveniences, not a list
-of allowed creative operations.
+Use `tactus.daw` and `tactus.dawproject` for the unified cross-DAW workflow (**handoff**, **push**, **adopt**, and **auto-overrides**), and use each host's native bridge for deeper host-specific edits (devices, routing, VSTs, Max for Live).
 
-## Choose the host and purpose
+## 1. Setup & connection
 
-Use the host and connection already established in the conversation. If several hosts
-are available, resolve the intended one from the request; ask only when it is unclear.
-Read the relevant reference before calling its bridge:
+```bash
+tactus connect                # install bridges for available hosts
+tactus connect --host codex   # optionally register Tactus MCP
+tactus export dawproject runs/a --out exports/song
+```
 
-- **REAPER:** [REAPER bridge](../references/reaper.md). Host Python sends ordinary Lua
-  to `reaper.*`; `resource_path` is REAPER's resource directory. Read the connection
-  section if unavailable. Borrow audio through **Use REAPER to make audio**, inspect
-  or edit through **Co-work in the live project** / **Quick parameter edits**, and
-  deliver through **Hand completed audio to REAPER** or **Capture and rebuild accepted state**.
-  For private sound libraries, read [Plugin presets and private libraries](../references/reaper.md#plugin-presets-and-private-libraries).
-- **Ableton Live:** [Ableton bridge](../references/ableton.md). Host Python sends native
-  Python to Live's embedded interpreter; `bridge_path` is the installed `TactusMCP`
-  directory. Read **Install once** if unavailable. Use **Shared reads and observed changes**,
-  **Max for Live and VST**, and **Audio, handoff and accepted native work** as needed.
-  Embedded Python and Max API availability depend on the actual installed versions.
+For live target discovery, project IDs, and diagnosis, read [Find the live edit target](references/first-read.md).
 
-- **Bitwig Studio:** [Bitwig bridge](../references/bitwig.md). Host Python sends
-  short native JavaScript to pre-declared Controller API handles. `bridge_path` is the
-  installed `TactusMCP` directory. Read **Install once** if unavailable, then use the
-  MIDI, device and real-time capture helpers. Observe asynchronous settlement and
-  per-operation Undo; `host.create*` cannot run outside Controller Script initialization.
+## 2. Unified cross-DAW workflow (`tactus.daw` & `tactus.dawproject`)
 
-These purposes can be combined; they are not mandatory stages:
+### Bidirectional `.dawproject` I/O (Bitwig Studio, Audiorective, Cubase, Studio One)
 
-| Request | Path |
-|---|---|
-| Use the DAW as an instrument/effect package in a Tactus work | Author the native instrument, MIDI, FX and routing; use the host's shared render/capture mechanism to return audio to the work. Choose the performance window, tails and any alignment yourself. Follow [compose](../compose/SKILL.md) for the work and audio delivery. |
-| Continue a Tactus result in the DAW | Start from the accepted saved run or accepted native state. Use the host's export/capture/rebuild path and verify the delivered project and media reopen. Printed stems preserve sound; editable MIDI, automation and device state require explicit native data/state. Do not imply arbitrary Python can be inverted into an editable session. |
-| Talk with the person while they work in the DAW | Read the current target, make the requested scoped change and return native readback. Audition in the open host; capture/render only when adopting or delivering the result. |
+```python
+from tactus.dawproject import read_dawproject, write_dawproject
 
-## Read, change and continue the conversation
+# Write multi-track audio + MIDI (flat `notes` shorthand or multi-clip `clips`)
+write_dawproject(
+    out_dir / "song.dawproject",
+    audio_tracks=[{"name": "Bass", "samples": bass, "sample_rate": 48_000}],
+    midi_tracks=[{
+        "name": "Lead",
+        "notes": [{"time_beats": 0.0, "duration_beats": 0.5, "key": 60, "velocity": 0.8}],
+    }],
+    tempo=124.0,
+    markers=[{"name": "Drop", "time_beats": 8.0}],
+)
 
-- Start with fresh project identity and the selection or explicit target relevant to
-  the request. Reuse known connection details and parameter descriptions. Request only
-  needed notes/device detail; a full project snapshot is for lifecycle work. Report
-  what the API actually exposes: Live's detail clip/selected note IDs do not establish
-  an unavailable Arrangement time selection.
-- For supported MIDI or parameter edits, use the shared selection/device helpers in
-  the host reference. They check current targets and observed values before writing.
-  For broader native operations, author equivalent checks for the relevant scope;
-  use the actual units and identities exposed by that host. REAPER FX helper values
-  are normalized 0..1; Live device helper values use each parameter's native scale.
-- Generate music/data and do long computation in host Python, then pass explicit
-  arguments into short native calls. Batch related chosen values and use the edit's
-  compact actual readback for the next step. Group an edit with native Undo where
-  supported, without spanning a human action or asynchronous settling interval.
-- On stale state, inspect again and reconsider the change against the new state.
-  On native error or timeout, inspect actual state and any late reply before deciding
-  what to do next. A timeout does not cancel a running edit, and Undo is not automatic
-  rollback. Do not blindly retry an operation whose completion is unknown.
-- Discover actual installed devices and exposed parameters when needed. Max patches,
-  VST choices and native routing remain authored. A browser item is not proof its
-  private UI is API-accessible, its dependencies are installed or its audio was tested.
+# Read back tracks, flattened `notes`, tempo, markers, and optional extracted WAVs
+proj = read_dawproject(out_dir / "song.dawproject", extract_audio_to=out_dir / "extracted")
+print(proj["tempo"], [n["key"] for n in proj["midi_tracks"][0]["notes"]])
+```
 
-A read or short edit needs no new work, recording, capture or render. Keep the person's
-open project and unsaved work intact. Live has one active Set: native handoff/rebuild
-requires the dedicated workspace and recovery procedure in its reference. REAPER's
-private-tab workflows have different boundaries; follow the relevant host's contract.
+### Full-project `handoff`, live `push`, `adopt`, and auto-overrides
 
-## Adopt or deliver a result
+```python
+from pathlib import Path
+from tactus.daw import adopt, clear_override, handoff, push, resolve_audio, resolve_midi
 
-The open DAW project is external input. When the work adopts GUI edits, preserve the
-needed native project/media, explicit MIDI/FX data or chosen audio, pin it as material
-and update source/refs through [compose](../compose/SKILL.md) and
-[version](../version/SKILL.md). Rebuild from writable copies outside the material pool.
-Declare required host/plugin tools and dependencies; project capture cannot discover
-every plugin-private asset. Pin accepted audio when exact replay matters.
+# Bridge paths installed by `tactus connect`:
+#   bitwig: Path("~/Bitwig Studio/Controller Scripts/TactusMCP").expanduser()
+#   reaper: Path("~/.config/REAPER").expanduser()  # or ~/Library/Application Support/REAPER
+#   live:   Path("~/Music/Ableton/User Library/Remote Scripts/TactusMCP").expanduser()
 
-Deliver audio only from a `tactus run` directory with its receipt. Native edit replies,
-an audition and a saved DAW project are not render receipts. An existing accepted run
-can be exported without composing or rendering it again. Report native verification
-separately from what you actually listened to.
+# 1) Full-project handoff (.dawproject for bitwig/dawproject, .rpp for reaper; refuses .als)
+handoff(to="bitwig", out=out_dir / "song.dawproject", audio_tracks=[...], midi_tracks=[...], tempo=124.0)
+
+# 2) Live hot-inject into an already-open DAW (reaper timeline, live Session, bitwig Launcher)
+push(to="bitwig", path=bitwig_bridge_path, midi_tracks=[{"name": "Lead", "notes": generated_notes}],
+     connection_id=connection_id, project_id=project_id)
+
+# 3) Adopt human edits back (from live reaper/live/bitwig OR offline .dawproject)
+adopt(from_daw="bitwig", path=bitwig_bridge_path, kind="midi", track_key="lead", work_dir=work_dir, clip="launcher",
+      connection_id=connection_id, project_id=project_id)
+adopt(from_daw="dawproject", path=out_dir / "edited.dawproject", kind="audio", track_key="pad", source_track="Pad", work_dir=work_dir)
+
+# 4) Auto-preserve human edits in song.py on every future `tactus run`
+resolved = resolve_midi(work_dir, "lead", generated_notes)
+# resolved -> {"source": "daw_override" | "generated", "notes": [...], "generated_changed": bool}
+```
+
+- Adopted overrides live under the normally ignored `.tactus/daw-overrides/` inside `work_dir`; preserve selected JSON/WAV data explicitly before sharing or cleanup. Reset with `clear_override(work_dir, "lead")`.
+- Never hand-craft proprietary project files (`.als`, `.logicx`, `.flp`, `.ptx`).
+
+## 3. Host-specific native operations
+
+When you need native device/parameter/routing edits beyond `handoff`/`push`/`adopt`, read the host reference:
+
+- **REAPER** ([reaper.md](../references/reaper.md)): Host Python sends Lua to `reaper.*`; `resource_path` is REAPER's resource directory. FX helper values are normalized `0..1`.
+- **Ableton Live** ([ableton.md](../references/ableton.md)): Host Python sends Python to Live's embedded interpreter (`bridge_path` = `TactusMCP`). Device values use native parameter scales; supports Max for Live and VSTs.
+- **Bitwig Studio** ([bitwig.md](../references/bitwig.md)): Host Python sends JavaScript (Controller API v25) over localhost TCP to `TactusMCP.control.js`. All `host.create*` handles are pre-declared in `init()`; mutations settle asynchronously (~100–400 ms) with per-step Undo only; real-time audio capture uses `bitwig_support.audio.capture_master`.
+- **Unfamiliar host APIs:** Read [Read native DAW API documentation](../references/daw-api.md) and verify installed availability through the bridge's `execute` entry.
+
+## 4. Safety & delivery boundaries
+
+- Compute music/data in host Python and pass explicit arguments into short native calls; keep the person's open project and unsaved work intact.
+- Deliver final audio only from a `tactus run` directory with its receipt ([compose](../compose/SKILL.md)). Native replies and saved DAW projects are not render receipts. Report native readback separately from what you actually listened to.

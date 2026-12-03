@@ -119,7 +119,7 @@ equivalence and useful retrieval are different checks. Validate on representativ
 material with human-reviewed expected results before claiming perceptual accuracy.
 
 For work-owned CLI analyses, use the existing
-[project command registration](../../references/project-commands.md#analyze). A normal
+[project command registration](../../references/project-commands.md#listen). A normal
 function body performs the composition; no new decorator or workflow graph is needed.
 
 ## Shared model lifecycle
