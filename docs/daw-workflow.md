@@ -11,6 +11,9 @@
 Select the current connection/project before native writes. Errors and timeouts do
 not imply rollback; inspect the actual host before retrying. These functions do not
 convert arbitrary Python, plugin state or creative intent into a DAW session.
+Bitwig adoption forwards connection/project guards. REAPER/Live adoption uses their
+existing path-based selection helpers; resolve connection discovery through those
+native helpers rather than assuming those optional IDs select an adoption target.
 
 ## Preserve an accepted edit
 
@@ -35,7 +38,10 @@ original generated-content digest; it does not discard the edit. Adopted audio
 must match the requested sample rate. `list_overrides(work)` inspects records;
 `clear_override(work, "lead", kind="midi")` explicitly returns that track to generated
 content. Choose stable, distinct track keys and preserve the override JSON and WAV
-files with the work. A live DAW project is not automatically saved by adoption.
+files with the work. Audio metadata currently records an absolute WAV path; moving
+a work requires updating that path. A live DAW project is not automatically saved
+by adoption. Archive audio adoption chooses the first extractable clip of the
+selected track, without rendering its effects or arrangement mix.
 
 Audio adoption from Bitwig captures its current master output in real time. It
 includes playback/recording latency, may include other audible tracks and does not
