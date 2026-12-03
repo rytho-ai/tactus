@@ -418,3 +418,25 @@ def test_native_build_configuration_matches_checkout(tmp_path):
         assert generated["config-settings-package"][package] == {"build-dir": ""}
     for key in ("extra-build-dependencies", "config-settings-package"):
         assert generated[key] == checkout[key]
+
+
+@pytest.mark.parametrize("models", [False, True])
+def test_models_are_explicit_and_plain_remains_the_default(tmp_path, _fake_uv, models):
+    import tomllib
+
+    result = init(tmp_path / "work", tactus_path=TACTUS_ROOT, models=models)
+    project = tomllib.loads((tmp_path / "work" / "pyproject.toml").read_text())
+    assert project["project"]["dependencies"] == ["tactus[models]" if models else "tactus"]
+    assert result["models"] is models
+
+
+@pytest.mark.parametrize("flags, models", [([], False), (["--models"], True), (["--no-models"], False)])
+def test_cli_model_installation_flags(tmp_path, _fake_uv, capsys, flags, models):
+    import tomllib
+
+    work = tmp_path / "work"
+    assert main(["init", str(work), "--tactus-path", str(TACTUS_ROOT), *flags]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["models"] is models
+    project = tomllib.loads((work / "pyproject.toml").read_text())
+    assert project["project"]["dependencies"] == ["tactus[models]" if models else "tactus"]

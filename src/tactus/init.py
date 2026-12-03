@@ -165,14 +165,15 @@ def _running_tactus_source() -> dict[str, Any]:
     )
 
 
-def _pyproject_toml(name: str, requires_python: str, source: dict[str, Any]) -> str:
+def _pyproject_toml(name: str, requires_python: str, source: dict[str, Any], *, models: bool = False) -> str:
     fields = ", ".join(f"{key} = {json.dumps(value)}" for key, value in source.items())
+    requirement = "tactus[models]" if models else "tactus"
     return (
         "[project]\n"
         f'name = "{name}"\n'
         'version = "0.1.0"\n'
         f'requires-python = "{requires_python}"\n'
-        'dependencies = ["tactus"]\n'
+        f'dependencies = ["{requirement}"]\n'
         "\n"
         "[tool.uv.sources]\n"
         f"tactus = {{ {fields} }}\n"
@@ -185,12 +186,14 @@ def init(
     *,
     tactus_path: str | Path | None = None,
     tactus: str | None = None,
+    models: bool = False,
 ) -> dict[str, Any]:
     """Scaffold `directory` as a uv project depending on a pinned Tactus, then `uv lock` it.
 
     `directory` must not exist or must be empty. `tactus_path` pins an editable local
     checkout; `tactus` pins an explicit `URL@REV`; passing both is a request error. With
     neither, the source is the running Tactus's own origin (see `_running_tactus_source`).
+    `models=True` opts into learned-model dependencies; the default is plain Tactus.
     Does not write `song.py`; the work's content belongs to whoever writes it next. Runs
     `git init` creates a repository rooted at `directory`, even inside another checkout.
     The author commits the first source before rendering; initialization alone creates no HEAD.
@@ -221,7 +224,7 @@ def init(
 
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "pyproject.toml").write_text(
-        _pyproject_toml(_project_name(directory), requires_python, source), encoding="utf-8"
+        _pyproject_toml(_project_name(directory), requires_python, source, models=models), encoding="utf-8"
     )
     (directory / ".gitignore").write_text(_GITIGNORE, encoding="utf-8")
     (directory / ".python-version").write_text(
@@ -242,5 +245,6 @@ def init(
         "work": str(directory),
         "tactus": source,
         "python": requires_python,
+        "models": models,
         "git_init": git_created,
     }

@@ -31,6 +31,43 @@ ableton-visual = [
     "pyobjc-framework-screencapturekit>=12.2.2 ; sys_platform == 'darwin'",
     "windows-capture>=2 ; sys_platform == 'win32'",
 ]
+models = [
+    # AudioSet classifiers packaged by openmirlab (git sources below; weights fetched at load).
+    "beats-audioset-infer",
+    "efficientat-infer",
+    "panns-infer",
+    # GLAP's pinned Hub code imports einops; its NLLB tokenizer needs sentencepiece.
+    "einops>=0.8,<1",
+    "sentencepiece>=0.2,<1",
+    "torch>=2.6,<3",
+    # Keep the native vision operators aligned with Torch for Transformers processors.
+    "torchvision>=0.29,<0.30",
+    # AST's Kaldi filterbank frontend; without it Transformers uses a slower numpy approximation.
+    "torchaudio>=2.6,<3",
+    "transformers>=4.57,<5",
+    # CLAP2 official audio/text towers and native mel/tokenizer preprocessing.
+    "open-clip-torch>=4.2.1,<5",
+    "msclap-infer @ git+https://github.com/openmirlab/msclap-infer.git@5dc5eaf0f63b860bc4488e5fe107c1f3ed3a5b51",
+    "tpclap-infer[audio] @ git+https://github.com/openmirlab/tpclap-infer.git@73013ef8c26dbbb3c2b8599fc58382f73e2952a7",
+    "finelap-infer[model] @ git+https://github.com/openmirlab/finelap-infer.git@f3afe7f9374e6a566d64b67fb504e6efa34043e2",
+    "figma-infer @ git+https://github.com/openmirlab/figma-infer.git@87329f41369308e1bbf664ca620bac54a7af4f9c",
+    "wstag-infer[model] @ git+https://github.com/openmirlab/wstag-infer.git@671593cc2f96548e192610e9c091e3ad76605cc4",
+]
+# MuQ, MuQ-MuLan and Sparse steering: muq has a heavier stack (x-clip,
+# nnAudio, librosa), so the other checkpoints do not carry it.
+muq = [
+    "tactus[models]",
+    "muq==0.1.0",
+    "steerable-retrieval @ git+https://github.com/Pliploop/sparse-steer-retrieval.git@25a6c8c307764bd96a90af1ec6a1239b103db856",
+    # Required only to deserialize metadata in the hash-verified author SAE checkpoint.
+    "omegaconf==2.3.0",
+]
+
+# Compatibility alias for the former decoder extra; models now covers WAV/FLAC.
+finelap = ["tactus[models]"]
+
+# Compatibility alias for existing private works.
+embeddings = ["tactus[models]"]
 
 [project.scripts]
 tactus = "tactus.launcher:main"
@@ -84,11 +121,24 @@ markers = [
     "slow: real uv sync/install integration test; opt-in via TACTUS_SLOW=1",
     "reference: numerical comparison requiring the optional librosa extra",
     "oracle: behavioral comparison against an installed csound binary; skipped without it",
+    "models: real pinned audio-model inference from cached weights; opt-in via TACTUS_MODELS=1",
 ]
 
 [tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchaudio = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
 pyqmdsp = { git = "https://github.com/openmirlab/pyqmdsp", rev = "09b36d656b347425ba36c1c38ca372b337f0b527" }
+beats-audioset-infer = { git = "https://github.com/openmirlab/beats-audioset-infer", rev = "4c7a9093425c22c1e50d3cb96f9a1dc0a89f49cd" }
+efficientat-infer = { git = "https://github.com/openmirlab/efficientat-infer", rev = "f558bdee06774e3535e6ef01578646c22faf3d60" }
+panns-infer = { git = "https://github.com/openmirlab/panns-infer", rev = "733ca7cfbf36136ce016e9f97f9df92e43988b91" }
 pytimestretch = { git = "https://github.com/openmirlab/pytimestretch", rev = "e43cc6dc000c61715540d5031bb526b4a28f2ee9" }
+tactus = { workspace = true }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 # Keep native builds independent of an Intel CMake on PATH and old CMake caches.
 # Mirrored in init's generated work configuration; test_init checks parity.
