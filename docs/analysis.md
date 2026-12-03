@@ -36,7 +36,7 @@ Errors remain one error object with a nonzero exit code.
 
 To write an analysis or register a work-local command, read the
 [listen skill](../skills/listen/SKILL.md) and
-[project command contract](../skills/references/project-commands.md#analyze).
+[project command contract](../skills/references/project-commands.md#listen).
 
 ## Model features and editable recipes
 

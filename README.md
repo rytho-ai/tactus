@@ -266,5 +266,5 @@ is a film workflow outside Tactus.
 - [Ableton bridge](skills/references/ableton.md): native Python and optional two-tool MCP access; real-time Max audio, saved native handoff, guarded MIDI co-work, and pinned project/media rebuild/replay. See [Ableton workflows and coverage](examples/ableton/README.md).
 - [Physical synthesis](skills/references/instruments.md): `synth.piano` (grand/felt, pedals), with no external sound assets.
 - [Devices](skills/references/devices.md) (sampler, pads, step sequencer), [synthesis](skills/references/synth.md), [DSP](skills/references/dsp.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md).
-- [Visual style, tokens and brand assets](design/README.md). The listening and review interface is a separate package, `audition-ui`.
+- [Visual style, tokens and brand assets](design/README.md). Listening and review tooling is developed independently from this runtime consolidation.
 - [Product principles](docs/positioning.md), [current design](docs/design.md) and [development setup](docs/development.md).
