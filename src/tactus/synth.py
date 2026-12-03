@@ -26,6 +26,8 @@ _synth_kernels.karplus_strong/overlap_grains
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
+from typing import Literal
 
 import numpy as np
 from scipy.signal import lfilter
@@ -268,12 +270,12 @@ def noise(frames: int, *, seed: int, color: str = "white") -> np.ndarray:
 
 def envelope(
     start: float,
-    segments,
+    segments: Sequence[tuple[float, float, float | Literal["linear"]]],
     sample_rate: int,
     *,
     frames: int | None = None,
 ) -> np.ndarray:
-    """Piecewise envelope from `start` through (seconds, target, curve) segments.
+    """Piecewise envelope from `start` through `(seconds, target, curve)` segments (`curve`: float, `0.0` or `'linear'` = linear).
 
     Segment boundaries are absolute: boundary k = frame_of(sum of seconds so far).
     Each segment moves from the previous value to `target`, reaching it on the
@@ -296,7 +298,11 @@ def envelope(
             raise ValueError("segment seconds must be nonnegative")
         elapsed += seconds
         points.append((frame_of(elapsed, sample_rate), _scalar(segment[1], "target")))
-        curves.append(_scalar(segment[2], "curve"))
+        raw_curve = segment[2]
+        if isinstance(raw_curve, str) and raw_curve.strip().lower() in ("linear", "lin"):
+            curves.append(0.0)
+        else:
+            curves.append(_scalar(raw_curve, "curve"))
     total = points[-1][0] + 1
     out = np.empty(total)
     out[0] = level
@@ -483,7 +489,7 @@ def grains(
 
 
 def piano(
-    notes,
+    notes: Sequence[tuple[float, float, float, float]],
     sample_rate: int,
     *,
     frames: int,
@@ -495,7 +501,7 @@ def piano(
     tail_s: float = 8.0,
     tail_fade_s: float = 0.25,
 ) -> np.ndarray:
-    """Modelled acoustic piano: `(frames, 2)` float64, retaining headroom.
+    """Modelled acoustic piano: `(frames, 2)` float64 from `(start_s, pitch, duration_s, velocity)` tuples, retaining headroom.
 
     Notes are `(start_s, pitch, duration_s, velocity)` tuples, like devices.sampler;
     MIDI pitches 21..108 may be fractional, velocity 0..1 (zero is silent).

@@ -120,6 +120,12 @@ Reusable whole-clip effects also use ordinary arrays:
   guarantee. Gain is interpolated at the oversampled rate; mix applies at the original
   rate. Length/alignment are retained and mix=0 is an exact copy of the dry input.
 
+- `crush(audio, sample_rate, *, rate=26040, bits=12, mix=1.0)`: old-sampler grain.
+  Each sample is held for `sample_rate / rate` frames with no anti-aliasing filter, so content
+  above `rate / 2` aliases (intended), then quantised to `2**(bits-1)` steps per side. The
+  defaults follow the SP-1200 (26.04 kHz, 12-bit). `mix` blends with the dry audio; layout
+  and length are kept, and there is no gain compensation.
+
 These effects reset on each call. Process complete clips, including explicit delay
 tails; separate calls are not equivalent to streaming one continuous signal. Saturation
 resampling pads clip edges with zeros. For fixed-filter streaming, use `biquad` state.

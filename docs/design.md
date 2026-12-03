@@ -445,6 +445,13 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 
 **尚未定案：**共用 validation report 或 analysis report 的必要欄位與介面；stereo、DC 與 dropout 類分析是否提供；`join` 量到的斷點哪些聽得見（尚未有人聆聽確認）；pitch（若日後有可行方法）併入 `tactus.analysis` 的形狀。以真實製作與修訂流程驗證需要，再決定哪些觀察值得標準化。
 
+## 演奏微調與局部音訊替換
+
+`timing.humanize` 用明確 seed 對每個事件的時間與力度做微調；`Groove` 的重複模板仍是另一種選擇。
+`timing.punch` 在指定 frame 視窗交叉淡化替換音訊，保留原本長度與時間軸。
+`dsp.crush` 以不抗混疊的 sample-and-hold 與位元量化產生老取樣器顆粒；取樣率、位元深度及 dry/wet 均可指定。
+三者提供可組合的基本動作，不替作品決定 feel 或段落效果。
+
 ## 無損網頁交付快取
 
 `export web --cache DIR` 選擇對 WAV／FLAC 的各 output 重用編碼、音量與波形結果；預設不使用快取，lossy codec 不支援這個選項。Key 包含原始陣列 bytes、dtype／shape、sample rate、output 名稱、codec／bit depth／peaks，以及相關實作與數值／編碼套件版本；以原始陣列而非僅 PCM 做身分，保留 headroom 與量測的差異。讀取時驗證音訊與 metadata hash，損壞項目重新計算。每個 export 複製出獨立檔案，map 與當次 run 身分仍重新產生。快取須在 export 目錄之外，可直接刪除，不影響作品或已完成 render。這減少重複交付成本，不改變 source、receipt 與聲音。

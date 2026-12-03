@@ -8,6 +8,7 @@ that rule has one owner, the module-level `frame_of`. Nothing in `run`/`render` 
 module; a work may keep its own time maths, or mix it with this one.
 
     from tactus.timing import Clock, swing, Groove, quantize, note_seconds, add_at, markers
+    from tactus.timing import humanize, punch
     from tactus.timing import euclid, cycle
 
     clock = Clock(sample_rate=48000,
@@ -30,6 +31,8 @@ module; a work may keep its own time maths, or mix it with this one.
     quantize(1.61, grid=0.25, strength=0.75)         # a performed beat moved toward its 16th
     note_seconds(clock, 0.0, 0.75)                   # a dotted eighth's seconds at that tempo
     add_at(buffer, clip, clock.frame(9, 1.5))        # in-place mix; head/tail cut, never wraps
+    humanize(notes, seed=7)                          # seeded per-event nudges of start and velocity
+    punch(audio, processed, start, end, sr)          # replace a window, crossfaded; length unchanged
     markers([clock.frame(b) for b in range(1, 9)], length)  # one impulse per in-range frame
     euclid(4, 7)                          # Bjorklund hit steps: (0, 2, 4, 6)
     euclid(2, 5, rotate=1)                # Tidal-style left rotation: (1, 4)
@@ -194,13 +197,15 @@ class Clock:
         return self.start_seconds + t + ms / 1000.0
 
     def frame_at(self, beat: float, *, ms: float = 0.0) -> int:
+        """Frame at 0-based absolute beat from start of bar 1, plus an optional ms offset."""
         return frame_of(self.at(beat, ms=ms), self.sample_rate)
 
     def seconds(self, bar: float, beat: float = 0.0, *, ms: float = 0.0) -> float:
-        """Absolute seconds of (bar, beat), plus an optional offset in milliseconds."""
+        """Absolute seconds of (bar, beat) (1-based bar, 0-based beat), plus an optional ms offset."""
         return self.at(self.beats(bar, beat), ms=ms)
 
     def frame(self, bar: float, beat: float = 0.0, *, ms: float = 0.0) -> int:
+        """Frame at 1-based bar and 0-based beat offset (bar 3 beat 1 = frame(3, 0.0))."""
         return frame_of(self.seconds(bar, beat, ms=ms), self.sample_rate)
 
     def bpm_at(self, beat: float) -> float:
@@ -377,11 +382,39 @@ class Groove:
         return clock.frame(bar, beat, ms=ms + self.ms(beat))
 
 
+def humanize(
+    events: Sequence[tuple],
+    *,
+    seed: int,
+    timing_ms: float = 8.0,
+    velocity: float = 0.12,
+) -> list[tuple]:
+    """Nudge each event's start and velocity at random, the same way every time for a `seed`.
+
+    The per-event, seeded counterpart of a `Groove` template: a groove repeats one authored
+    feel over a grid, this draws a fresh small error for every event. An event is a tuple
+    whose first element is its start in seconds and whose last is its velocity, so sampler
+    notes `(start, pitch, duration, velocity)` and pad hits `(start, pad, velocity)` both
+    work and keep their shape. The start moves by Normal(0, `timing_ms` ms) and never goes
+    below 0; the velocity is scaled by 1 + Uniform(-`velocity`, `velocity`) and kept within
+    0.05..1.0. One `numpy.random.default_rng(seed)` serves the whole call, so draws follow
+    the order given. Returns a new list in the order given.
+    """
+    rng = np.random.default_rng(seed)
+    out = []
+    for event in events:
+        start = max(0.0, float(event[0]) + float(rng.normal(0.0, timing_ms * 1e-3)))
+        vel = float(np.clip(event[-1] * (1.0 + rng.uniform(-velocity, velocity)), 0.05, 1.0))
+        out.append((start, *event[1:-1], vel))
+    return out
+
+
 def add_at(buffer: np.ndarray, clip: np.ndarray, frame: int, gain: float = 1.0) -> np.ndarray:
-    """Add `clip * gain` into `buffer` starting at `frame`, in place. Returns `buffer`.
+    """Add `clip * gain` into `buffer` starting at `frame`, in place; a mono clip feeds every channel. Returns `buffer`.
 
     A clip starting before frame 0 has its head (the part before 0) dropped; a clip running
-    past the end of `buffer` has its tail dropped. Never wraps around either end.
+    past the end of `buffer` has its tail dropped. Never wraps around either end. For step
+    patterns, slices and repitched notes, `tactus.devices` builds and plays the events.
     """
     n = len(buffer)
     dst_start = frame
@@ -652,6 +685,48 @@ def fit_tempo(
 # -- bar-aligned cutting and stretch markers ------------------------------------------------
 
 
+def punch(
+    audio: np.ndarray,
+    replacement: np.ndarray,
+    start: int,
+    end: int,
+    sample_rate: int,
+    *,
+    xfade_s: float = 0.01,
+    fade_out: bool = True,
+) -> np.ndarray:
+    """A copy of `audio` with frames `start:end` replaced by `replacement`, crossfaded in.
+
+    Named after a DAW punch-in/out: unlike a tape splice it never removes or inserts time,
+    so the length and the timeline are unchanged. `replacement` must have `end - start`
+    frames and `audio`'s channel layout. The window fades linearly from the original to
+    the replacement over `xfade_s` at `start` and, if `fade_out`, back over `xfade_s` at
+    `end`; a fade is shortened to fit a short window. `fade_out=False` is for replacements
+    that end silent (a tape stop) or that the following audio should join as they are.
+    Whole frames only, and the window must lie inside `audio`.
+    """
+    start, end = int(start), int(end)
+    out = np.array(audio, dtype=np.float64)
+    new = np.asarray(replacement, dtype=np.float64)
+    if not 0 <= start < end <= len(out):
+        raise ValueError(f"punch window {start}..{end} must lie inside the {len(out)}-frame audio")
+    if new.shape != (end - start, *out.shape[1:]):
+        raise ValueError(
+            f"replacement must have shape {(end - start, *out.shape[1:])} to fill the window, got {new.shape}"
+        )
+    size = end - start
+    fade = min(frame_of(xfade_s, sample_rate), size // 2 if fade_out else size)
+    weight = np.ones(size)
+    if fade > 0:
+        weight[:fade] = np.linspace(0.0, 1.0, fade, endpoint=False)
+        if fade_out:
+            weight[size - fade :] = np.linspace(1.0, 0.0, fade + 1)[1:]
+    if out.ndim == 2:
+        weight = weight[:, None]
+    out[start:end] = out[start:end] * (1.0 - weight) + new * weight
+    return out
+
+
 def segment(audio: np.ndarray, start_frame: int, end_frame: int) -> np.ndarray:
     """Exactly `end_frame - start_frame` frames of `audio`, zero-filled where the range runs
     before frame 0 or past the end. Always a new array; dtype and channels kept. The
@@ -769,8 +844,10 @@ __all__ = [
     "fit_tempo",
     "fold",
     "frame_of",
+    "humanize",
     "markers",
     "note_seconds",
+    "punch",
     "quantize",
     "segment",
     "swing",

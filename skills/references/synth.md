@@ -61,7 +61,7 @@ hit = synth.resonators(synth.noise(4800, seed=3), sr, freqs_hz=[310, 854, 1675],
   44.1-48 kHz), scaled by 0.11 and not peak-bounded.
 - `envelope(start, segments, sample_rate, *, frames=None)`: segments are
   `(seconds, target, curve)`. Boundaries are absolute, `frame_of(cumulative seconds)`; each
-  segment reaches its target on its boundary frame. `curve=0` is linear; otherwise
+  segment reaches its target on its boundary frame. `curve=0`, `"linear"` or `"lin"` is linear; otherwise
   `a + (b-a)(1-e^(c·x))/(1-e^c)` (Csound `transeg`): positive starts slowly, negative starts
   quickly, defined through zero. Zero-length segments jump. Without `frames` the result ends
   on the final target (last boundary + 1 frames); `frames` cuts or holds the final value.

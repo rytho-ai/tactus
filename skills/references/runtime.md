@@ -522,6 +522,12 @@ head before frame 0 or a tail past the end, never wrapping; `timing.markers(fram
 value=0.5, channels=1)` makes one impulse per distinct in-range frame;
 `timing.euclid(k, n, rotate=0)` and `timing.cycle(figure, count, start=0)` return the hit step
 indices of a Euclidean rhythm and of a repeating figure run continuously across bar lines.
+`timing.humanize(events, *, seed, timing_ms=8.0, velocity=0.12)` is the per-event, seeded
+counterpart of a `Groove`: it nudges each event's start and velocity at random (same seed,
+same result; events keep their tuple shape). `timing.punch(audio, replacement, start, end,
+sample_rate, *, xfade_s=0.01, fade_out=True)` replaces frames `start:end` of a copy of
+`audio`, crossfaded, without changing its length or timeline (`fade_out=False` for a
+replacement that ends silent, such as a tape stop).
 
 ```python
 clock = Clock(sample_rate=rate, tempo=[(1, 92), (9, 92), (13, 108, "ramp"), (17, 80)],

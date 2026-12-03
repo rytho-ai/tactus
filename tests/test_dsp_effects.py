@@ -456,3 +456,42 @@ def test_fit_loudness_silence_short_and_unreachable_inputs():
     tone = (0.5 * np.sin(2 * np.pi * 1000 * np.arange(48000 * 2) / 48000)).astype(np.float32)
     with pytest.raises(ValueError, match="fit_loudness could not reach"):
         dsp.fit_loudness(tone, 48000, 0.0, ceiling_dbfs=-12.0, limit=True)
+
+
+def test_crush_is_identity_at_full_rate_and_depth_and_dry_at_zero_mix():
+    x = np.random.default_rng(0).uniform(-0.9, 0.9, (3000, 2))
+    np.testing.assert_allclose(dsp.crush(x, 48000, rate=48000, bits=24), x, atol=2.0**-22)
+    np.testing.assert_array_equal(dsp.crush(x, 48000, mix=0.0), x)
+    assert dsp.crush(x, 48000).shape == x.shape and dsp.crush(x[:, 0], 48000).shape == (3000,)
+    assert dsp.crush(np.zeros(0), 48000).shape == (0,)
+
+
+def test_crush_quantises_to_the_bit_depth_and_holds_samples():
+    t = np.arange(48000) / 48000
+    x = 0.9 * np.sin(2 * np.pi * 100 * t)
+    low = dsp.crush(x, 48000, rate=48000, bits=4)
+    assert len(np.unique(low)) <= 2**4 + 1
+    np.testing.assert_allclose(low * 8, np.round(low * 8), atol=1e-12)
+    held = dsp.crush(x, 48000, rate=12000, bits=24)
+    np.testing.assert_allclose(held[0:4], x[0], atol=1e-6)
+    np.testing.assert_allclose(held[4:8], x[4], atol=1e-6)
+
+
+def test_crush_aliases_instead_of_filtering_above_half_the_rate():
+    sr, rate = 48000, 12000.0
+    t = np.arange(sr) / sr
+    x = 0.5 * np.sin(2 * np.pi * 5900 * t)  # just under rate/2: the image folds around the rate
+    out = dsp.crush(x, sr, rate=rate, bits=24)
+    spectrum = np.abs(np.fft.rfft(out)) / (sr / 2)
+    freqs = np.fft.rfftfreq(len(out), 1 / sr)
+    above = spectrum[freqs > rate / 2]
+    assert above.max() > 0.2  # imaging above rate/2 survives, as in a sampler without a filter
+    assert spectrum[np.argmin(abs(freqs - 5900))] > 0.2
+
+
+@pytest.mark.parametrize(
+    "kwargs", [{"rate": 0}, {"rate": 48001}, {"bits": 0}, {"bits": 25}, {"bits": 8.5}, {"mix": 1.5}, {"mix": -0.1}]
+)
+def test_crush_validates_its_arguments(kwargs):
+    with pytest.raises(ValueError):
+        dsp.crush(np.zeros(100), 48000, **kwargs)

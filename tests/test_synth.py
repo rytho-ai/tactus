@@ -147,6 +147,9 @@ def test_envelope_boundaries_curves_and_length():
     held = synth.envelope(0.0, [(0.001, 1.0, 0)], SR, frames=100)
     assert len(held) == 100 and np.all(held[48:] == 1)
     assert len(synth.envelope(0.0, [(0.01, 1.0, 0)], SR, frames=10)) == 10
+    lin_str = synth.envelope(0.0, [(0.001, 1.0, "linear"), (0.002, 0.0, "lin")], SR)
+    lin_num = synth.envelope(0.0, [(0.001, 1.0, 0.0), (0.002, 0.0, 0.0)], SR)
+    np.testing.assert_allclose(lin_str, lin_num)
     with pytest.raises(ValueError, match="segment"):
         synth.envelope(0.0, [(0.01, 1.0)], SR)
     with pytest.raises(ValueError, match="nonnegative"):
