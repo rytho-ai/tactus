@@ -12,6 +12,67 @@ from tactus.cli import main
 from tactus.listen.analysis import image, spectral
 
 
+def test_listen_and_models_stay_lazy_and_independent_of_dsp_analysis():
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+import tactus
+assert 'listen' in dir(tactus)
+assert 'tactus.listen' not in sys.modules
+from tactus import listen
+assert {'analysis', 'models'} <= set(dir(listen))
+assert 'tactus.listen.analysis' not in sys.modules
+assert 'tactus.listen.models' not in sys.modules
+from tactus.listen.models import Clap, FineLAP, SparseSteering
+for model in (Clap(), FineLAP(), SparseSteering()):
+    assert not model.is_loaded
+assert 'tactus.listen.analysis' not in sys.modules
+assert 'scipy.signal' not in sys.modules
+assert all(name not in sys.modules for name in ('torch', 'transformers', 'muq', 'steerable_retrieval'))
+""",
+        ],
+        check=True,
+    )
+
+
+@pytest.mark.parametrize("legacy_first", [True, False])
+def test_legacy_import_orders_share_functions_classes_and_private_modules(legacy_first):
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import importlib, sys
+pairs = [
+    ('tactus.analysis.level', 'tactus.listen.analysis.level'),
+    ('tactus.analysis.schema', 'tactus.listen.analysis.schema'),
+    ('tactus.analysis._features', 'tactus.listen.analysis._features'),
+    ('tactus.analysis._analysis_kernels', 'tactus.listen.analysis._analysis_kernels'),
+    ('tactus.analysis.models', 'tactus.listen.models'),
+    ('tactus.analysis.models._core', 'tactus.listen.models._core'),
+    ('tactus.analysis.models._sparse', 'tactus.listen.models._sparse'),
+]
+for old, new in pairs:
+    first, second = (old, new) if sys.argv[1] == 'True' else (new, old)
+    assert importlib.import_module(first) is importlib.import_module(second)
+from tactus import analysis
+from tactus.listen import analysis as canonical
+assert analysis.CATEGORIES is canonical.CATEGORIES
+assert analysis.image is canonical.image
+from tactus.embeddings import Clap as legacy_clap
+from tactus.listen.models import Clap
+assert legacy_clap is Clap
+assert 'torch' not in sys.modules
+""",
+            str(legacy_first),
+        ],
+        check=True,
+    )
+
+
 @pytest.mark.parametrize("command", ["listen", "analyze"])
 def test_cli_scalar_results_and_callable_identity(command, tmp_path, capsys):
     path = tmp_path / "tone.wav"
@@ -68,22 +129,27 @@ assert 'torch' not in sys.modules
     )
 
 
+def test_legacy_and_canonical_models_reuse_the_same_feature_cache(tmp_path, monkeypatch):
+    from tactus.analysis.models import Clap as LegacyClap
+    from tactus.listen.models import Clap
+    from tactus.listen.models._core import _unit
 
-
-@pytest.mark.parametrize("legacy_first", [True, False])
-def test_analysis_import_orders_share_the_canonical_modules(legacy_first):
-    subprocess.run(
-        [sys.executable, "-c", """
-import importlib, sys
-for suffix in ('level', 'schema', '_features', '_analysis_kernels', 'pitch'):
-    old = 'tactus.analysis.' + suffix
-    new = 'tactus.listen.analysis.' + suffix
-    first, second = (old, new) if sys.argv[1] == 'True' else (new, old)
-    assert importlib.import_module(first) is importlib.import_module(second)
-from tactus import analysis
-from tactus.listen import analysis as canonical
-assert analysis.CATEGORIES is canonical.CATEGORIES
-assert analysis.image is canonical.image
-assert 'torch' not in sys.modules
-""", str(legacy_first)], check=True,
+    monkeypatch.setattr(
+        Clap, "_encode_audio", lambda self, arrays, padding: _unit([[1.0, 2.0]] * len(arrays))
     )
+    audio = np.full(2400, 0.1, np.float32)
+    before = LegacyClap(cache_dir=tmp_path).embed_audio(audio, 24000)
+    files = sorted(tmp_path.glob("*.npy"))
+    assert files
+
+    def unexpected(*args):
+        pytest.fail("namespace relocation must not invalidate the feature cache")
+
+    monkeypatch.setattr(Clap, "_encode_audio", unexpected)
+    model = Clap(cache_dir=tmp_path)
+    after = model.embed_audio(audio, 24000)
+    np.testing.assert_array_equal(before["embeddings"], after["embeddings"])
+    assert before["space"] == after["space"]
+    assert before["model"] == after["model"]
+    assert files == sorted(tmp_path.glob("*.npy"))
+    assert not model.is_loaded
