@@ -21,6 +21,11 @@ UV_PROJECT_ENVIRONMENT=/tmp/tactus-py313 uv run --python 3.13 --locked pytest
 
 ### CLI and native build prerequisites
 
+Use a uv version that supports `tool.uv.extra-build-dependencies`; the consolidated
+workflow is verified with uv 0.13.12. Older uv versions can ignore these native-build
+settings. Update a standalone uv installation with `uv self update 0.13.12` before
+syncing, or update uv through the package manager that installed it.
+
 Tactus pins the [OpenMIRLab Pedalboard fork](https://github.com/openmirlab/pedalboard)
 for native automation, explicit audio buses, MIDI/transport and configuration persistence.
 The pinned Git dependency builds from source; installing a PyPI wheel of the same version
