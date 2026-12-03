@@ -9,8 +9,14 @@ import uuid
 from importlib.util import find_spec
 from pathlib import Path
 
-from ._mcp_args import LEGACY_LIVE_SCRIPT_NAME, LIVE_SCRIPT_NAME, _candidates
-from .bridges import ableton, reaper
+from ._mcp_args import (
+    BITWIG_SCRIPT_NAME,
+    LEGACY_LIVE_SCRIPT_NAME,
+    LIVE_SCRIPT_NAME,
+    _candidates,
+    bitwig_scripts_candidates,
+)
+from .bridges import ableton, bitwig, reaper
 from .bridges._instances import available
 from .bridges.ableton_support._vendor.ableton_paths import user_library_candidates
 
@@ -88,12 +94,15 @@ def _codex_entry(*, check: bool) -> dict:
 
 
 def connect(*, host: str | None = None, reaper_path: Path | None = None,
-            live_library: Path | None = None, check: bool = False) -> dict:
+            live_library: Path | None = None, bitwig_scripts: Path | None = None,
+            check: bool = False) -> dict:
     """Set up bundled bridges without modifying DAW projects or activation preferences."""
     if host not in (None, "codex"):
         raise ValueError(f"Unsupported agent host: {host}")
     resource = reaper_path.expanduser() if reaper_path else _existing(_candidates("reaper"))
     library = live_library.expanduser() if live_library else _existing(user_library_candidates())
+    bitwig_dir = (bitwig_scripts.expanduser() if bitwig_scripts
+                  else _existing(bitwig_scripts_candidates()))
     report: dict = {"name": "Tactus MCP", "check_only": check}
     if resource is None or not resource.is_dir():
         report["reaper"] = {"state": "unavailable", "reason": "REAPER resource directory not found"}
@@ -131,6 +140,25 @@ def connect(*, host: str | None = None, reaper_path: Path | None = None,
             f"Restart Live and select {LIVE_SCRIPT_NAME} in Settings > MIDI > Control Surface "
             "(Input and Output: None)." if LIVE_SCRIPT_NAME not in report["live"]["active_scripts"]
             else "The TactusMCP Control Surface is active; reload the MCP host if it used an old path."
+        )
+    if bitwig_dir is None or not bitwig_dir.is_dir():
+        report["bitwig"] = {
+            "state": "unavailable",
+            "reason": "Bitwig Controller Scripts directory not found",
+        }
+    else:
+        installed_bw = bitwig_dir / BITWIG_SCRIPT_NAME
+        report["bitwig"] = _install(
+            bitwig.script(), installed_bw,
+            check=check, backup_root=bitwig_dir.parent / ".tactus-backups",
+            filename=bitwig.SCRIPT_FILENAME,
+        )
+        report["bitwig"]["path"] = str(installed_bw / bitwig.SCRIPT_FILENAME)
+        report["bitwig"]["active"] = bool(available(installed_bw / "tactus-bridge"))
+        report["bitwig"]["next_step"] = (
+            "The TactusMCP Controller Script is active in Bitwig Studio."
+            if report["bitwig"]["active"]
+            else "In Bitwig Studio, open Settings > Controllers > Add Controller > Tactus > TactusMCP."
         )
     if host == "codex":
         report["host"] = _codex_entry(check=check)

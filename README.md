@@ -71,13 +71,14 @@ for integration details; [pyproject.toml](pyproject.toml) and `uv.lock` record d
 
 ### DAW bridges
 
-Tactus can inspect and edit an open REAPER project or Ableton Live Set through each
+Tactus can inspect and edit an open REAPER project, Ableton Live Set or Bitwig Studio project through each
 DAW's native API. Start with the [DAW bridge setup guide](docs/daw-bridge.md): it covers
 installation, activation inside each DAW, MCP registration, connection checks,
 custom paths and updates. The bundled installer supplies both scripts; one optional
-`tactus-mcp` connection can serve both DAWs in an existing agent conversation.
+`tactus-mcp` connection can serve all supported DAWs in an existing agent conversation.
 
-The [REAPER reference](skills/references/reaper.md) and
+The [Bitwig reference](skills/references/bitwig.md),
+[REAPER reference](skills/references/reaper.md) and
 [Ableton reference](skills/references/ableton.md) cover native editing, instruments,
 effects, project handoff and accepted work. Musical choices remain in the agent's
 Python or native code. Small interactive edits can be read back and auditioned in the
@@ -260,7 +261,7 @@ is a film workflow outside Tactus.
 - [Interactive works](skills/interactive/SKILL.md): maps, performances as input, rendering on request, checked joins and delivery.
 - [Pictures that follow the music](skills/visual/SKILL.md): videos, playing pages and live visuals timed from a run.
 - [Reuse saved renders](skills/references/runtime.md#reuse-saved-render-outputs): load selected original arrays with one pinned ref.
-- [DAW bridge setup](docs/daw-bridge.md): install, activate and check the REAPER/Live connection in an existing agent conversation.
+- [DAW bridge setup](docs/daw-bridge.md): install, activate and check the REAPER/Live/Bitwig connection in an existing agent conversation.
 - [REAPER bridge](skills/references/reaper.md): read live state, borrow native instruments/effects, co-work, capture accepted projects for pinned rebuild/replay, and hand off native state or saved stems. Python use has no MCP dependency; an optional MCP entry serves existing agent conversations. See the [lifecycle example](examples/reaper/README.md).
 - [Ableton bridge](skills/references/ableton.md): native Python and optional two-tool MCP access; real-time Max audio, saved native handoff, guarded MIDI co-work, and pinned project/media rebuild/replay. See [Ableton workflows and coverage](examples/ableton/README.md).
 - [Physical synthesis](skills/references/instruments.md): `synth.piano` (grand/felt, pedals), with no external sound assets.

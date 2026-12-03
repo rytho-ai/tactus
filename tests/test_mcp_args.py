@@ -9,35 +9,42 @@ from tactus.cli import main as tactus_main
 
 
 def resolve(daw=None, path=None, resource_path=None, ableton_path=None,
-            reaper_path=None, live_path=None):
+            reaper_path=None, live_path=None, bitwig_path=None):
     return _mcp_args.connection_kwargs(daw=daw, path=path,
                                        resource_path=resource_path,
                                        ableton_path=ableton_path,
-                                       reaper_path=reaper_path, live_path=live_path)
+                                       reaper_path=reaper_path, live_path=live_path,
+                                       bitwig_path=bitwig_path)
 
 
 def test_short_names_discover_installed_directories(tmp_path, monkeypatch):
     reaper = tmp_path / "REAPER"
     live = tmp_path / "TactusMCP"
+    bitwig = tmp_path / "BitwigTactusMCP"
     reaper.mkdir()
     live.mkdir()
+    bitwig.mkdir()
+    mapping = {"reaper": reaper, "live": live, "bitwig": bitwig}
     monkeypatch.setattr(_mcp_args, "_candidates", lambda daw: [
-        tmp_path / "missing", reaper if daw == "reaper" else live])
+        tmp_path / "missing", mapping[daw]])
 
     assert resolve("reaper") == {"resource_path": reaper}
     assert resolve("live") == {"ableton_path": live}
+    assert resolve("bitwig") == {"bitwig_path": bitwig}
     assert resolve() == {"resource_path": reaper, "ableton_path": live,
-                         "allow_missing": True}
+                         "bitwig_path": bitwig, "allow_missing": True}
 
 
 def test_explicit_path_and_legacy_flags(tmp_path):
     assert resolve("reaper", tmp_path) == {"resource_path": tmp_path}
     assert resolve("live", tmp_path) == {"ableton_path": tmp_path}
+    assert resolve("bitwig", tmp_path) == {"bitwig_path": tmp_path}
     assert resolve(resource_path=tmp_path) == {"resource_path": tmp_path}
     assert resolve(ableton_path=tmp_path) == {"ableton_path": tmp_path}
-    assert resolve(reaper_path=tmp_path / "one", live_path=tmp_path / "two") == {
+    assert resolve(reaper_path=tmp_path / "one", live_path=tmp_path / "two",
+                   bitwig_path=tmp_path / "three") == {
         "resource_path": tmp_path / "one", "ableton_path": tmp_path / "two",
-        "allow_missing": True}
+        "bitwig_path": tmp_path / "three", "allow_missing": True}
 
 
 def test_missing_or_mixed_target_explains_override(tmp_path, monkeypatch):
@@ -45,9 +52,11 @@ def test_missing_or_mixed_target_explains_override(tmp_path, monkeypatch):
     monkeypatch.setattr(_mcp_args, "_candidates", lambda daw: [missing])
     with pytest.raises(ValueError, match="Use --path DIR"):
         resolve("live")
+    with pytest.raises(ValueError, match="Use --path DIR"):
+        resolve("bitwig")
     assert resolve() == {"resource_path": missing, "ableton_path": missing,
-                         "allow_missing": True}
-    with pytest.raises(ValueError, match="--reaper-path or --live-path"):
+                         "bitwig_path": missing, "allow_missing": True}
+    with pytest.raises(ValueError, match="--reaper-path, --live-path or --bitwig-path"):
         resolve(path=missing)
     with pytest.raises(ValueError, match="do not combine"):
         resolve("reaper", resource_path=Path("legacy"))

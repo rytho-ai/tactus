@@ -13,7 +13,7 @@ from importlib.metadata import version
 from pathlib import Path
 
 from ._mcp_args import add_connection_arguments, connection_kwargs
-from .bridges import ableton, reaper
+from .bridges import ableton, bitwig, reaper
 
 _STATUS = """
 local p,path=reaper.EnumProjects(-1,'')
@@ -97,9 +97,27 @@ Probe native Python methods/version differences; Python runtime IDs are not Max 
 """
 
 
+_BITWIG_INSTRUCTIONS = """Use Bitwig Studio in this conversation; no agent session is started.
+Call tactus_connections to identify Bitwig processes and their active projects. Call
+bitwig_status (scope=summary/device/notes), then pass connection_id and project_id for
+guarded edits. Then author short native JavaScript using host, state, args and return.
+`state` exposes pre-declared Controller API handles: application, project, transport,
+arranger, masterTrack, masterRecorder, trackBank, cursorTrack, cursorDevice,
+remoteControls, launcherClip, arrangerClip, directParams and state.read(scope).
+Do NOT call host.create* at runtime: Bitwig only allows section creation during init().
+Mutations settle asynchronously (~100-400ms); wait and read back before assuming new values.
+Bitwig has no multi-operation Undo grouping: each edit is its own Undo step.
+No offline render/export API exists; real-time capture uses state.masterRecorder.
+Errors/cancellation/timeouts never imply rollback or cancellation. Never automatically
+retry a mutation or undo a later human edit. Inspect Bitwig state first.
+"""
+
+
 def create_server(*, resource_path: str | Path | None = None,
-                  ableton_path: str | Path | None = None, allow_missing: bool = False):
-    """Create tools for one or both DAWs, without contacting or launching them."""
+                  ableton_path: str | Path | None = None,
+                  bitwig_path: str | Path | None = None,
+                  allow_missing: bool = False):
+    """Create tools for one or more supported DAWs, without contacting or launching them."""
     try:
         import anyio
         from mcp import types
@@ -110,94 +128,166 @@ def create_server(*, resource_path: str | Path | None = None,
             'environment (from a checkout: uv sync --extra mcp).'
         ) from exc
 
-    if resource_path is None and ableton_path is None:
-        raise ValueError("Choose at least one of resource_path or ableton_path")
+    if resource_path is None and ableton_path is None and bitwig_path is None:
+        raise ValueError("Choose at least one of resource_path, ableton_path or bitwig_path")
+    specs = {
+        "reaper": {
+            "native": reaper,
+            "conn_key": "resource_path",
+            "setup_key": "resource_path",
+            "instructions": _INSTRUCTIONS,
+        },
+        "ableton": {
+            "native": ableton,
+            "conn_key": "bridge_path",
+            "setup_key": "ableton_path",
+            "instructions": _ABLETON_INSTRUCTIONS,
+        },
+        "bitwig": {
+            "native": bitwig,
+            "conn_key": "bridge_path",
+            "setup_key": "bitwig_path",
+            "instructions": _BITWIG_INSTRUCTIONS,
+        },
+    }
     targets = {}
-    for prefix, path, native in (("reaper", resource_path, reaper),
-                                 ("ableton", ableton_path, ableton)):
+    for prefix, path in (("reaper", resource_path),
+                         ("ableton", ableton_path),
+                         ("bitwig", bitwig_path)):
         if path is None:
             continue
+        spec = specs[prefix]
+        native = spec["native"]
         resource = Path(path).expanduser().resolve()
         if not allow_missing and not resource.is_dir():
             raise ValueError(f"{prefix} connection directory does not exist: {resource}")
-        is_ableton = prefix == "ableton"
         targets[prefix] = {
             "native": native,
-            "connection": {"bridge_path" if is_ableton else "resource_path": resource},
-            "setup": {"ableton_path" if is_ableton else "resource_path": str(resource),
+            "connection": {spec["conn_key"]: resource},
+            "setup": {spec["setup_key"]: str(resource),
                       "bridge_script": str(native.script())},
             "lock": anyio.Lock(),
             "locks": {},
         }
-    instructions = "\n".join(_ABLETON_INSTRUCTIONS if prefix == "ableton" else _INSTRUCTIONS
-                             for prefix in targets)
+    instructions = "\n".join(specs[prefix]["instructions"] for prefix in targets)
     server = Server("tactus-mcp", version=version("tactus"), instructions=instructions)
 
     @server.list_tools()
     async def list_tools():
         tools = [types.Tool(
             name="tactus_connections",
-            description="Discover ready REAPER/Live bridge processes and their current projects. "
+            description="Discover ready REAPER/Live/Bitwig bridge processes and their current projects. "
                         "Connection and project IDs are runtime-only; inspect again before edits.",
             inputSchema={"type": "object", "properties": {}, "additionalProperties": False},
             outputSchema={"type": "object"},
             annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=True),
         )]
         for prefix in targets:
-            is_ableton = prefix == "ableton"
-            tools.extend([
-            types.Tool(
-                name=f"{prefix}_status",
-                description=("Read fresh Live state: shallow summary by default, or track/notes/device/project "
-                "detail using scope and optional target IDs. Observed revisions are incomplete "
-                "notification hints, never edit guards. Runtime IDs "
-                "are not persistent; unsupported project path is null. Does not save/edit. "
-                "If unavailable, return setup paths and reason." if is_ableton else
-                "Read live project/selection. If unavailable, return setup paths "
-                "and reason. Empty native lists are {}. Project instance is runtime-only; "
-                "the change counter alone is not a stale-edit guard. Does not save/edit."),
-                inputSchema={"type": "object", "properties": ({
+            if prefix == "ableton":
+                status_desc = (
+                    "Read fresh Live state: shallow summary by default, or track/notes/device/project "
+                    "detail using scope and optional target IDs. Observed revisions are incomplete "
+                    "notification hints, never edit guards. Runtime IDs "
+                    "are not persistent; unsupported project path is null. Does not save/edit. "
+                    "If unavailable, return setup paths and reason."
+                )
+                status_props = {
                     "connection_id": {"type": "string", "minLength": 1},
                     "project_id": {"type": "string", "minLength": 1},
                     "scope": {"type": "string", "enum": ["summary", "track", "notes", "device", "project"],
                               "default": "summary"},
                     "track_id": {"type": "string", "minLength": 1},
                     "device_id": {"type": "string", "minLength": 1},
-                } if is_ableton else {
+                }
+                exec_desc = (
+                    "Execute native Python using Live, song, app, state, args; assign result. "
+                    "Live owns the Undo description. return {result: native JSON value}. "
+                    "Use an undo label to group mutations. Timeout is seconds. "
+                    "Errors/cancellation/timeouts never imply rollback; inspect native state/late reply before retry."
+                )
+                exec_props = {
+                    "code": {"type": "string", "minLength": 1},
+                    "args": {"description": "Native args: finite JSON data; preserved as given"},
+                    "timeout": {"type": "number", "exclusiveMinimum": 0, "default": 30},
+                    "undo": {"type": ["string", "null"], "minLength": 1, "default": None},
                     "connection_id": {"type": "string", "minLength": 1},
                     "project_id": {"type": "string", "minLength": 1},
-                }), "additionalProperties": False},
-                outputSchema={"type": "object"},
-                annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=True),
-            ),
-            types.Tool(
-                name=f"{prefix}_execute",
-                description=("Execute native Python using Live, song, app, state, args; assign result. "
-                "Live owns the Undo description. " if is_ableton else
-                "Execute ordinary native ReaScript Lua with args; ") + "return "
-                "{result: native JSON value}. Use an undo label to group mutations. "
-                "Timeout is seconds. Errors/cancellation/timeouts never imply rollback; "
-                "inspect native state/late reply before retry. Calls to the same DAW are "
-                "serialized per connection; other processes proceed independently. Other clients "
-                "and human edits are not locked.",
-                inputSchema={
-                    "type": "object", "required": ["code"], "additionalProperties": False,
-                    "properties": {
-                        "code": {"type": "string", "minLength": 1},
-                        "args": {"description": "Native args: finite JSON data; preserved as given"},
-                        "timeout": {"type": "number", "exclusiveMinimum": 0, "default": 30},
-                        "undo": {"type": ["string", "null"], "minLength": 1, "default": None},
-                        "connection_id": {"type": "string", "minLength": 1},
-                        "project_id": {"type": "string", "minLength": 1},
-                    },
-                },
-                outputSchema={"type": "object", "required": ["result"],
-                              "properties": {"result": {}}},
-                annotations=types.ToolAnnotations(
-                    readOnlyHint=False, destructiveHint=True,
-                    idempotentHint=False, openWorldHint=True,
+                }
+            elif prefix == "bitwig":
+                status_desc = (
+                    "Read Bitwig Studio state from pre-declared Controller API observers: "
+                    "summary (default), device, or notes. Observer updates settle asynchronously. "
+                    "Runtime IDs are not persistent. Does not save/edit. "
+                    "If unavailable, return setup paths and reason."
+                )
+                status_props = {
+                    "connection_id": {"type": "string", "minLength": 1},
+                    "project_id": {"type": "string", "minLength": 1},
+                    "scope": {"type": "string", "enum": ["summary", "device", "notes"],
+                              "default": "summary"},
+                }
+                exec_desc = (
+                    "Execute native Bitwig Controller API JavaScript with host, state and args; "
+                    "return {result: native JSON value}. Do not call host.create* outside init(). "
+                    "Mutations settle asynchronously (~100-400ms) and have no multi-op Undo grouping. "
+                    "Errors/cancellation/timeouts never imply rollback; inspect Bitwig state before retry."
+                )
+                exec_props = {
+                    "code": {"type": "string", "minLength": 1},
+                    "args": {"description": "Native args: finite JSON data; preserved as given"},
+                    "timeout": {"type": "number", "exclusiveMinimum": 0, "default": 30},
+                    "connection_id": {"type": "string", "minLength": 1},
+                    "project_id": {"type": "string", "minLength": 1},
+                }
+            else:
+                status_desc = (
+                    "Read live project/selection. If unavailable, return setup paths "
+                    "and reason. Empty native lists are {}. Project instance is runtime-only; "
+                    "the change counter alone is not a stale-edit guard. Does not save/edit."
+                )
+                status_props = {
+                    "connection_id": {"type": "string", "minLength": 1},
+                    "project_id": {"type": "string", "minLength": 1},
+                }
+                exec_desc = (
+                    "Execute ordinary native ReaScript Lua with args; return "
+                    "{result: native JSON value}. Use an undo label to group mutations. "
+                    "Timeout is seconds. Errors/cancellation/timeouts never imply rollback; "
+                    "inspect native state/late reply before retry. Calls to the same DAW are "
+                    "serialized per connection; other processes proceed independently. Other clients "
+                    "and human edits are not locked."
+                )
+                exec_props = {
+                    "code": {"type": "string", "minLength": 1},
+                    "args": {"description": "Native args: finite JSON data; preserved as given"},
+                    "timeout": {"type": "number", "exclusiveMinimum": 0, "default": 30},
+                    "undo": {"type": ["string", "null"], "minLength": 1, "default": None},
+                    "connection_id": {"type": "string", "minLength": 1},
+                    "project_id": {"type": "string", "minLength": 1},
+                }
+            tools.extend([
+                types.Tool(
+                    name=f"{prefix}_status",
+                    description=status_desc,
+                    inputSchema={"type": "object", "properties": status_props,
+                                 "additionalProperties": False},
+                    outputSchema={"type": "object"},
+                    annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=True),
                 ),
-            ),
+                types.Tool(
+                    name=f"{prefix}_execute",
+                    description=exec_desc,
+                    inputSchema={
+                        "type": "object", "required": ["code"], "additionalProperties": False,
+                        "properties": exec_props,
+                    },
+                    outputSchema={"type": "object", "required": ["result"],
+                                  "properties": {"result": {}}},
+                    annotations=types.ToolAnnotations(
+                        readOnlyHint=False, destructiveHint=True,
+                        idempotentHint=False, openWorldHint=True,
+                    ),
+                ),
             ])
         return tools
 
@@ -216,6 +306,13 @@ def create_server(*, resource_path: str | Path | None = None,
                                 reaper.execute, _STATUS, **target["connection"],
                                 connection_id=guarded_id, timeout=3))
                             projects = state["projects"]
+                        elif prefix == "bitwig":
+                            state = await anyio.to_thread.run_sync(partial(
+                                bitwig.read, **target["connection"],
+                                connection_id=guarded_id, timeout=3))
+                            projects = [{"project_id": state["project_id"],
+                                         "project_name": state.get("project_name"),
+                                         "active": True}]
                         else:
                             state = await anyio.to_thread.run_sync(partial(
                                 ableton.read, **target["connection"],
@@ -248,14 +345,16 @@ def create_server(*, resource_path: str | Path | None = None,
             async with lock:
                 try:
                     with anyio.CancelScope(shield=True):
-                        operation = (partial(ableton.read, **connection, **arguments)
-                            if status and prefix == "ableton" else partial(
+                        if status and prefix in {"ableton", "bitwig"}:
+                            operation = partial(native.read, **connection, **arguments)
+                        else:
+                            operation = partial(
                                 native.execute, _STATUS if status else arguments["code"],
                                 **connection,
                                 **({k: v for k, v in arguments.items()
                                    if k in {"connection_id", "project_id"}} if status else
                                    {k: v for k, v in arguments.items() if k != "code"}),
-                            ))
+                            )
                         value = await anyio.to_thread.run_sync(operation)
                 finally:
                     # Deliver deferred cancellation before the SDK attempts a
@@ -276,11 +375,13 @@ def create_server(*, resource_path: str | Path | None = None,
 
 
 def serve(*, resource_path: str | Path | None = None,
-          ableton_path: str | Path | None = None, allow_missing: bool = False) -> int:
+          ableton_path: str | Path | None = None,
+          bitwig_path: str | Path | None = None,
+          allow_missing: bool = False) -> int:
     """Run stdio only; startup diagnostics go to stderr, never protocol stdout."""
     try:
         server = create_server(resource_path=resource_path, ableton_path=ableton_path,
-                               allow_missing=allow_missing)
+                               bitwig_path=bitwig_path, allow_missing=allow_missing)
     except (ImportError, ValueError, OSError) as exc:
         print(f"tactus MCP: {exc}", file=sys.stderr)
         return 2
@@ -303,7 +404,8 @@ def main(argv=None) -> int:
                                        resource_path=options.resource_path,
                                        ableton_path=options.ableton_path,
                                        reaper_path=options.reaper_path,
-                                       live_path=options.live_path)
+                                       live_path=options.live_path,
+                                       bitwig_path=options.bitwig_path)
     except ValueError as exc:
         parser.error(str(exc))
     return serve(**connection)
