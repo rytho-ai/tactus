@@ -88,6 +88,16 @@ def test_devices_example_runs_deterministically(tmp_path):
         np.testing.assert_array_equal(audio, again)
 
 
+def test_transitions_example_runs_deterministically_and_keeps_the_timeline(tmp_path):
+    first = run(EXAMPLES / "transitions.py", out=tmp_path / "a")
+    second = run(EXAMPLES / "transitions.py", out=tmp_path / "b")
+    audio, rate = sf.read(first["outputs"]["mix"], always_2d=True)
+    again, _ = sf.read(second["outputs"]["mix"], always_2d=True)
+    assert rate == 48000 and len(audio) == round(4 * 4 * 60 / 100 * 48000)
+    assert np.isfinite(audio).all() and 0.5 < np.max(np.abs(audio)) <= 0.9 + 2**-23
+    np.testing.assert_array_equal(audio, again)
+
+
 def test_route_example_takes_a_performance_and_gives_out_its_map(tmp_path):
     import json
 

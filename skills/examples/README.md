@@ -70,6 +70,12 @@ Run them like the others, for example `tactus run voices.py --out runs/voices`.
   last, and a swung hat line from the step sequencer. Sources are synthesized stand-ins;
   see [Devices](../references/devices.md) and [Ways of making music](../references/techniques.md).
 
+## Transitions example
+
+- [transitions.py](transitions.py): a synthesized four-bar loop with stutter, reverse,
+  brake and crush moves punched before downbeats, plus radio, chorus/room, dub echo and
+  wow scenes. Run `tactus run transitions.py --out runs/transitions` from a work.
+
 Each render returns comparable named WAVs. Listen with your audio tools. For an objective
 check of the heard output, try `tactus analyze level sample_peak runs/warp` or write your own
 analysis using the [measure skill](../measure/SKILL.md) and

@@ -21,8 +21,10 @@ from tactus.timing import (
     envelope_seconds,
     euclid,
     frame_of,
+    humanize,
     markers,
     note_seconds,
+    punch,
     quantize,
     swing,
 )
@@ -940,3 +942,57 @@ def test_clicks_to_beats_to_fit_to_warp_land_on_the_new_grid():
         env = np.abs(out[line - window : line + window])
         late_ms.append((np.argmax(env > 0.5 * env.max()) - window) / rate * 1000)
     assert np.all(np.abs(np.array(late_ms) - expected_ms) < 2.0)
+
+
+def test_humanize_is_seeded_bounded_and_keeps_event_shapes():
+    notes = [(0.0, 60, 0.5, 1.0), (0.5, 62.5, 0.25, 0.4), (1.0, 64, 0.5, 0.05)]
+    hits = [(0.0, "k", 0.9), (0.25, "s", 0.3)]
+    assert humanize(notes, seed=3) == humanize(notes, seed=3)
+    assert humanize(notes, seed=3) != humanize(notes, seed=4)
+    assert humanize(notes, seed=3) == humanize(notes, seed=3, timing_ms=8.0, velocity=0.12)
+    for event, source in zip(humanize(notes, seed=1, timing_ms=50.0), notes):
+        assert len(event) == 4 and event[1:3] == source[1:3]
+        assert event[0] >= 0.0 and 0.05 <= event[3] <= 1.0
+    assert humanize(hits, seed=1)[1][1] == "s" and all(len(h) == 3 for h in humanize(hits, seed=1))
+    moved = humanize([(1.0, 60, 0.5, 0.5)] * 400, seed=2, timing_ms=10.0, velocity=0.2)
+    starts = np.array([e[0] for e in moved]) - 1.0
+    assert abs(starts.std() - 0.010) < 0.002
+    assert all(0.4 <= e[3] <= 0.6 for e in moved)
+    assert humanize([], seed=0) == []
+    still = humanize([(0.0, 60, 0.5, 0.5)] * 20, seed=0, timing_ms=0.0, velocity=0.0)
+    assert still == [(0.0, 60, 0.5, 0.5)] * 20
+
+
+def test_punch_replaces_a_window_without_changing_the_timeline():
+    audio = np.sin(np.arange(SR) * 0.05)
+    window = 4000
+    new = 0.5 * np.sin(np.arange(window) * 0.31 + 1.0)
+    out = punch(audio, new, 10000, 10000 + window, SR)
+    assert out.shape == audio.shape and out is not audio
+    np.testing.assert_array_equal(out[:10000], audio[:10000])
+    np.testing.assert_array_equal(out[10000 + window :], audio[10000 + window :])
+    fade = round(0.01 * SR)
+    np.testing.assert_allclose(out[10000 + fade : 10000 + window - fade], new[fade:-fade])
+    own_step = max(np.abs(np.diff(audio)).max(), np.abs(np.diff(new)).max())
+    assert np.abs(np.diff(out)).max() <= own_step * 1.0001
+    assert out[10000] == audio[10000] and out[10000 + window - 1] == audio[10000 + window - 1]
+
+
+def test_punch_without_fade_out_keeps_the_replacements_last_sample_and_checks_layout():
+    audio = np.ones((2000, 2))
+    tail = np.linspace(0.8, 0.0, 500)[:, None] * np.ones((1, 2))
+    out = punch(audio, tail, 1000, 1500, SR, xfade_s=0.002, fade_out=False)
+    np.testing.assert_array_equal(out[1499], tail[-1])
+    assert out[1000, 0] == 1.0 and out.shape == audio.shape
+    with pytest.raises(ValueError, match="replacement"):
+        punch(audio, tail[:, 0], 1000, 1500, SR)
+    with pytest.raises(ValueError, match="replacement"):
+        punch(audio, tail[:400], 1000, 1500, SR)
+    with pytest.raises(ValueError, match="window"):
+        punch(audio, tail, 1800, 2300, SR)
+
+
+def test_add_at_mono_clip_feeds_every_channel():
+    buf = np.zeros((6, 2))
+    add_at(buf, np.array([1.0, 2.0]), 3, gain=0.5)
+    assert buf[3:5].tolist() == [[0.5, 0.5], [1.0, 1.0]]

@@ -14,6 +14,7 @@ Varispeed and RMS fitting retain their original float32 contracts; fx re-exports
 Loudness fitting shares RMS fitting's limiter and float32 result, measuring with analysis.level.
 Svf generalizes the automated lowpass recurrence to four modes with per-frame cutoff/Q.
 Spectral wraps a caller transform in phase-vocoder analysis/overlap-add resynthesis.
+Crush is a sample-and-hold, bit-quantizing lo-fi grain (SP-1200 defaults) that aliases on purpose.
 Ladder is Huovilainen's nonlinear Moog model (see LICENSE.csound), an svf alternative.
 """
 
@@ -38,6 +39,7 @@ __all__ = [
     "biquad",
     "crossfade_delay",
     "crossover",
+    "crush",
     "delay",
     "duck",
     "fade",
@@ -224,7 +226,7 @@ def duck(
     release_ms: float = 100.0,
     return_gain: bool = False,
 ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
-    """Duck a complete clip using an external peak detector and one linked gain.
+    """Duck a complete clip using a same-length external peak detector (pad/slice detector to `len(audio)`) and one linked gain.
 
     Detector has the same frame count, with any positive number of channels; its
     maximum absolute channel value feeds a linear-amplitude attack/release envelope.
@@ -263,6 +265,41 @@ def duck(
         gains = 10 ** (-excess * (1 - 1 / ratio) / 20)
     result = _finite_result(x * (gains[:, None] if x.ndim == 2 else gains))
     return (result, gains) if return_gain else result
+
+
+def crush(
+    audio: np.ndarray,
+    sample_rate: int,
+    *,
+    rate: float = 26040.0,
+    bits: int = 12,
+    mix: float = 1.0,
+) -> np.ndarray:
+    """Old-sampler grain: sample-and-hold rate reduction plus bit quantisation, blended with dry.
+
+    Each input sample is held for sample_rate/rate frames (the held frame is computed from
+    the frame index, so non-integer ratios stay on average), with no anti-aliasing filter:
+    content above rate/2 folds back as aliasing, which is the point. The held signal is then
+    rounded to 2**(bits-1) steps per side of zero. Defaults follow the SP-1200 (26.04 kHz,
+    12 bits). 0 < rate <= sample_rate, bits 1..24, 0 <= mix <= 1 (mix=0 is the dry audio).
+    Layout and length are unchanged; there is no gain compensation or filtering.
+    """
+    x = _audio(audio)
+    _rate(sample_rate)
+    rate, mix = _scalar(rate, "rate"), _scalar(mix, "mix")
+    if not 0 < rate <= sample_rate:
+        raise ValueError("rate must satisfy 0 < rate <= sample_rate")
+    if isinstance(bits, (bool, np.bool_)) or not isinstance(bits, (int, np.integer)) or not 1 <= bits <= 24:
+        raise ValueError("bits must be an integer from 1 to 24")
+    if not 0 <= mix <= 1:
+        raise ValueError("mix must satisfy 0 <= mix <= 1")
+    if not len(x):
+        return x.copy()
+    held = np.floor(np.arange(len(x)) * rate / sample_rate) * sample_rate / rate
+    index = np.minimum(np.round(held).astype(np.int64), len(x) - 1)
+    steps = 2.0 ** (int(bits) - 1)
+    crushed = np.round(x[index] * steps) / steps
+    return _finite_result(x * (1.0 - mix) + crushed * mix)
 
 
 def delay(
