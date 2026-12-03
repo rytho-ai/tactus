@@ -11,7 +11,7 @@ owns its oversampling/alignment and tanh/clip/fold transfer, not a loudness-norm
 Crossover returns LR4 low/high branches. Crossfade delay keeps two fractional heads
 fixed during retiming, with explicit transition length and latest-request behavior.
 Varispeed and RMS fitting retain their original float32 contracts; fx re-exports them.
-Loudness fitting shares RMS fitting's limiter and float32 result, measuring with analysis.level.
+Loudness fitting shares RMS fitting's limiter and float32 result, measuring with listen.analysis.level.
 Svf generalizes the automated lowpass recurrence to four modes with per-frame cutoff/Q.
 Spectral wraps a caller transform in phase-vocoder analysis/overlap-add resynthesis.
 Crush is a sample-and-hold, bit-quantizing lo-fi grain (SP-1200 defaults) that aliases on purpose.
@@ -864,7 +864,7 @@ def fit_loudness(
     *,
     limit: bool = False,
 ) -> np.ndarray:
-    """Return audio whose integrated loudness (`analysis.level.loudness`, BS.1770 gated) is
+    """Return audio whose integrated loudness (`listen.analysis.level.loudness`, BS.1770 gated) is
     `target_lufs`, with every sample at or below `ceiling_dbfs`. The loudness sibling of
     `fit_rms`, for matching a mix to a delivery level or to other pieces before listening.
 
@@ -877,7 +877,7 @@ def fit_loudness(
     short or too quiet for a gated measurement (under about 0.4 s, or below -70 LUFS) raises
     `ValueError`. Sample peaks are held, not true peaks. Returns float32 like `fit_rms`.
     """
-    from .analysis.level import loudness
+    from .listen.analysis.level import loudness
 
     x = np.asarray(audio, dtype=np.float32)
     if x.size == 0 or not np.any(x):

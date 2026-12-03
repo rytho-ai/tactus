@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus.analysis import level, spectral
 from tactus.cli import main
+from tactus.listen.analysis import level, spectral
 
 SPECTRAL = [
     (spectral.bandwidth, "bandwidth_hz"),

@@ -1,8 +1,13 @@
-# Audio analysis
+# Listening and audio analysis
+
+`tactus.listen.analysis` owns DSP measurements; `tactus listen` is the CLI entry.
+Legacy `tactus.analysis` and `tactus analyze` remain compatible forwards. Project registrations still use
+`[tool.tactus.analysis]`; numerical/schema formats remain unchanged.
+New callable provenance names the canonical module, while old imports still resolve.
 
 Tactus analyses report observations for a chosen signal. Use the CLI for saved audio and
 Python functions for arrays; the author decides how the results affect the work.
-Discover categories with `tactus analyze --help`, then use category/command `--help` for
+Discover categories with `tactus listen --help`, then use category/command `--help` for
 available analyses, parameters and exact definitions in the installed version.
 
 - [One-shot note candidates](#one-shot-note-candidates)
@@ -13,6 +18,7 @@ available analyses, parameters and exact definitions in the installed version.
 - [Spectrograms, Q transforms, tempogram and images](#stft-mel-spectrogram-cqt-vqt-tempogram-and-images)
 - [Dynamics and spectral distribution](#dynamics-and-spectral-distribution)
 - [Joins and loops](#joins-and-loops)
+- [Pitch](#pitch)
 
 Add `--brief` to print only `path`, `output`, `analysis` and `result` when you need the
 number and not the parameters, provenance or `result.schema`. Full output and saved
@@ -22,7 +28,7 @@ By default each file or run output produces one JSON line. Add `--json` to emit 
 JSON array that can be read with a single `json.loads`, even for a multi-output run:
 
 ```bash
-uv run tactus analyze level sample_peak runs/a --json --brief
+uv run tactus listen level sample_peak runs/a --json --brief
 ```
 
 A successful `--json` response is always an array, including for a single file.
@@ -38,7 +44,7 @@ Use `spectral note_candidates` to inspect a steady region of a single-note recor
 without writing a frequency-to-note conversion script:
 
 ```bash
-uv run tactus analyze spectral note_candidates bass.wav --start-s 0.08 --end-s 0.5 --n 8 --json --brief
+uv run tactus listen spectral note_candidates bass.wav --start-s 0.08 --end-s 0.5 --n 8 --json --brief
 ```
 
 The command labels the same interpolated spectral peaks as `spectral peaks`. Each
@@ -59,7 +65,7 @@ measured cents. Channels are summed, so antiphase content can cancel.
 Python uses the same function:
 
 ```python
-from tactus.analysis import spectral
+from tactus.listen.analysis import spectral
 
 result = spectral.note_candidates(audio, sample_rate, start_s=0.08, end_s=0.5)
 # After confirming which spectral candidate is the recording's root:
@@ -86,7 +92,7 @@ automatically: absent declarations are unknown.
 For example:
 
 ```python
-from tactus.analysis import level
+from tactus.listen.analysis import level
 
 result = level.rms_curve(audio, sample_rate, window_s=0.02)
 field = result["schema"]["fields"]["rms_dbfs"]
@@ -115,13 +121,13 @@ At 48 kHz the field description is:
 
 ### Declare and consume custom data
 
-`from tactus.analysis import schema` provides the same constructors used by builtins.
+`from tactus.listen.analysis import schema` provides the same constructors used by builtins.
 Field names and quantities belong to the analysis, with no builtin-name registry or
 dependency on a downstream tool. For example, a work-local waveform analysis:
 
 ```python
 import numpy as np
-from tactus.analysis import schema
+from tactus.listen.analysis import schema
 
 def waveform(audio, sample_rate):
     # Explicit channel policy: average channels for this particular observation.
@@ -314,12 +320,12 @@ The declarations are checked against the computation and serialization in
 ## Beat analysis
 
 ```bash
-tactus analyze rhythm beats loop.wav > beats.json
+tactus listen rhythm beats loop.wav > beats.json
 tactus material add beats.json
 ```
 
 Each stdout line is one JSON object; its `result` contains `beats_s` (seconds), `bpm` (median tempo), and `tempo_curve`
-(BPM between consecutive beats). Python: `from tactus.analysis import rhythm`, then
+(BPM between consecutive beats). Python: `from tactus.listen.analysis import rhythm`, then
 `rhythm.beats(audio, sample_rate)` with `(frames,)` or `(frames, channels)` audio.
 Channels are averaged to mono. Freeze accepted results as source constants or a pinned
 material before using them for slicing or alignment inside `render`.
@@ -338,7 +344,7 @@ These optional analyses are implemented in Tactus with NumPy/SciPy. There is no 
 dependency. The existing whole-file `loudness`, `rms`, `sample_peak`, `true_peak` and
 `clipping` measurements remain available.
 
-| Command after `tactus analyze level` | Measurement |
+| Command after `tactus listen level` | Measurement |
 | --- | --- |
 | `momentary_loudness` | Ungated 400 ms LUFS curve; default 10 ms hop |
 | `short_term_loudness` | Ungated 3 s LUFS curve; default 100 ms hop |
@@ -347,14 +353,14 @@ dependency. The existing whole-file `loudness`, `rms`, `sample_peak`, `true_peak
 | `peak_curve` | Windowed sample peak in dBFS; same default window / hop |
 
 ```bash
-uv run tactus analyze level momentary_loudness mix.wav --out measurements
-uv run tactus analyze level short_term_loudness mix.wav --out measurements
-uv run tactus analyze level loudness_range mix.wav
-uv run tactus analyze level rms_curve mix.wav --window-s 0.1 --hop-s 0.02
-uv run tactus analyze level peak_curve mix.wav
+uv run tactus listen level momentary_loudness mix.wav --out measurements
+uv run tactus listen level short_term_loudness mix.wav --out measurements
+uv run tactus listen level loudness_range mix.wav
+uv run tactus listen level rms_curve mix.wav --window-s 0.1 --hop-s 0.02
+uv run tactus listen level peak_curve mix.wav
 ```
 
-Python: `from tactus.analysis import level`, then `level.short_term_loudness(audio, sample_rate)`.
+Python: `from tactus.listen.analysis import level`, then `level.short_term_loudness(audio, sample_rate)`.
 Curves return JSON-ready `times_s` plus `loudness_lufs`, `rms_dbfs` or `sample_peak_dbfs`.
 Timestamps mark **window ends**. Only complete windows are measured; short inputs yield
 empty curves, zero-energy windows yield null. LUFS sums weighted channel powers, RMS averages
@@ -374,7 +380,7 @@ response differences. See [curve regression tests](../tests/test_level_curves.py
 Built-ins are an optional toolbox. Use the provided functions, call other libraries directly,
 or register your own [analysis commands](project-commands.md). Owned NumPy/SciPy analyses include:
 
-| Command after `tactus analyze` | Result |
+| Command after `tactus listen` | Result |
 | --- | --- |
 | `rhythm onset_strength` | `times_s`, `strength`: Mel or log-frequency SuperFlux onset-strength curve |
 | `rhythm onsets` | `onsets_s`: candidate onset times; configurable threshold/spacing/backtracking |
@@ -384,11 +390,11 @@ or register your own [analysis commands](project-commands.md). Owned NumPy/SciPy
 | `spectral mfcc` | `coefficients`: MFCC rows starting at coefficient 0, plus `times_s` |
 
 ```bash
-uv run tactus analyze rhythm onsets loop.wav --delta 0.07 --out measurements
-uv run tactus analyze rhythm onset_strength loop.wav > strength.json
-uv run tactus analyze spectral chroma loop.wav --out features
-uv run tactus analyze spectral mfcc loop.wav --n-mfcc 13 --out features
-uv run tactus analyze spectral mel loop.wav --n-mels 64 --out features
+uv run tactus listen rhythm onsets loop.wav --delta 0.07 --out measurements
+uv run tactus listen rhythm onset_strength loop.wav > strength.json
+uv run tactus listen spectral chroma loop.wav --out features
+uv run tactus listen spectral mfcc loop.wav --n-mfcc 13 --out features
+uv run tactus listen spectral mel loop.wav --n-mels 64 --out features
 ```
 
 Spectral feature matrices require CLI `--out`: each NumPy field becomes a descriptor with
@@ -397,7 +403,7 @@ Load it with `np.load(descriptor["file"])[descriptor["key"]]`. The adjacent `res
 records parameters, provenance and artifact hashes. Python receives arrays directly:
 
 ```python
-from tactus.analysis import rhythm, spectral
+from tactus.listen.analysis import rhythm, spectral
 
 features = spectral.chroma(audio, sample_rate)
 matrix = features["chroma"]  # (12, time_frames), usable directly in your code
@@ -415,9 +421,9 @@ Onsets offer **Mel and log-frequency SuperFlux variants**, without NN weights or
 Mel remains the default, preserving existing onset behavior. Select the frontend explicitly:
 
 ```bash
-uv run tactus analyze rhythm onsets loop.wav --filterbank mel
-uv run tactus analyze rhythm onsets loop.wav --filterbank log --bands-per-octave 24
-uv run tactus analyze rhythm onset_strength loop.wav --filterbank log
+uv run tactus listen rhythm onsets loop.wav --filterbank mel
+uv run tactus listen rhythm onsets loop.wav --filterbank log --bands-per-octave 24
+uv run tactus listen rhythm onset_strength loop.wav --filterbank log
 ```
 
 ```python
@@ -454,13 +460,13 @@ These built-ins use owned implementations and require no librosa:
 | `rhythm tempogram` | `tempogram`, `times_s`, `bpms`, `lags` | Local autocorrelation of Mel SuperFlux strength, normalized by zero-lag energy |
 
 ```bash
-uv run tactus analyze spectral stft loop.wav --out analysis --image
-uv run tactus analyze spectral mel loop.wav --n-mels 128 --out analysis --image
-uv run tactus analyze spectral cqt loop.wav --out analysis --image
-uv run tactus analyze spectral vqt loop.wav --gamma 13 --out analysis --image
-uv run tactus analyze rhythm tempogram loop.wav --window-s 4 --out analysis --image
+uv run tactus listen spectral stft loop.wav --out analysis --image
+uv run tactus listen spectral mel loop.wav --n-mels 128 --out analysis --image
+uv run tactus listen spectral cqt loop.wav --out analysis --image
+uv run tactus listen spectral vqt loop.wav --gamma 13 --out analysis --image
+uv run tactus listen rhythm tempogram loop.wav --window-s 4 --out analysis --image
 # Fix the color range when comparing Q-transform images:
-uv run tactus analyze spectral cqt loop.wav --out comparisons --image --image-min -80 --image-max 0
+uv run tactus listen spectral cqt loop.wav --out comparisons --image --image-min -80 --image-max 0
 ```
 
 CQT/VQT automatically use cached Numba kernels for large workloads (at least one
@@ -481,7 +487,7 @@ chroma and MFCC analyses. It needs no plotting package. Python can use either vi
 
 ```python
 from pathlib import Path
-from tactus.analysis import image, spectral
+from tactus.listen.analysis import image, spectral
 
 result = spectral.cqt(audio, sample_rate)
 matrix = result["magnitude"]  # (frequency_bins, time_frames)
@@ -543,7 +549,7 @@ See [Q-transform checks](../tests/test_q_transforms.py) and
 
 Five additional owned NumPy/SciPy analyses describe peak contrast and spectral shape:
 
-| Command after `tactus analyze` | Observation |
+| Command after `tactus listen` | Observation |
 | --- | --- |
 | `level crest_factor` | Whole-input sample peak / RMS ratio, in dB |
 | `level crest_factor_curve` | The same ratio over complete windows (default 50 ms / 10 ms hop) |
@@ -552,14 +558,14 @@ Five additional owned NumPy/SciPy analyses describe peak contrast and spectral s
 | `spectral flatness` | Geometric/arithmetic mean of spectral power, on a 0–1 scale |
 
 ```bash
-uv run tactus analyze level crest_factor mix.wav
-uv run tactus analyze level crest_factor_curve drums.wav --window-s 0.05 --out measurements
-uv run tactus analyze spectral bandwidth mix.wav
-uv run tactus analyze spectral rolloff mix.wav --roll-percent 0.95
-uv run tactus analyze spectral flatness mix.wav --n-fft 4096 --hop 512
+uv run tactus listen level crest_factor mix.wav
+uv run tactus listen level crest_factor_curve drums.wav --window-s 0.05 --out measurements
+uv run tactus listen spectral bandwidth mix.wav
+uv run tactus listen spectral rolloff mix.wav --roll-percent 0.95
+uv run tactus listen spectral flatness mix.wav --n-fft 4096 --hop 512
 ```
 
-Use the same names through `tactus.analysis.level` or `tactus.analysis.spectral` in Python.
+Use the same names through `tactus.listen.analysis.level` or `tactus.listen.analysis.spectral` in Python.
 These one-dimensional curves return JSON lists; they do not require an NPZ attachment.
 
 Crest factor uses the maximum **sample peak across channels** and RMS averaged across all
@@ -579,12 +585,12 @@ mix quality. See [descriptor regression tests](../tests/test_analysis_descriptor
 
 ## Joins and loops
 
-`tactus analyze join` measures what happens where a work says audio is joined: a loop's
+`tactus listen join` measures what happens where a work says audio is joined: a loop's
 wrap, a bar line where lanes change, a crossfade. The work declares the positions; nothing
 is estimated, and no map is read. Results are numbers only: whether a join is acceptable is
 the work's threshold.
 
-| Command after `tactus analyze join` | Observation |
+| Command after `tactus listen join` | Observation |
 | --- | --- |
 | `seams` | Step, slope change, boundary prediction error, high-frequency burst, levels and peak at each position, beside references |
 | `fades` | RMS contour through each position, with its dip and bump |
@@ -599,10 +605,10 @@ the loop. `reference_s` lists ordinary positions of the same music, usually bar 
 are measured the same way. With no positions the result is empty.
 
 ```bash
-tactus analyze join seams runs/a --wrap --brief         # every output of a loop run
-tactus analyze join seams tape.wav --at-s '[21.82, 27.27]' --reference-s '[10.91, 16.36]'
-tactus analyze join fades tape.wav --at-s '[21.82]' --span-s 0.2
-tactus analyze join onset_phase tape.wav --ranges-s '[[21.82, 24.55]]' --bpm 88 --origin-s 0
+tactus listen join seams runs/a --wrap --brief         # every output of a loop run
+tactus listen join seams tape.wav --at-s '[21.82, 27.27]' --reference-s '[10.91, 16.36]'
+tactus listen join fades tape.wav --at-s '[21.82]' --span-s 0.2
+tactus listen join onset_phase tape.wav --ranges-s '[[21.82, 24.55]]' --bpm 88 --origin-s 0
 ```
 
 `seams` takes the maximum over channels for steps and prediction errors, so a click in one
@@ -663,41 +669,14 @@ A range without onsets gives `count: 0` and null medians.
 relative to the segment start after `timemap.to_seconds`, and `"bars"` means the bar lines
 of that output's grid inside the segment:
 
-```python
-import json
-from pathlib import Path
-
-import soundfile as sf
-from tactus import timemap
-from tactus.analysis import join
-
-
-def seam_arguments(time_map, rate, segment):
-    """seams keyword arguments for one map segment: joins, bar lines and the loop wrap."""
-    m = timemap.to_seconds(time_map, rate)
-    seg = m["segments"][segment]
-    start, end = seg["start"], seg["end"]
-    grid = m.get("outputs", {}).get(seg["output"], {}).get("grid", {})
-    inner = [b for b in grid.get("bars", []) if start < b < end]
-    at = set()
-    for exit_point in seg["joins"]:
-        points = inner if exit_point["at"] == "bars" else [start + t for t in exit_point["at"]]
-        at.update(p for p in points if start < p < end)
-    arguments = {"at_s": sorted(at), "reference_s": inner}
-    if seg["loop"]:
-        arguments["wrap_range_s"] = [start, end]
-    return seg["output"], arguments
-
-
-run = Path("runs/a")
-manifest = json.loads((run / "manifest.json").read_text())
-time_map = json.loads((run / "map.json").read_text())
-rate = manifest["sample_rate"]
-for name in time_map["segments"]:
-    output, arguments = seam_arguments(time_map, rate, name)
-    audio, _ = sf.read(run / manifest["outputs"][output]["file"])
-    result = join.seams(audio, rate, **arguments)  # a loop segment's wrap is the last join
+```sh
+uv run --locked python /path/to/skills/measure/scripts/inspect_segment.py runs/a SEGMENT
 ```
+
+The [segment inspector](../skills/measure/scripts/inspect_segment.py) resolves the
+segment's positions and calls `join.seams` on its published output. See
+[Join and loop checks](../skills/measure/references/joins.md) for the report and
+the scope of this check.
 
 A segment covering a whole loop output gives `wrap_range_s=[0, length]`, the same as
 `wrap=True`. An exit into another segment (a fill into the next loop, a door into the next
@@ -751,3 +730,90 @@ summaries describe only the excerpt; give positions on that clock if you must me
 only its own decode check to it; the file is unchanged), so a delivered loop can be checked by decoding it to WAV outside Tactus (with the decoder whose
 trimming matters, such as the browser's) and measuring that WAV with `--wrap`. `analyze`
 reads through libsndfile and does not decode AAC or M4A itself.
+
+## Pitch
+
+`tactus listen pitch` has one blind estimate and two measurements that take the work's own
+answer. Nothing here is a verdict: a number says where to listen, and whether it passes is the
+work's threshold. Channels are summed. Positions are seconds on the input's clock, rounded to
+samples with `timing.frame_of`, end exclusive; the result records the window actually used.
+
+| Command after `tactus listen pitch` | Observation |
+| --- | --- |
+| `pyin` | Per-frame f0, MIDI note, voicing and voiced probability of one melodic line (blind) |
+| `note_check` | For notes you give: octave evidence, intonation in cents and drift |
+| `pitch_class_fit` | For spans and pitch-class sets you give: which pitches sound and how much lies in the set |
+
+```bash
+tactus listen pitch pyin bass.wav --brief --json
+tactus listen pitch note_check piano.wav --brief \
+  --notes '[{"start_s": 0.05, "end_s": 0.5, "midi": 69}]'
+tactus listen pitch pitch_class_fit pad.wav --brief \
+  --spans '[{"start_s": 0.1, "end_s": 1.9, "pitch_classes": [7, 10, 2, 5, 9]}]'
+```
+
+`notes` and `spans` are JSON lists on the command line and plain lists of dicts in Python;
+omitting them returns no records. A work turns its own note list, score or time-map lane into
+them with a few lines; see [pitch checks](../skills/measure/references/pitch.md).
+
+**`pyin`** is probabilistic YIN, implemented in Tactus after librosa's `pyin` (ISC; librosa is
+used only in a reference test, where the two agree to 15 cents on voiced frames; on
+synthetic tones the results are identical). Per frame: YIN's cumulative mean normalised
+difference over lags from `sample_rate/fmax` to `sample_rate/fmin`, a beta prior (2, 18) over
+100 thresholds and a Boltzmann prior over troughs, candidate probabilities on a grid of
+`resolution` semitones (parabolic refinement of each lag), and a Viterbi path over voiced and
+unvoiced states whose pitch moves at most `max_transition_rate` semitones per second and whose
+voicing switches with probability `switch_prob` per frame. Frames are centred and zero-padded:
+frame `j` is centred at `j * hop / sample_rate` and covers `frame_length` samples, so
+`frame_length` must hold the lowest period (`sample_rate / fmin < frame_length - 1`) and two
+periods for stability. Results: `times_s`, `f0_hz` and `midi` (NaN, in JSON null, when
+unvoiced), `voiced`, `voiced_prob` (the candidate probability, before decoding),
+`voiced_share`, `median_midi` (null if none voiced) and the parameters used. The default
+hop (256) and frame (4096) cost about 8 s for a 142 s stereo 44.1 kHz file.
+
+*Measured reliability.* On ordinary monophonic material (synthetic clean, missing-fundamental,
+vibrato and glide tones in four registers; electric bass, piano, Rhodes, a trumpet phrase; a
+33-note bass stem against its score) there were no octave errors and the median error was 1 to
+11 cents (10.6 cents on the bass stem, whose score is approximate). It is confidently wrong,
+by an octave, in two cases: a double-bass one-shot with weak odd partials read an octave high
+on 94% of its frames, and a synthetic sub-octave layer louder than the fundamental made every
+frame read the layer. `voiced_prob` does not flag these cases (0.89 on the wrong frames of
+the first, 0.28 to 0.98 on the second). `pyin` is monophonic; polyphonic material gives
+whichever voice wins. Use `note_check` with the intended notes to examine the octave.
+
+**`note_check`** takes `notes`, each `{"start_s", "end_s", "midi"}` (fractional MIDI is
+allowed; A4 = 69 = 440 Hz). Per note, one zero-padded Hann spectrum of the window is taken
+(zero padding of at least 4×), and the peak nearest each expected partial `h·f` is found by
+parabolic interpolation within `max(±search_cents, ±2 bins of the window's own resolution)`,
+never past 45% of the gap to the next partial. Window choice matters: use the steady part,
+several periods of the lowest partial long, and keep a neighbouring note out of it.
+
+| Field | Definition and measured reading |
+| --- | --- |
+| `sub_octave_db` | RMS of the odd multiples of `f/2` (the first `harmonics/2` of them) minus RMS of the first `harmonics/2` partials. These components exist only if a note an octave lower sounds. Clean notes: −100 to −154 dB (synthetic); a sub-octave layer: +0.1 dB in every register. |
+| `odd_minus_even_db` | RMS of odd partials minus even partials of the expected note. Right octave: +4 to +31 dB on piano and Rhodes; the same notes labelled an octave too low: −34 to −78 dB; a bass with a weak fundamental: −22 dB, reporting the ambiguity; electric bass about 0 (uninformative). |
+| `fundamental_db` | First partial minus the RMS of all `harmonics` partials. Missing fundamental: −115 dB or lower (synthetic). |
+| `cents` | Magnitude-weighted mean offset (positive = sharp) of the partials within 30 dB of the strongest, from their expected positions. Correct with a missing fundamental. a 33-note bass stem median \|4.2\| cents; trumpet notes +12, +28, −3, 0. null when no partial is present or the window is silent. |
+| `cents_start`, `cents_body` | `cents` on the first 25% and the remaining 75% of the window; each needs at least 4 periods of the expected f0, else null. A scoop shows as `cents_body − cents_start`. |
+
+Each window is analysed on its own, so a window that includes a lower neighbouring note shows
+a large `sub_octave_db`: that measures the window, not an analysis error (one note of the 33-note
+bass stem did this). Partials above Nyquist count as absent. Windows too short to resolve
+`f/2` from `f` (under about 4 periods) are unreliable for the octave numbers.
+
+**`pitch_class_fit`** takes `spans`, each `{"start_s", "end_s", "pitch_classes"}` with classes
+0 to 11, C = 0 (D = 2, A = 9). Per span, one zero-padded Hann magnitude spectrum, scaled so a
+sine of amplitude A peaks at A, is searched by iterative harmonic-salience picking, a
+simplified Klapuri-style method. For each equal-tempered semitone `p` from `fmin` to `fmax`
+(A4 = 440 Hz), `salience(p) = Σ_h S(h·f_p)/h` over `h = 1 … harmonics`, where `S` is the
+largest magnitude within ±40 cents (or ±2 bins, if wider) of the partial. The pitch with the
+highest salience is picked, all of its partials up to Nyquist are zeroed in a working copy, and
+the search repeats until `max_pitches` are picked or the best remaining salience is under 1/30
+of the first pick's. `pitches` lists the picks (`midi`, `pitch_class`, `salience` in
+amplitude units); `inside_share` is the salience of picks whose class is in the set over the
+total, null for silence; `outside` lists the classes not in the set with their share, largest
+first. Because a pitch's own partials leave with it, a single harmonic note checked against
+its own class reads `inside_share` 0.9 or higher. Limits: the pitch grid is absolute, so
+material tuned far from A440 spreads over neighbours; a partial shared between notes (a
+bass's sixth partial on a chord's D) is removed with the lower pitch and can hide the upper
+one; and it reports what sounds, not what the chord is.

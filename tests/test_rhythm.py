@@ -9,8 +9,8 @@ import pyqmdsp
 import pytest
 import soundfile as sf
 
-from tactus.analysis import rhythm
 from tactus.cli import main
+from tactus.listen.analysis import rhythm
 
 
 def clicks(rate, times):
@@ -99,7 +99,7 @@ def test_cli_on_saved_stereo_audio(tmp_path, capsys):
 
     assert report.pop("input_sha256") == hash_file(wav)
     provenance = report.pop("provenance")
-    assert provenance["callable"]["callable"] == "tactus.analysis.rhythm:beats"
+    assert provenance["callable"]["callable"] == "tactus.listen.analysis.rhythm:beats"
     assert report == {
         "analysis": "rhythm.beats",
         "revision": 1,

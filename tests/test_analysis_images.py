@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus.analysis import image, rhythm, spectral
 from tactus.cli import main
 from tactus.inputs.pool import hash_file
+from tactus.listen.analysis import image, rhythm, spectral
 
 NS = {"s": "http://www.w3.org/2000/svg"}
 

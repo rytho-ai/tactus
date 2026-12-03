@@ -6,7 +6,13 @@ import pytest
 from scipy.fft import get_workers, set_workers
 from scipy.signal import stft as scipy_stft
 
-from tactus.analysis import _acceleration, _analysis_kernels, _features, _qtransform, spectral
+from tactus.listen.analysis import (
+    _acceleration,
+    _analysis_kernels,
+    _features,
+    _qtransform,
+    spectral,
+)
 
 
 @pytest.mark.parametrize("gamma", [0, None, 90])

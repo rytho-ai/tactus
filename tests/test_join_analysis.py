@@ -5,15 +5,15 @@ from __future__ import annotations
 import inspect
 import json
 import math
+import runpy
 from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import timemap
-from tactus.analysis import join, rhythm, schema
 from tactus.cli import main
+from tactus.listen.analysis import join, rhythm, schema
 
 SR = 48000
 
@@ -314,21 +314,7 @@ def test_empty_range_and_grid_errors():
 # -- a run's map turned into positions (the recipe in docs/analysis.md) ---------------------
 
 
-def seam_arguments(time_map, rate, segment):
-    """seams keyword arguments for one map segment: joins, bar lines and the loop wrap."""
-    m = timemap.to_seconds(time_map, rate)
-    seg = m["segments"][segment]
-    start, end = seg["start"], seg["end"]
-    grid = m.get("outputs", {}).get(seg["output"], {}).get("grid", {})
-    inner = [b for b in grid.get("bars", []) if start < b < end]
-    at = set()
-    for exit_point in seg["joins"]:
-        points = inner if exit_point["at"] == "bars" else [start + t for t in exit_point["at"]]
-        at.update(p for p in points if start < p < end)
-    arguments = {"at_s": sorted(at), "reference_s": inner}
-    if seg["loop"]:
-        arguments["wrap_range_s"] = [start, end]
-    return seg["output"], arguments
+SEGMENT_INSPECTOR = Path(__file__).parents[1] / "skills/listen/scripts/inspect_segment.py"
 
 
 def switches(time_map, outputs, segment):
@@ -388,6 +374,7 @@ def test_map_recipe_measures_a_runs_wraps_and_joins(tmp_path, capsys):
     manifest = json.loads((run / "manifest.json").read_text())
     time_map = json.loads((run / "map.json").read_text())
     rate = manifest["sample_rate"]
+    seam_arguments = runpy.run_path(SEGMENT_INSPECTOR)["seam_arguments"]
     measured = {}
     for name in time_map["segments"]:
         output, arguments = seam_arguments(time_map, rate, name)
@@ -436,8 +423,8 @@ def test_cli_rejects_positions_without_a_traceback(tmp_path, capsys):
     assert "Traceback" not in captured.err
 
 
-@pytest.mark.parametrize("document", ["docs/analysis.md", "skills/measure/SKILL.md"])
+@pytest.mark.parametrize("document", ["docs/analysis.md", "skills/listen/references/joins.md"])
 def test_documented_map_recipe_is_the_tested_one(document):
     text = (Path(__file__).resolve().parents[1] / document).read_text(encoding="utf-8")
-    assert inspect.getsource(seam_arguments) in text
+    assert SEGMENT_INSPECTOR.name in text
     assert inspect.getsource(switches) in text

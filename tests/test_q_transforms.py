@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tactus.analysis import spectral
+from tactus.listen.analysis import spectral
 
 
 def direct(audio, rate, *, hop, fmin, n_bins, bins_per_octave=12, filter_scale=1, gamma=0):
@@ -32,7 +32,7 @@ def direct(audio, rate, *, hop, fmin, n_bins, bins_per_octave=12, filter_scale=1
 def test_every_frame_matches_direct_sum_including_boundaries(
     rate, gamma, length, hop, compiled, monkeypatch
 ):
-    from tactus.analysis import _qtransform
+    from tactus.listen.analysis import _qtransform
 
     monkeypatch.setattr(_qtransform, "_JIT_MIN_WORK", 0 if compiled else float("inf"))
     x = np.random.default_rng(72).normal(size=length * 2)[::2]
