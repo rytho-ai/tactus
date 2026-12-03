@@ -19,7 +19,19 @@ UV_PROJECT_ENVIRONMENT=/tmp/tactus-py313 uv sync --python 3.13 --locked --group 
 UV_PROJECT_ENVIRONMENT=/tmp/tactus-py313 uv run --python 3.13 --locked pytest
 ```
 
-Pedalboard 0.9.26 or newer is required for CPU-compatible Linux wheels.
+### CLI and native build prerequisites
+
+Tactus pins the [OpenMIRLab Pedalboard fork](https://github.com/openmirlab/pedalboard)
+for native automation, explicit audio buses, MIDI/transport and configuration persistence.
+The pinned Git dependency builds from source; installing a PyPI wheel of the same version
+number does not provide those APIs. On Ubuntu, install the build headers before syncing:
+
+```bash
+sudo apt-get install -y build-essential pkg-config libsndfile1 libx11-dev libxrandr-dev \
+  libxinerama-dev libxrender-dev libxcomposite-dev libxcb-xinerama0-dev \
+  libxcursor-dev libfreetype6-dev libasound2-dev
+```
+
 For an existing work that needs Python 3.13, update its `requires-python` if it
 still contains `<3.13`, deliberately upgrade its Tactus source to this version,
 then run `uv python pin 3.13` and `uv lock`. Existing work locks are not upgraded
@@ -46,7 +58,7 @@ alone can retain extra packages. The optional references remain pinned in `uv.lo
 ## Native dependency compatibility
 
 The checkout and generated works use isolated CMake build dependencies and temporary
-CMake build directories for `pyqmdsp` and `pytimestretch`. These settings are shared
+CMake build directories for Pedalboard, `pyqmdsp` and `pytimestretch`. These settings are shared
 across Windows, Linux and macOS; they do not hardcode arm64 or use platform-specific
 binary inspection commands. CMake does not install a C/C++ compiler: Windows source
 builds need Visual Studio C++ Build Tools and an appropriate Developer Command Prompt;
@@ -176,3 +188,17 @@ instructions, while installed guidance is carried by `skills/`. This expected wa
 means `--strict` is reserved for the marketplace check here.
 
 For installation and updates, see the [plugin guide](../skills/README.md).
+
+## Native hosted-plugin acceptance
+
+Ordinary tests exercise the native builtin automation paths. For real VST3 bus/MIDI,
+transport and latency fixtures, use an unmodified recursive checkout of the Pedalboard
+revision pinned by `pyproject.toml`:
+
+```bash
+TACTUS_PEDALBOARD_SOURCE=/path/to/pinned/pedalboard uv run pytest -q tests/test_fx_native.py tests/test_fx_hosted.py
+```
+
+The fixture builds diagnostic plugins from that source. AU/AUv3 checks require macOS;
+Linux VST3 acceptance does not establish their behavior. The Tactus helpers preserve
+raw latency by default; fixed-delay compensation is explicit for instrument rendering.

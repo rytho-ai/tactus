@@ -9,7 +9,7 @@ dependencies = [
     "mido>=1.3",
     "numba>=0.67,<0.68",
     "numpy>=1.26",
-    "pedalboard>=0.9.26",
+    "pedalboard @ git+https://github.com/openmirlab/pedalboard.git@0ed536d038a8d270b61779db1242e3c0c301415c",
     "pyqmdsp",
     "pytimestretch",
     "scipy>=1.14",
@@ -39,6 +39,9 @@ tactus-mcp = "tactus.mcp:main"
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/tactus"]
@@ -90,9 +93,11 @@ pytimestretch = { git = "https://github.com/openmirlab/pytimestretch", rev = "e4
 # Keep native builds independent of an Intel CMake on PATH and old CMake caches.
 # Mirrored in init's generated work configuration; test_init checks parity.
 [tool.uv.extra-build-dependencies]
+pedalboard = ["cmake>=3.24"]
 pyqmdsp = ["cmake>=3.24"]
 pytimestretch = ["cmake>=3.24"]
 
 [tool.uv.config-settings-package]
+pedalboard = { "build-dir" = "" }
 pyqmdsp = { "build-dir" = "" }
 pytimestretch = { "build-dir" = "" }

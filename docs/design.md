@@ -452,6 +452,12 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 `dsp.crush` 以不抗混疊的 sample-and-hold 與位元量化產生老取樣器顆粒；取樣率、位元深度及 dry/wet 均可指定。
 三者提供可組合的基本動作，不替作品決定 feel 或段落效果。
 
+## 原生外掛自動化與音訊埠
+
+Pedalboard 固定至 OpenMIRLab fork。`fx.process` 與 `fx.render_instrument` 接收逐來源 frame 的參數曲線；外掛的單位、內部平滑及可用範圍仍由外掛決定。
+`fx.process_buses` 依明確索引連接輸入／輸出埠，可傳 MIDI 及播放位置資訊，不推定 routing 或補尾音。
+樂器固定延遲補償由 `compensate_latency=True` 明確啟用；舊呼叫預設維持原本時間語義。
+
 ## 無損網頁交付快取
 
 `export web --cache DIR` 選擇對 WAV／FLAC 的各 output 重用編碼、音量與波形結果；預設不使用快取，lossy codec 不支援這個選項。Key 包含原始陣列 bytes、dtype／shape、sample rate、output 名稱、codec／bit depth／peaks，以及相關實作與數值／編碼套件版本；以原始陣列而非僅 PCM 做身分，保留 headroom 與量測的差異。讀取時驗證音訊與 metadata hash，損壞項目重新計算。每個 export 複製出獨立檔案，map 與當次 run 身分仍重新產生。快取須在 export 目錄之外，可直接刪除，不影響作品或已完成 render。這減少重複交付成本，不改變 source、receipt 與聲音。

@@ -28,7 +28,9 @@ execution and records what produced each result; the author makes the musical de
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git first.
 Tactus requires Python **3.12 or newer**; uv can install it. Git-sourced native dependencies also need
-C and C++20 compilers, such as GCC or Clang.
+C and C++20 compilers, such as GCC or Clang. The pinned OpenMIRLab Pedalboard fork
+also needs Linux audio/graphics development headers; install the
+[platform prerequisites](docs/development.md#cli-and-native-build-prerequisites) before syncing.
 
 ```bash
 git clone --branch main --depth 1 https://github.com/rytho-ai/tactus.git

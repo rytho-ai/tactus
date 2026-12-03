@@ -53,6 +53,11 @@ PCM files from `soundfile` are stable.
 
 ## Pedalboard and instrument hosts
 
+Tactus pins OpenMIRLab Pedalboard commit `0ed536d038a8d270b61779db1242e3c0c301415c`
+in dependency metadata. New works inherit it; existing work locks do not upgrade
+themselves. Source builds require the native prerequisites described in
+[project commands](project-commands.md#native-dependency-health-and-recovery).
+
 - **Layout:** Pedalboard audio effects accept frames-first arrays as used by Tactus, and can
   infer channels-first layout. Pass Tactus audio as it is; transposing it is unnecessary.
   For a whole clip through a built-in effect (Reverb, Chorus, Delay, Compressor) use
@@ -62,20 +67,156 @@ PCM files from `soundfile` are stable.
 - **State and tails:** create/reset instances for independent candidates. For continuous
   processing, reset explicitly before the stream and use `reset=False` on every audio block;
   `reset=True` makes Pedalboard flush that call as a complete input. Feed silence for the
-  tail you want. Use [fx.process_automated](runtime.md#helpers-from-tactus-import-fx) for
-  the supported block loop, fixed-latency negotiation and explicit tail.
+  tail you want. `fx.process(..., automation=...)` sends full NumPy curves to the native
+  scheduler and holds their last values through an explicit tail. The older
+  [fx.process_automated](runtime.md#helpers-from-tactus-import-fx) callback loop remains
+  available for code that mutates settings at block boundaries.
 - **Parameters:** use `fx.describe`/`format_table` before setting a plugin parameter and
   `fx.set_param` for units and supported values. A plugin's 0–100 range is not 0–1. Record
   the value actually set. VST hosting still depends on the particular installed plugin.
 - **Performance timing:** read [Helpers](runtime.md#helpers-from-tactus-import-fx) for
   `render_instrument` warmup and its small block size; pitch bend/CC can take effect at
-  block boundaries. Check the actual instrument when timing matters.
+  block boundaries. `compensate_latency=True` aligns a fixed reported instrument delay;
+  it does not remove a musical attack. Check the actual instrument when timing matters.
+- **Buses and clock:** `fx.process_buses` converts each frames-first port explicitly,
+  retains raw latency and forwards MIDI/curves/per-call project transport. Inspect native
+  bus metadata first; choose routing, path compensation and looped source content yourself.
+- **Persistence:** use `pedalboard.configuration` directly for static save/load and explicit
+  sound verification. This does not clone in-flight DSP memory or preserve all private assets.
 - **Reproducibility:** some instruments change across renders despite identical MIDI and
   settings. [Saved takes](runtime.md#saved-takes) preserve a selected performance. Temporary
   `@stage` reuse is not a durable performance archive.
 - **Clipping:** a limiter or local `np.clip` can flatten peaks before the runner sees them.
   `clipped_samples` counts only returned values outside ±1; zero does not prove the earlier
   signal chain never clipped. Read the processor's behavior and inspect/listen as appropriate.
+
+### Native effect curves
+
+Use the pinned fork's array API when a work already knows its targets. Keep the legacy
+`fx.process_automated` callback for incremental block decisions, rather than reducing its
+block size to one sample to send a known curve. Existing works may still have the registry
+package: upgrade the work's Tactus dependency and lock deliberately, then run
+`tactus doctor` in that work ([environment selection](project-commands.md#selecting-a-works-environment)).
+The package version alone does not distinguish the fork.
+
+This two-node example uses a short stereo diagnostic signal; replace `dry` with the
+work's audio and author the curves for its intended sound:
+
+```python
+import numpy as np
+from pedalboard import Gain, LowpassFilter, Pedalboard
+from tactus import fx
+
+rate = 48000
+t = np.arange(rate) / rate
+dry = np.column_stack([0.1 * np.sin(2 * np.pi * 220 * t)] * 2).astype(np.float32)
+gain = Gain()
+lowpass = LowpassFilter()
+chain = Pedalboard([gain, lowpass])
+curves = {
+    gain: {"gain_db": np.linspace(-12.0, 0.0, len(dry))},
+    lowpass: {"cutoff_frequency_hz": np.geomspace(300.0, 6000.0, len(dry))},
+}
+wet = fx.process(chain, dry, rate, automation=curves, tail_seconds=0.25)
+```
+
+Each lane is a one-dimensional NumPy array with exactly one target per source frame,
+shared by the channels. Keys identify actual effect instances, not positions in the chain.
+A single effect uses `automation={"gain_db": curve}` without the outer node map.
+`tail_seconds` appends silence and holds the final targets; it does not continue a curve
+past the source. Build longer source audio/lanes explicitly if the tail must keep changing.
+
+For VST3/AU effects, inspect `fx.describe(plugin)` and the plugin's parameter descriptions
+before building lanes. Use numeric native display units (dB, Hz, etc.), or supported discrete
+labels; do not assume a normalized 0–1 scale or put unit strings into numeric arrays.
+Plugin smoothing remains active, so a target at sample N need not produce an immediate
+acoustic change at N. The default precise delivery handles plugin block-reading behavior;
+opt-in VST3 native events are for individually verified plugins, not a general faster preset.
+Dense arrays cost memory and can require small native spans. Keep rates, source/output time
+and interpolation explicit when controls come from analysis or stretched audio.
+
+### Explicit plugin routing and instrument timing
+
+Load the actual installed plugin with `pedalboard.load_plugin(str(tool(plugin_path)))`
+inside a work, declaring the bundle as a tool. Inspect `plugin.audio_buses` and
+`fx.describe(plugin)` before choosing ports and controls. Port numbers below are an example
+for a plugin with stereo main input/output bus 0 and stereo sidechain input bus 1; they are
+not universal. Do not concatenate the key onto the main channels and expect bus routing.
+
+```python
+from tactus import fx
+
+
+def keyed_effect(plugin, main, key, rate, *, messages=()):
+    return fx.process_buses(
+        plugin,
+        {0: main, 1: key},
+        rate,
+        output_buses={0: 2},
+        midi_messages=messages,
+        transport={"bpm": 112.0, "sample_position": 0,
+                   "ppq_position": 0.0, "playing": True},
+        buffer_size=64,
+    )[0]
+```
+
+Inputs are finite float arrays, frames-first, of matching length at the host rate;
+outputs are frames-first 2-D. Supply only the MIDI/clock information the plugin needs;
+`messages` use absolute seconds from this call, and automation lanes have this call's frame
+count. Transport is project metadata, not a command to generate or loop audio/MIDI. For
+continuous calls, set `reset=False` after the initial reset and advance project anchors;
+keep layout/rate/API fixed. The helper does not add tails, mix outputs or compensate raw
+bus latency. Align branches explicitly. See the [complete helper contract](runtime.md#helpers-from-tactus-import-fx)
+for curves, MIDI output and input-free instruments.
+
+For a standalone instrument that should line up with its MIDI positions, use its fixed
+reported-latency compensation rather than manually reading a delay and cropping audio:
+
+```python
+from tactus import fx
+
+
+def render_notes(plugin, messages, *, duration, rate):
+    return fx.render_instrument(
+        plugin, messages, duration=duration, sample_rate=rate,
+        compensate_latency=True,
+    )
+```
+
+This retains warmup and recovers the requested end. Raw timing remains the default when
+the option is omitted. It cannot remove a musical attack or compensate unknown/dynamic
+delay. Include the intended note release in `duration`; do not trim a real attack to make
+a waveform appear aligned.
+
+### Save and verify settings
+
+Use the dependency directly, without a separate Tactus state format. With `chain`, `dry`
+and `rate` from the curve example above, save the setup and explicitly compare a cold
+restoration using representative input:
+
+```python
+from pedalboard import configuration
+
+configuration.save(chain, "chain.json", sample_rate=rate, num_channels=2)
+restored = configuration.load("chain.json")
+# This dependency API takes channel-first audio, unlike Tactus fx helpers.
+check = configuration.verify(chain, restored, dry.T, sample_rate=rate)
+print(check.exact, check.max_abs_error, check.rms_error)
+```
+
+`verify` resets and renders both objects; use disposable instances when running history
+matters. Save/load checks settings, while verification checks sound for that input and
+format. Persist curves, MIDI and material/tool declarations in the work source too.
+
+A settings file stores supported graph settings and plugin-owned opaque state, not running
+delay lines, reverb tails, envelopes or held voices. For a contextual local audition,
+replay the preceding input and crop the finished output, or reuse an existing full render.
+Do not treat settings load as warm-state cloning. Convolution IR capture and generic
+IIRFilter are unsupported in this configuration format. External plugins require an idle
+graph on the main thread and the same runtime/unchanged plugin bundle at its recorded path;
+private samples/assets are not embedded. Read the
+[pinned persistence contract](https://github.com/openmirlab/pedalboard/blob/0ed536d038a8d270b61779db1242e3c0c301415c/docs/source/configuration.rst)
+for verification tolerances and supported processors.
 
 ## Time and pitch engines
 

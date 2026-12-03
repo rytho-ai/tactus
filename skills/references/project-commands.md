@@ -114,12 +114,30 @@ Locks control versions; updating the global CLI does not upgrade a work's pinned
 
 ## Native dependency health and recovery
 
-`init` writes build settings for `pyqmdsp` and `pytimestretch`: CMake is installed in
+`init` writes build settings for `pedalboard`, `pyqmdsp` and `pytimestretch`: CMake is installed in
 an isolated build environment, and each build uses a temporary CMake directory.
 This prevents a system Intel CMake or a previous CMake cache from producing Intel
 binaries inside a wheel labeled arm64. The settings do not pin a CPU architecture;
 uv selects build tools for the chosen Python/platform. `init` still only scaffolds
 and locks; `uv sync` or the first work command installs dependencies.
+
+Pedalboard uses the fixed OpenMIRLab Git source in Tactus dependency metadata,
+rather than a registry wheel. First installation compiles its native extension.
+On Debian/Ubuntu install its system headers before `uv sync`:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y pkg-config libsndfile1 libx11-dev libxrandr-dev \
+  libxinerama-dev libxrender-dev libxcomposite-dev libxcb-xinerama0-dev \
+  libxcursor-dev libfreetype6-dev libasound2-dev
+```
+
+macOS needs Xcode command-line tools; Windows needs a configured MSVC C++ toolchain.
+These prerequisites do not establish validation on every platform. The workflow declares native build checks on Linux, Windows and both macOS
+architectures. Real hosted-plugin fixtures are checked separately; see the
+[development guide](https://github.com/rytho-ai/tactus/blob/main/docs/development.md#native-hosted-plugin-acceptance). Preserve the Git source and full commit when updating a
+work deliberately; installing Spotify's same-numbered PyPI release does not provide
+the fork's curves, buses or configuration API.
 
 On Intel macOS, current Numba/llvmlite releases no longer provide prebuilt wheels.
 Source builds require LLVM 22; installing ordinary Xcode command-line tools alone
@@ -140,7 +158,8 @@ Python under Rosetta.
 
 Run `tactus doctor` inside the work (or `tactus --project WORK doctor`). In addition
 to the environment fields above, it reports the running Python's `architecture`
-and `native_dependencies`. It performs small real computations with QM-DSP,
+and `native_dependencies`. It exercises Pedalboard's native gain curve and required
+hosting/persistence entry points, plus small real computations with QM-DSP,
 Rubber Band, Signalsmith and PaulStretch in isolated subprocesses. An import failure,
 crash, invalid output or 30-second per-probe timeout gives `status: "error"` and exit
 code 2, with the affected engine and diagnostic; successful checks give exit code 0.
@@ -154,10 +173,12 @@ TOML tables; for a uv workspace, configure the workspace root:
 
 ```toml
 [tool.uv.extra-build-dependencies]
+pedalboard = ["cmake>=3.24"]
 pyqmdsp = ["cmake>=3.24"]
 pytimestretch = ["cmake>=3.24"]
 
 [tool.uv.config-settings-package]
+pedalboard = { "build-dir" = "" }
 pyqmdsp = { "build-dir" = "" }
 pytimestretch = { "build-dir" = "" }
 ```
@@ -165,7 +186,7 @@ pytimestretch = { "build-dir" = "" }
 Then, from that work/environment root:
 
 ```bash
-uv sync --locked --reinstall-package pyqmdsp --reinstall-package pytimestretch
+uv sync --locked --reinstall-package pedalboard --reinstall-package pyqmdsp --reinstall-package pytimestretch
 tactus doctor
 ```
 
