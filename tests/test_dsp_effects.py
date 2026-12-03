@@ -425,7 +425,7 @@ def test_ladder_layouts_controls_and_validation():
 
 
 def test_fit_loudness_plain_gain_reaches_target_and_keeps_shape():
-    from tactus.analysis.level import loudness
+    from tactus.listen.analysis.level import loudness
 
     rng = np.random.default_rng(0)
     x = (rng.standard_normal((48000 * 3, 2)) * 0.02).astype(np.float32)
@@ -436,7 +436,7 @@ def test_fit_loudness_plain_gain_reaches_target_and_keeps_shape():
 
 
 def test_fit_loudness_limits_when_the_ceiling_is_in_the_way():
-    from tactus.analysis.level import loudness
+    from tactus.listen.analysis.level import loudness
 
     rng = np.random.default_rng(1)
     x = (rng.standard_normal(48000 * 3) * 0.05).astype(np.float32)

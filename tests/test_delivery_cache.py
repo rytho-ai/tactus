@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from tactus._delivery import web
-from tactus.analysis import level
+from tactus.listen.analysis import level
 
 
 def deliver(tmp_path, name, audio, **options):
@@ -102,6 +102,6 @@ def test_optional_loudness_skips_analysis_preserving_audio_and_peaks(tmp_path, m
 
 def test_unmeasured_export_does_not_import_analysis(tmp_path, monkeypatch):
     import sys
-    monkeypatch.setitem(sys.modules, 'tactus.analysis', None)
+    monkeypatch.setitem(sys.modules, 'tactus.listen.analysis', None)
     _, bundle = deliver(tmp_path, 'no-analysis', {'voice': np.zeros(8000)}, loudness=False)
     assert bundle['measurements']['integrated_lufs'] is False

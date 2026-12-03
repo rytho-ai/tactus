@@ -186,8 +186,8 @@ and variable-tempo boundaries.
 Analyze a file, a saved run or an excerpt without rendering again:
 
 ```bash
-tactus analyze level rms runs/a
-tactus analyze spectral stft excerpts/section --out analyses --image
+tactus listen level rms runs/a
+tactus listen spectral stft excerpts/section --out analyses --image
 ```
 
 The second command saves numeric arrays, a JSON record and a labeled SVG heatmap.
@@ -198,6 +198,15 @@ input; excerpt provenance supplies the mapping back to its source run.
 Custom analyses can use the same public schema helpers. Numeric results remain
 authoritative; basic images help locate regions to inspect, and annotation workflows
 belong to downstream tools. See [analysis](docs/analysis.md) for the contract and examples.
+
+Known-note pitch checks and pYIN live in `tactus.listen.analysis.pitch`. Learned models
+are optional: use `tactus init DIR --models` for a new work, or follow the
+[model installation and capability reference](skills/listen/references/models.md)
+for an existing work. Models expose embeddings, classification or time localization;
+their scores are observations rather than musical-quality verdicts. Plain Tactus does
+not install model packages or download checkpoints. The legacy `analyze` command and
+`tactus.analysis` imports remain available.
+
 
 ## Music that other code uses
 
@@ -265,6 +274,6 @@ is a film workflow outside Tactus.
 - [REAPER bridge](skills/references/reaper.md): read live state, borrow native instruments/effects, co-work, capture accepted projects for pinned rebuild/replay, and hand off native state or saved stems. Python use has no MCP dependency; an optional MCP entry serves existing agent conversations. See the [lifecycle example](examples/reaper/README.md).
 - [Ableton bridge](skills/references/ableton.md): native Python and optional two-tool MCP access; real-time Max audio, saved native handoff, guarded MIDI co-work, and pinned project/media rebuild/replay. See [Ableton workflows and coverage](examples/ableton/README.md).
 - [Physical synthesis](skills/references/instruments.md): `synth.piano` (grand/felt, pedals), with no external sound assets.
-- [Devices](skills/references/devices.md) (sampler, pads, step sequencer), [synthesis](skills/references/synth.md), [DSP](skills/references/dsp.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md).
+- [Devices](skills/references/devices.md) (sampler, multisample, pads, step sequencer), [synthesis](skills/references/synth.md), [DSP](skills/references/dsp.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md).
 - [Visual style, tokens and brand assets](design/README.md). Listening and review tooling is developed independently from this runtime consolidation.
 - [Product principles](docs/positioning.md), [current design](docs/design.md) and [development setup](docs/development.md).

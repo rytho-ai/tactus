@@ -18,7 +18,7 @@ technical checkpoint; this dated acceptance supersedes them.
 - Brahms, Hungarian Dance No. 5, performed by US Army Strings; librosa's HQ `brahms` recording.
   The supplied metadata declares CC-PDM-1.0. See [provenance.json](provenance.json) for source
   URLs, the compressed-source hash, decoded-WAV ref and analysis ref.
-- Decode to stereo PCM24 at 44.1 kHz without changing timing. Run `tactus analyze rhythm beats`
+- Decode to stereo PCM24 at 44.1 kHz without changing timing. Run `tactus listen rhythm beats`
   once and freeze the report as material. Render never invokes a tracker.
 - Select detected beat indices 11 through 83: 4.13315–31.63719 seconds in the recording,
   72 intervals / 27.50404 seconds. This excludes the unstable opening estimates and includes

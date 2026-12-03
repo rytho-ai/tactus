@@ -102,7 +102,7 @@ def test_route_example_takes_a_performance_and_gives_out_its_map(tmp_path):
     import json
 
     from tactus import RunError
-    from tactus.analysis import join
+    from tactus.listen.analysis import join
 
     walk = tmp_path / "walk.json"
     walk.write_text('{"steps": [{"room": "hall", "bars": 2}, {"room": "stair", "bars": 3}]}')

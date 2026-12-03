@@ -12,9 +12,9 @@ uv tool install --python 3.12 --editable .
 cd examples/project-commands
 uv sync --locked
 
-tactus analyze stereo width --help
+tactus listen stereo width --help
 tactus run song.py --out runs/a
-tactus analyze stereo width runs/a/mix-*.wav --window-ms 100 --curve --out measurements
+tactus listen stereo width runs/a/mix-*.wav --window-ms 100 --curve --out measurements
 tactus export my-delivery runs/a --out delivery/label --title "First candidate"
 tactus export stems runs/a --out delivery/stems
 ```

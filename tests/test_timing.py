@@ -903,7 +903,7 @@ def test_clicks_to_beats_to_fit_to_warp_land_on_the_new_grid():
     import pytimestretch
 
     from tactus import synth
-    from tactus.analysis import rhythm
+    from tactus.listen.analysis import rhythm
 
     rate, bars, first_click = 44100, 10, 1.0
     performed = Clock(sample_rate=rate, tempo=85, start_seconds=first_click)
