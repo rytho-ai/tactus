@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tactus.analysis import schema, spectral
+from tactus.listen.analysis import schema, spectral
 
 
 def tone(midi, seconds=1.0, rate=22050):

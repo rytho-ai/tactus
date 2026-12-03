@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus.analysis import level, rhythm, schema, spectral
+from tactus.listen.analysis import level, rhythm, schema, spectral
 
 
 def waveform():
@@ -270,7 +270,7 @@ dependencies = ["tactus"]
 "custom.waveform" = "observations:waveform"
 """)
     (tmp_path / "observations.py").write_text("""import numpy as np
-from tactus.analysis import schema
+from tactus.listen.analysis import schema
 
 def waveform(audio, sample_rate):
     return schema.attach(

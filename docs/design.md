@@ -437,13 +437,15 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 
 **One-shot 的音名候選：**`spectral note_candidates` 針對使用者選定的穩定片段，將既有 spectral peaks 標成音名／八度、fractional MIDI 與 cents，記錄實際起訖時間，供確認後填入 sampler root。候選依頻譜峰值排序，不選根音、不回報虛構的信心分數；較強的第二泛音不能直接變成 root。這省掉頻率換算與切片腳本，但不取代缺失基頻、疊層音或音高漂移的判斷。見 [量測指令](analysis.md#one-shot-note-candidates)。
 
-**沒有 `pitch` category：**現有 fundamental 與 f0 估計方法在未見素材上不可靠（帶有比 fundamental 更大聲低八度層的 SFZ bass 讓每種方法失準），在有更可靠的方法之前不提供。`spectral tuning` 是範圍窄得多的量測：整段訊號只回一個相對 A440 的偏差（cents）與集中程度，供 `chroma` 的 `tuning` 與重新調音使用；它不估計音高、調性或和弦。
+**音高量測：**`listen.analysis.pitch` 提供單音 `pyin`、已知音符的 `note_check` 與指定音級集合的 `pitch_class_fit`。
+這些回傳觀察，不能把單音估計當成多音轉譜或品質保證；`pyin` 在強泛音／次八度疊層仍可能錯八度。
+舊 `tactus.analysis` 與 `tactus analyze` 保留轉接，正式入口是 `tactus.listen.analysis` 與 `tactus listen`。
 
 **分析的計算路徑：**CQT／VQT 只在運算量大時改用 private cached Numba kernel，短輸入維持 SciPy FIR、不載入 compiler；STFT／Mel 保留原生 FFT 與 sparse projection，分批限制暫存記憶體。加速不更動分析的定義、時間格點或單位，呼叫結束恢復執行緒設定。見 [加速測試](../tests/test_analysis_acceleration.py)。
 
 **作品自訂分析與交付：**常用或難實作的能力由 Tactus 內建；其他分析與交付由作品自己的 Python 定義，在 `pyproject.toml` 的 `[tool.tactus.analysis]`／`[tool.tactus.export]` 以 `module:function` 明確註冊，CLI 以 `tactus analyze category name`／`tactus export name` 呼叫，只 import 被選中的函式。函式仍可直接由 Python 使用；keyword-only 參數形成 typed flags，內建與自訂共用紀錄流程。紀錄包括輸入、callable、作品 source／config／lock、參數與實際環境，不追蹤任意外部 I/O，也不隔離 Python 副作用。見 [project commands](project-commands.md)。
 
-**尚未定案：**共用 validation report 或 analysis report 的必要欄位與介面；stereo、DC 與 dropout 類分析是否提供；`join` 量到的斷點哪些聽得見（尚未有人聆聽確認）；pitch（若日後有可行方法）併入 `tactus.analysis` 的形狀。以真實製作與修訂流程驗證需要，再決定哪些觀察值得標準化。
+**尚未定案：**共用 validation report 或 analysis report 的必要欄位與介面；stereo、DC 與 dropout 類分析是否提供；`join` 量到的斷點哪些聽得見（尚未有人聆聽確認）。以真實製作與修訂流程驗證需要，再決定哪些觀察值得標準化。
 
 ## 演奏微調與局部音訊替換
 

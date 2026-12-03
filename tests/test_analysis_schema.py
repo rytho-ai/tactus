@@ -8,9 +8,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus.analysis import CATEGORIES, image, level, rhythm, schema, spectral
 from tactus.cli import main
 from tactus.inputs.pool import hash_file
+from tactus.listen.analysis import CATEGORIES, image, level, rhythm, schema, spectral
 
 BUILTINS = [fn for module in CATEGORIES.values() for fn in module.ANALYSES]
 

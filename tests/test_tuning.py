@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus.analysis import spectral
 from tactus.cli import main
+from tactus.listen.analysis import spectral
 
 SR = 48000
 

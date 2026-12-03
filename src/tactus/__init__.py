@@ -1,7 +1,11 @@
 """Tactus: produce music with code. Built for agents.
 
-`tactus.analysis` and `tactus.devices` load on first access, so importing Tactus does not
+`listen.analysis` owns level, spectral, rhythm, join and pitch observations.
+`analysis` remains its compatibility entry. Both analysis and music devices load on
+first access, so importing Tactus does not
 import SciPy's signal package until an analysis (or DSP/synthesis) needs it.
+
+Reads: importlib · lazy analysis/devices/dsp/synth · runtime and material exports
 """
 
 import importlib
@@ -26,6 +30,7 @@ __all__ = [
     "analysis",
     "excerpt",
     "fx",
+    "listen",
     "load_audio",
     "load_render",
     "load_take",
@@ -38,7 +43,7 @@ __all__ = [
 ]
 
 
-_LAZY = ("analysis", "devices", "dsp", "synth")
+_LAZY = ("listen", "analysis", "devices", "dsp", "synth")
 
 
 def __dir__():

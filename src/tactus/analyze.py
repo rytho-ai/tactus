@@ -83,7 +83,7 @@ def _measure(path, output, audio, rate, command, params, out, input_hash, visual
         if not isinstance(result, dict):
             raise TypeError("analysis must return a dict")
         if visualization is not None:
-            from .analysis import image
+            from .listen.analysis import image
 
             if directory is None:
                 raise ValueError("image output requires --out DIR")

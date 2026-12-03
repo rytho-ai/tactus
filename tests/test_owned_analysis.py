@@ -5,7 +5,7 @@ import builtins
 import numpy as np
 import pytest
 
-from tactus.analysis import _features, _level, _onset, level, rhythm, spectral
+from tactus.listen.analysis import _features, _level, _onset, level, rhythm, spectral
 
 
 @pytest.mark.parametrize("window,hop", [(5, 1), (15, 3), (17, 3), (4, 4), (1, 1), (90, 7)])

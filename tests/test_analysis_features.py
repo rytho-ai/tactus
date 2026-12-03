@@ -9,9 +9,9 @@ import pytest
 import soundfile as sf
 from scipy.fft import dct
 
-from tactus.analysis import rhythm, spectral
 from tactus.cli import main
 from tactus.inputs.pool import hash_file
+from tactus.listen.analysis import rhythm, spectral
 
 FUNCTIONS = (spectral.mel, spectral.chroma, spectral.mfcc, rhythm.onset_strength, rhythm.onsets)
 

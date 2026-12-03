@@ -242,12 +242,12 @@ def _main(argv: Sequence[str] | None = None) -> int:
         "add", help="Import files into the pool, printing their sha256 refs"
     )
     add_command.add_argument("paths", nargs="+", type=Path, help="Files or folders to import")
-    analyzing = arguments[:1] == ["analyze"]
+    analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
-        # Analysis modules import SciPy's signal package; load them only for `analyze`.
-        from . import analysis
-        from .analysis._image import SUPPORTED as IMAGE_ANALYSES
+        # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
         from .analyze import measure
+        from .listen import analysis
+        from .listen.analysis._image import SUPPORTED as IMAGE_ANALYSES
 
         builtin_analysis = {
             f"{category}.{fn.__name__}": fn
@@ -259,7 +259,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
     # Registrations for the other command family do not affect this invocation.
     analyses = registry(project if analyzing else None, "analysis", builtin_analysis)
     exporters = registry(project if arguments[:1] == ["export"] else None, "export", EXPORTERS)
-    analyze_command = commands.add_parser("analyze", help="Built-in and project audio analyses")
+    analyze_command = commands.add_parser("listen", aliases=["analyze"], help="Observe audio with built-in and project analyses")
     category_commands = analyze_command.add_subparsers(dest="category", required=True)
     for category in sorted({name.split(".")[0] for name in analyses} if analyzing else ()):
         module = analysis.CATEGORIES.get(category)
@@ -272,7 +272,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
             if key.split(".")[0] != category:
                 continue
             name = key.split(".")[1]
-            selected = arguments[:3] == ["analyze", category, name]
+            selected = analyzing and arguments[1:3] == [category, name]
             fn = command.load() if selected else command.function
             name_parser = name_commands.add_parser(
                 name,
@@ -487,7 +487,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
             report = {"status": "ok", "materials": materials, "pool": str(pool.default_pool_dir())}
             print(json.dumps(report, sort_keys=True))
             return 0
-        if args.command in ("analyze", "export"):
+        if args.command in ("listen", "analyze", "export"):
             params = {name: getattr(args, name) for name in args.param_names}
             # Reuse the finite JSON parameter boundary of render().
             params = parse_params(json.dumps(params))

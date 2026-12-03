@@ -206,7 +206,7 @@ def web(
         ffmpeg = tool("ffmpeg")
     level = None
     if loudness:
-        from .analysis import level
+        from .listen.analysis import level
 
     (out / "audio").mkdir()
     entries, mismatched = {}, []
@@ -418,7 +418,7 @@ def curves(
     measures = ["rms"] if measures is None else measures
     if not isinstance(measures, list) or not measures or set(measures) - {"rms", "peak"}:
         raise ValueError('measures must be a nonempty list of "rms" and/or "peak"')
-    from .analysis import level
+    from .listen.analysis import level
 
     longest = max(len(audio) for audio in selected.values())
     count = math.ceil(longest * fps / sample_rate)

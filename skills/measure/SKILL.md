@@ -162,3 +162,8 @@ For analysis → time-stretch → effect, read
 [Creative connections](../references/connections.md): carry source-time observations
 through the warp, or deliberately generate controls in output time. Treat timestamps,
 interpolation and missing values as choices to make explicit.
+
+## Pitch observations
+
+Use [Pitch checks](../listen/references/pitch.md) for single-note tracking, intended-note
+checks and pitch-class evidence. Measurements report observations, not musical verdicts.
