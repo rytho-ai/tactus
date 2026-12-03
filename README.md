@@ -74,7 +74,7 @@ for integration details; [pyproject.toml](pyproject.toml) and `uv.lock` record d
 Tactus can inspect and edit an open REAPER project, Ableton Live Set or Bitwig Studio project through each
 DAW's native API. Start with the [DAW bridge setup guide](docs/daw-bridge.md): it covers
 installation, activation inside each DAW, MCP registration, connection checks,
-custom paths and updates. The bundled installer supplies both scripts; one optional
+custom paths and updates. The bundled installer supplies the native scripts; one optional
 `tactus-mcp` connection can serve all supported DAWs in an existing agent conversation.
 
 The [Bitwig reference](skills/references/bitwig.md),
