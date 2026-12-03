@@ -26,7 +26,10 @@ checks structural consistency and resolves declared coordinates without inferrin
 image(result, ...) optionally renders supported matrices as a labeled SVG without
 changing their arrays; CLI --image publishes it alongside the numerical attachments.
 
-Model integrations are independent of builtin CATEGORIES.
+Optional pretrained encoders/classifiers live in the sibling ``tactus.listen.models``.
+They are imported explicitly, not registered as builtin CATEGORIES or loaded during
+ordinary analysis discovery. Editable project recipes may combine them with these
+measurements and register through the existing ``tactus listen`` mechanism.
 
 Reads: level · spectral · rhythm · join · pitch · schema · _image
 """

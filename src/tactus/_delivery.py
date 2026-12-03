@@ -7,7 +7,7 @@ count and offset), `srt` writes a spans lane as subtitles, `curves` samples leve
 and the map at video-frame times. Picture aesthetics (decay, normalization, smoothing) stay
 with the work. `waveform_peaks` is the one owner of the bundle's waveform outline.
 
-Reads: analysis.level · inputs.tool · store.encode_pcm24 · timemap
+Reads: listen.analysis.level · inputs.tool · store.encode_pcm24 · timemap
 """
 
 from __future__ import annotations
@@ -166,7 +166,7 @@ def web(
     declares (its sample table minus the edit list's priming), which is what browsers play;
     ffmpeg alone would add the last packet's padding (`padding_frames`). The map is
     copied as frames (`map`) and as seconds (`map_seconds`). No resampling, normalization,
-    mixing or trimming. Pass --names as a JSON list to bundle only those outputs; --peaks 0
+    mixing or trimming. Pass --names (vox,keys or a JSON list) to bundle only those outputs; --peaks 0
     leaves the waveform outline out (`peaks: null`) for pages that draw none.
     --no-loudness omits integrated LUFS measurement (null), recorded in bundle.measurements;
     audio, sample peaks and waveform computation are unaffected. The default measures LUFS.
