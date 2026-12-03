@@ -104,6 +104,20 @@ def registry(
     return result
 
 
+def names_list(text: str) -> list[str]:
+    """Parse a list-of-names flag: `drums,bass` or the JSON list `["drums", "bass"]`."""
+    text = text.strip()
+    if text.startswith("["):
+        value = json.loads(text)
+        if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+            raise ValueError("expected a JSON list of strings")
+        return value
+    return [part.strip() for part in text.split(",") if part.strip()]
+
+
+names_list.__name__ = "comma-separated or JSON list"
+
+
 def flag_type(annotation: Any):
     origin = typing.get_origin(annotation)
     if origin in (typing.Union, types.UnionType):
@@ -113,7 +127,18 @@ def flag_type(annotation: Any):
         return annotation
     if annotation is inspect.Parameter.empty:
         return str
+    if origin is list and typing.get_args(annotation) == (str,):
+        return names_list
     return json.loads
+
+
+def flag_help(parse: Any) -> str:
+    """How a flag's value is written, for `--help`."""
+    if parse is names_list:
+        return "names, comma-separated (drums,bass) or a JSON list; "
+    if parse is json.loads:
+        return "a JSON value; "
+    return ""
 
 
 def add_flags(parser: argparse.ArgumentParser, fn: Callable, reserved: set[str]) -> list[str]:
@@ -144,6 +169,7 @@ def add_flags(parser: argparse.ArgumentParser, fn: Callable, reserved: set[str])
             kwargs["help"] = "required"
         else:
             kwargs["default"] = param.default
+        kwargs["help"] = flag_help(kwargs.get("type")) + kwargs["help"]
         try:
             parser.add_argument("--" + name.replace("_", "-"), **kwargs)
         except argparse.ArgumentError as exc:

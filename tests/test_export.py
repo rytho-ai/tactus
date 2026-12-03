@@ -282,3 +282,23 @@ def render():
     kept_mix = sf.read(next((tmp_path / "kept").glob("mix-*.wav")))[0]
     lean_mix = sf.read(next((tmp_path / "lean").glob("mix-*.wav")))[0]
     np.testing.assert_array_equal(kept_mix, lean_mix)
+
+
+@pytest.mark.parametrize("names", ["mix,bass", '["mix", "bass"]'])
+def test_cli_export_names_accepts_comma_separated_and_json(rendered, tmp_path, capsys, names):
+    _, output = rendered
+    out = tmp_path / "selected"
+    assert main(["export", "wav", str(output), "--names", names, "--out", str(out)]) == 0
+    capsys.readouterr()
+    expected = json.loads((output / "manifest.json").read_text())["outputs"]
+    assert sorted(p.name for p in out.glob("*.wav")) == sorted(
+        reference["file"] for reference in expected.values()
+    )
+
+
+def test_cli_export_names_help_states_both_formats(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["export", "wav", "--help"])
+    assert exc.value.code == 0
+    text = capsys.readouterr().out
+    assert "comma-separated" in text and "JSON list" in text

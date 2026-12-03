@@ -22,12 +22,12 @@ adopting a candidate or recovering a work revision.
 
 ```python
 import soundfile as sf
-from tactus import material
+from tactus import RenderResult, material
 
 KICK = "sha256:…"  # printed by `tactus material add kick.wav`
 
 
-def render(*, bass_gain_db: float = -5.0) -> dict:
+def render(*, bass_gain_db: float = -5.0) -> RenderResult:
     kick, rate = sf.read(material(KICK), dtype="float32", always_2d=True)
     bass = bass_line(rate, gain_db=bass_gain_db)
     mix = master(sum_stems(drum_bus(kick), bass))

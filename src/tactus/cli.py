@@ -7,6 +7,7 @@ import inspect
 import json
 import platform
 import sys
+import sysconfig
 import tempfile
 from collections.abc import Sequence
 from contextlib import contextmanager
@@ -563,6 +564,17 @@ def _main(argv: Sequence[str] | None = None) -> int:
     parser.error(f"unknown command: {args.command}")
 
 
+def _environment_paths():
+    """Directories of the running interpreter's installed packages, resolved."""
+    paths = {
+        sys.prefix,
+        sys.base_prefix,
+        sysconfig.get_path("purelib"),
+        sysconfig.get_path("platlib"),
+    }
+    return tuple(Path(path).resolve() for path in paths if path)
+
+
 @contextmanager
 def _project_imports(root):
     before = set(sys.modules)
@@ -579,10 +591,18 @@ def _project_imports(root):
         sys.pycache_prefix, sys.dont_write_bytecode = old_cache_prefix, old_dont_write
         cache.cleanup()
         # Keep repeated in-process CLI calls from reusing another work's local modules.
+        # A project's own .venv also lives under its root; installed packages (C
+        # extensions cannot be imported twice) stay loaded.
         if root:
+            installed = _environment_paths()
             for name in set(sys.modules) - before:
                 file = getattr(sys.modules[name], "__file__", None)
-                if file and Path(file).resolve().is_relative_to(root):
+                if not file:
+                    continue
+                path = Path(file).resolve()
+                if path.is_relative_to(root) and not any(
+                    path.is_relative_to(env) for env in installed
+                ):
                     sys.modules.pop(name, None)
 
 
