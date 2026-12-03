@@ -18,6 +18,8 @@ the bridge, project or selection is new. Each step answers a separate question.
    `"device"` with the actual track and device IDs. Request `"project"` when the
    work needs a full lifecycle snapshot. Live's detail clip and selected note IDs
    do not establish an Arrangement time selection.
+   For Bitwig use `bitwig_status` with `summary`, `device` or `notes` after discovery;
+   use only pre-declared Controller API handles and wait for observer settlement.
 
 For example, a guarded Live note read uses this payload with `ableton_status`.
 Copy the two IDs from discovery:
@@ -37,7 +39,7 @@ the specific edit.
 | Observation | Next action |
 | --- | --- |
 | The discovery tool is absent | Check the agent host's [Tactus MCP setup](../../references/reaper.md#connect-an-existing-conversation-through-mcp). |
-| Discovery returns `{"connections":[]}` or an unavailable row | Call the status tool for the intended host and read its setup reason. `tactus connect --check` reads the installation paths without changing them. If the files are installed, activate the bridge in [REAPER](../../references/reaper.md#start-the-bridge) or [Live](../../references/ableton.md#install-once), then discover again. |
+| Discovery returns `{"connections":[]}` or an unavailable row | Call the status tool for the intended host and read its setup reason. `tactus connect --check` reads the installation paths without changing them. If the files are installed, activate the bridge in [REAPER](../../references/reaper.md#start-the-bridge) or [Live](../../references/ableton.md#install-once), or add the [Bitwig Controller Script](../../references/bitwig.md#install-once), then discover again. |
 | The tab, Set or selected notes changed | Read the current project and selection again. Rebuild the edit from the new readback if it still matches the request. |
 | An edit times out or returns a native error | Inspect the actual target and any late reply. The edit can have partially applied or still be running. Retry only what the observed state shows is still needed. |
 

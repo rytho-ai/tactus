@@ -10,8 +10,9 @@ Use `tactus.daw` and `tactus.dawproject` for the unified cross-DAW workflow (**h
 ## 1. Setup & connection
 
 ```bash
-tactus connect --daw bitwig    # or --daw reaper | --daw ableton (adds --host codex for MCP)
-tactus export dawproject runs/a --out exports/song.dawproject
+tactus connect                # install bridges for available hosts
+tactus connect --host codex   # optionally register Tactus MCP
+tactus export dawproject runs/a --out exports/song
 ```
 
 For live target discovery, project IDs, and diagnosis, read [Find the live edit target](references/first-read.md).
@@ -55,10 +56,12 @@ from tactus.daw import adopt, clear_override, handoff, push, resolve_audio, reso
 handoff(to="bitwig", out=out_dir / "song.dawproject", audio_tracks=[...], midi_tracks=[...], tempo=124.0)
 
 # 2) Live hot-inject into an already-open DAW (reaper timeline, live Session, bitwig Launcher)
-push(to="bitwig", path=bitwig_bridge_path, midi_tracks=[{"name": "Lead", "notes": generated_notes}])
+push(to="bitwig", path=bitwig_bridge_path, midi_tracks=[{"name": "Lead", "notes": generated_notes}],
+     connection_id=connection_id, project_id=project_id)
 
 # 3) Adopt human edits back (from live reaper/live/bitwig OR offline .dawproject)
-adopt(from_daw="bitwig", path=bitwig_bridge_path, kind="midi", track_key="lead", work_dir=work_dir, clip="launcher")
+adopt(from_daw="bitwig", path=bitwig_bridge_path, kind="midi", track_key="lead", work_dir=work_dir, clip="launcher",
+      connection_id=connection_id, project_id=project_id)
 adopt(from_daw="dawproject", path=out_dir / "edited.dawproject", kind="audio", track_key="pad", source_track="Pad", work_dir=work_dir)
 
 # 4) Auto-preserve human edits in song.py on every future `tactus run`
@@ -66,7 +69,7 @@ resolved = resolve_midi(work_dir, "lead", generated_notes)
 # resolved -> {"source": "daw_override" | "generated", "notes": [...], "generated_changed": bool}
 ```
 
-- Adopted overrides live under `.tactus/daw-overrides/` inside `work_dir`; reset with `clear_override(work_dir, "lead")`.
+- Adopted overrides live under the normally ignored `.tactus/daw-overrides/` inside `work_dir`; preserve selected JSON/WAV data explicitly before sharing or cleanup. Reset with `clear_override(work_dir, "lead")`.
 - Never hand-craft proprietary project files (`.als`, `.logicx`, `.flp`, `.ptx`).
 
 ## 3. Host-specific native operations

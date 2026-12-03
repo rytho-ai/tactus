@@ -19,7 +19,7 @@ my_song/
 │   └── lead.py
 ├── mix.py                   # "How it balances": stem gains, bus FX, sidechain duck, fit_loudness
 │
-├── .tactus/daw-overrides/   # Auto-managed DAW MIDI/WAV overrides from tactus.daw (track in Git)
+├── .tactus/daw-overrides/   # Local DAW MIDI/WAV overrides; preserve explicitly before sharing
 │
 ├── materials/               # [untracked] Raw downloaded audio + provenance.json before pinning
 ├── runs/<name>/             # [untracked] Receipted tactus run candidates (e.g. runs/baseline/)
@@ -56,5 +56,10 @@ def load_kick(sample_rate: int = 48_000):
 
 ## Git tracking rule
 
-- **Commit:** `song.py`, `materials.py`, `score/`, `voices/`, `mix.py`, `pyproject.toml`, `uv.lock`, `.gitignore`, and `.tactus/daw-overrides/` (when human DAW edits should travel with the piece).
+- **Commit:** `song.py`, `materials.py`, `score/`, `voices/`, `mix.py`, `pyproject.toml`, `uv.lock`, and `.gitignore`.
 - **Keep untracked (`.gitignore`):** `runs/`, `excerpts/`, `exports/`, `auditions/`, `analyses/`, `materials/`, `pool/`.
+
+New works ignore `.tactus/` by default. Adopting an override does not automatically
+preserve it in Git or a shared material pool. Explicitly retain the selected override
+JSON/WAV files (or adopt the sound as pinned material), verify their availability on
+the destination machine, and account for the audio metadata's current absolute path.

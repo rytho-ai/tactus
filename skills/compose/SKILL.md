@@ -58,10 +58,11 @@ def render(*, bpm: float = 120.0, lead_db: float = 0.0) -> RenderResult:
 
 ## Workflow: init → commit → render → audition → adopt
 
-1. **Create & commit baseline before the first render:**
+1. **Create the work, write its musical source, then commit before the first render:**
    ```bash
    tactus init my_song
    cd my_song
+   # Write song.py and the piece's modules before staging them.
    git add -- song.py pyproject.toml uv.lock .gitignore
    git commit -m "Start the work"
    tactus run song.py --out runs/baseline
