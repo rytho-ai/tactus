@@ -1,0 +1,40 @@
+[project]
+name = "tactus-audio-models-example"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["tactus[muq]"]  # All encoders, Sparse steering and FineLAP/WSTAG localization.
+
+[tool.tactus.analysis]
+"models.vectors" = "model_analyses:vectors"
+"models.compare" = "model_analyses:compare"
+"models.rank" = "model_analyses:rank"
+"models.describe" = "model_analyses:describe"
+"models.conditioned" = "model_analyses:conditioned"
+"models.localize" = "model_analyses:localize"
+"models.steer" = "model_analyses:steer"
+
+[tool.uv.sources]
+tactus = { path = "../..", editable = true }
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchaudio = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+pyqmdsp = { git = "https://github.com/openmirlab/pyqmdsp", rev = "09b36d656b347425ba36c1c38ca372b337f0b527" }
+beats-audioset-infer = { git = "https://github.com/openmirlab/beats-audioset-infer", rev = "4c7a9093425c22c1e50d3cb96f9a1dc0a89f49cd" }
+efficientat-infer = { git = "https://github.com/openmirlab/efficientat-infer", rev = "f558bdee06774e3535e6ef01578646c22faf3d60" }
+panns-infer = { git = "https://github.com/openmirlab/panns-infer", rev = "733ca7cfbf36136ce016e9f97f9df92e43988b91" }
+pytimestretch = { git = "https://github.com/openmirlab/pytimestretch", rev = "e43cc6dc000c61715540d5031bb526b4a28f2ee9" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.extra-build-dependencies]
+pedalboard = ["cmake>=3.24"]
+pyqmdsp = ["cmake>=3.24"]
+pytimestretch = ["cmake>=3.24"]
+
+[tool.uv.config-settings-package]
+pedalboard = { "build-dir" = "" }
+pyqmdsp = { "build-dir" = "" }
+pytimestretch = { "build-dir" = "" }

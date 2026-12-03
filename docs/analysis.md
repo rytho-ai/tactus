@@ -38,12 +38,9 @@ To write an analysis or register a work-local command, read the
 [measure skill](../skills/measure/SKILL.md) and
 [project command contract](../skills/references/project-commands.md#analyze).
 
-## Model foundation
+## Model features and editable recipes
 
-Install `tactus[models]` explicitly for learned observations; plain Tactus does not
-install Torch or model weights. The current initial adapter is `Clap`, with shared
-interfaces `AudioEncoder`, `AudioTextEncoder`, `AudioClassifier`,
-`ConditionedAudioEncoder` and `AudioLocalizer` for adapters or caller-supplied objects.
+Optional pretrained encoders/classifiers live under `tactus.listen.models`:
 
 New works use plain Tactus by default. Create a model-enabled work with
 `tactus init my-work --models` (or `init("my-work", models=True)` in Python).
@@ -51,27 +48,41 @@ New works use plain Tactus by default. Create a model-enabled work with
 extra into the work's dependencies; it does not download model checkpoints.
 
 ```python
-from tactus.listen.models import Clap, require_same_space
+from tactus.listen.models import MERT
 
-model = Clap()  # construction does not load Torch or weights
-sound = model.embed_audio(audio, sample_rate)
-words = model.embed_text(["a sustained musical tone", "a person speaking"])
-require_same_space(sound, words)
-model.unload()
+model = MERT()
+vectors = model.embed_audio(clips, sample_rate)["embeddings"]
 ```
 
-Each result identifies its checkpoint and method. Compare vectors only within the
-same `space`; dimension equality is insufficient. Scores do not establish musical
-quality. Models use CPU/float32; downloads/weights and derived feature caches are
-separate. `local_files_only=True` requires the pinned files to be cached already.
-The `models`, `muq` and compatibility extra declarations prepare the shared install
-surface; further concrete adapters are integrated in the following batch.
+Install with `uv add "tactus[models]"`; MuQ, MuQ-MuLan and Sparse steering need `uv add "tactus[muq]"`,
+which adds the `muq` stack and the pinned author `steerable-retrieval` package.
+`SparseSteering().steer(reference_result, concept, amount)` edits compatible MuQ-MuLan
+queries; candidates remain ordinary MuQ-MuLan vectors. Positive amounts amplify and
+negative amounts suppress. Zero reconstructs through the SAE rather than restoring
+the original query. Results retain both baselines and method identity. This operation
+is separate from audio encoders and localizers; see the
+[steering example](../examples/audio-models/README.md#sparse-steerable-retrieval).
 
-Linux/Windows checkout sources route Torch, TorchAudio and the directly declared
-TorchVision dependency to CPU wheels. The copied development lock previously mixed
-CPU Torch with a CUDA TorchVision wheel, which broke Transformers processor imports;
-the direct declaration makes the CPU source binding apply. A work owns its own uv
-source/index settings when adding extras separately.
+Model loading/preprocessing stays inside the model module; it is not eagerly imported by ordinary analysis commands. Models are
+not automatically added to builtin categories. The [audio-model example](../examples/audio-models/README.md#run-through-tactus-listen)
+registers editable vectors/compare/rank/describe functions through the existing
+project-command mechanism. The functions own model choices, comparisons, vocabulary
+and result metadata; `listen` owns primary input decoding, execution, attribution
+and JSON/NPZ publication. References must be declared materials for their identity
+to appear in attribution. Model-result caches remain disposable acceleration, not
+saved analysis records. A vector index/database is outside these model primitives.
+
+`FineLAP()` and `WSTAG()` implement `AudioLocalizer` for path or array inputs.
+Both use pinned OpenMIRLab packages in `tactus[models]` and SoundFile decoding.
+WSTAG preserves the package's nominal 40 ms score bins, `windows` and `analyzed_until`;
+those expose actual scored coverage instead of filling an unscored tail. The example
+`models.localize` defaults to FineLAP; select `--localizer wstag` for the small WSTAG
+checkpoint. Scores are uncalibrated and event thresholds are caller choices, not
+acoustic boundary guarantees. See the [WSTAG example](../examples/audio-models/README.md#wstag-localization).
+
+The checkout binds Torch, TorchAudio and its explicit TorchVision dependency to CPU
+wheels on Linux/Windows. Individual works own their uv source/index configuration.
+New works remain plain Tactus unless models are explicitly requested.
 
 ## One-shot note candidates
 
@@ -708,9 +719,9 @@ of that output's grid inside the segment:
 uv run --locked python /path/to/skills/measure/scripts/inspect_segment.py runs/a SEGMENT
 ```
 
-The [segment inspector](../skills/measure/scripts/inspect_segment.py) resolves the
+The [segment inspector](../skills/listen/scripts/inspect_segment.py) resolves the
 segment's positions and calls `join.seams` on its published output. See
-[Join and loop checks](../skills/measure/references/joins.md) for the report and
+[Join and loop checks](../skills/listen/references/joins.md) for the report and
 the scope of this check.
 
 A segment covering a whole loop output gives `wrap_range_s=[0, length]`, the same as
@@ -789,7 +800,7 @@ tactus listen pitch pitch_class_fit pad.wav --brief \
 
 `notes` and `spans` are JSON lists on the command line and plain lists of dicts in Python;
 omitting them returns no records. A work turns its own note list, score or time-map lane into
-them with a few lines; see [pitch checks](../skills/measure/references/pitch.md).
+them with a few lines; see [pitch checks](../skills/listen/references/pitch.md).
 
 **`pyin`** is probabilistic YIN, implemented in Tactus after librosa's `pyin` (ISC; librosa is
 used only in a reference test, where the two agree to 15 cents on voiced frames; on
