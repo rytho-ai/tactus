@@ -719,9 +719,9 @@ of that output's grid inside the segment:
 uv run --locked python /path/to/skills/measure/scripts/inspect_segment.py runs/a SEGMENT
 ```
 
-The [segment inspector](../skills/measure/scripts/inspect_segment.py) resolves the
+The [segment inspector](../skills/listen/scripts/inspect_segment.py) resolves the
 segment's positions and calls `join.seams` on its published output. See
-[Join and loop checks](../skills/measure/references/joins.md) for the report and
+[Join and loop checks](../skills/listen/references/joins.md) for the report and
 the scope of this check.
 
 A segment covering a whole loop output gives `wrap_range_s=[0, length]`, the same as
@@ -800,7 +800,7 @@ tactus listen pitch pitch_class_fit pad.wav --brief \
 
 `notes` and `spans` are JSON lists on the command line and plain lists of dicts in Python;
 omitting them returns no records. A work turns its own note list, score or time-map lane into
-them with a few lines; see [pitch checks](../skills/measure/references/pitch.md).
+them with a few lines; see [pitch checks](../skills/listen/references/pitch.md).
 
 **`pyin`** is probabilistic YIN, implemented in Tactus after librosa's `pyin` (ISC; librosa is
 used only in a reference test, where the two agree to 15 cents on voiced frames; on

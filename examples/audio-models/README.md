@@ -605,7 +605,7 @@ uv run tactus listen models rank /absolute/path/loop.wav --encoder figma \
 Keep `.models` for later `--offline` use. `vectors`, `compare` and `describe` also
 accept `--encoder figma`; their defaults remain unchanged. Reuse an instance for
 Python calls rather than loading per clip. Model/asset identity, padding and text
-policy travel with results. See [the maintained model contract](../../skills/semantic/references/models.md#figma-musictext-retrieval).
+policy travel with results. See [the maintained model contract](../../skills/listen/references/models.md#figma-musictext-retrieval).
 Checkpoint ~3.84 GB, CC-BY-NC-4.0; package MIT. Torch >=2.14 / Transformers <5 and
 Python <3.14 follow the optional package's tested bounds. Adapter parity and an
 example ranking do not establish music-retrieval accuracy.
