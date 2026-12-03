@@ -1,7 +1,7 @@
 # Devices
 
-`tactus.devices` offers familiar ways of making music as plain functions: a **sampler**,
-**pads** and a **step sequencer**. They are music devices, not audio hardware, and using
+`tactus.devices` offers familiar ways of making music as plain functions: a **sampler**, a
+**multisample**, **pads** and a **step sequencer**. They are music devices, not audio hardware, and using
 them is a choice. Import one, or copy its file into your work and change it: each module is
 self-contained, needs only NumPy and public Tactus modules, and works on ordinary arrays,
 tuples and dicts. A device has no sound of its own; the material and settings you pass make
@@ -60,6 +60,24 @@ Times are absolute seconds from the start of the output.
   whole number of periods of the tone; every wrap is crossfaded.
 - Repitching resamples with linear interpolation: higher notes are shorter and brighter, and
   large upward shifts alias. For pitch without length change use `pytimestretch` in the work.
+
+## multisample: one instrument from several recorded notes
+
+- `play(notes, zones, sample_rate, *, frames, mono=False, legato_s=0.0, cut_fade_s=0.008,
+  attack_s=0.003, release_s=0.08)` plays each note from the zone whose root is nearest.
+  A **zone** is an `(audio, root)` pair; zones may be mono or `(frames, channels)`, and the
+  output is stereo if any is (mono zones go to every channel).
+- Reach for it instead of `sampler` when you have more than one recording of an instrument
+  (a bass sampled on E, A and D, a piano every third) and a single note repitched across the
+  range sounds thin or chipmunk-like. Each zone repitches only a few semitones.
+- **Measure each zone's root** separately, as for `sampler`; a wrong root detunes only the
+  notes that zone plays, which makes the error audible as a part that drifts out of tune.
+- `shifted_zone(audio, root, semitones, sample_rate)` fills a gap with a formant-preserving
+  `pytimestretch` pitch shift and returns `(audio, root + semitones)`.
+- **mono=True** is for a bass or lead line: notes pass through `legato(notes, legato_s)`, then
+  each sound is cut at the next note's start with a short fade. `legato` alone returns the
+  lengths the line is played at (each note held to the next when the gap is under its
+  duration plus `legato_s`), which is what to write into a DAW export of the same line.
 
 ## pads: slices and one-shots on named pads
 

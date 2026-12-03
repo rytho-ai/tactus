@@ -1,4 +1,4 @@
-"""Behaviour of tactus.devices: sampler, pads and steps."""
+"""Behaviour of tactus.devices: sampler, multisample, pads and steps."""
 
 import importlib.util
 import shutil
@@ -9,7 +9,7 @@ import pytest
 
 import tactus
 from tactus import synth, timing
-from tactus.devices import pads, sampler, steps
+from tactus.devices import multisample, pads, sampler, steps
 
 SR = 48000
 C4_HZ = 440.0 * 2 ** (-9 / 12)
@@ -161,7 +161,7 @@ def test_devices_work_together():
     assert np.count_nonzero(drums) == 400
 
 
-@pytest.mark.parametrize("name", ["sampler", "pads", "steps"])
+@pytest.mark.parametrize("name", ["sampler", "pads", "steps", "multisample"])
 def test_each_device_file_runs_when_copied_alone(tmp_path, name):
     """The import-or-copy contract: one file, copied anywhere, is a working module."""
     copied = tmp_path / f"my_{name}.py"
@@ -175,13 +175,16 @@ def test_each_device_file_runs_when_copied_alone(tmp_path, name):
         assert module.play(np.ones(100), SR, [(0.0, 60, 0.001, 1.0)], frames=100).shape == (100,)
     elif name == "pads":
         assert len(module.slices(np.ones(100), SR, count=4)) == 4
+    elif name == "multisample":
+        zone = [(np.ones(100), 60.0)]
+        assert module.play([(0.0, 60, 0.001, 1.0)], zone, SR, frames=100, mono=True).shape == (100,)
     else:
         assert module.events("x.", bpm=120) == [(0.0, 0.7)]
 
 
 def test_devices_load_lazily_from_the_package():
     assert tactus.devices.sampler is sampler
-    assert set(tactus.devices.__all__) == {"pads", "sampler", "steps"}
+    assert set(tactus.devices.__all__) == {"multisample", "pads", "sampler", "steps"}
 
 
 def test_steps_wrappers_expose_timing_arguments_and_package_lists_modules():
@@ -219,3 +222,64 @@ def test_pads_slices_fade_both_ends_by_default_and_raw_on_request():
     np.testing.assert_array_equal(pads.slices(sample, SR, count=4, fade_s=0)[1], sample[: SR // 4])
     with pytest.raises(ValueError, match="fade_s"):
         pads.slices(sample, SR, count=4, fade_s=-1)
+
+
+def _zones(*roots):
+    return [(synth.sine(440.0 * 2 ** ((r - 69) / 12), SR, frames=SR), r) for r in roots]
+
+
+def test_multisample_plays_each_note_from_the_nearest_root():
+    zones = _zones(48, 60, 72)
+    for pitch, expected_root in ((53, 48), (55, 60), (65.5, 60), (66.5, 72)):
+        out = multisample.play([(0.0, pitch, 0.4, 1.0)], zones, SR, frames=SR)
+        expected = 440.0 * 2 ** ((pitch - 69) / 12)
+        assert abs(peak_hz(out[2000:20000]) - expected) < 0.5
+        direct = sampler.note(zones[[48, 60, 72].index(expected_root)][0], SR, pitch, 0.4,
+                              root=expected_root, attack_s=0.003)
+        np.testing.assert_allclose(out[: len(direct)], direct)
+    with pytest.raises(ValueError, match="zones"):
+        multisample.play([(0.0, 60, 0.4, 1.0)], [], SR, frames=SR)
+
+
+def test_multisample_mono_line_cuts_the_ringing_note_at_the_next():
+    zones = _zones(60)
+    notes = [(0.0, 60, 0.3, 1.0), (0.1, 67, 0.1, 1.0)]
+    poly = multisample.play(notes, zones, SR, frames=SR)
+    mono = multisample.play(notes, zones, SR, frames=SR, mono=True)
+    cut, fade = round(0.1 * SR), round(0.008 * SR)
+    first = multisample.play([(0.0, 60, 0.1, 1.0)], zones, SR, frames=SR)  # as legato holds it
+    second = multisample.play(notes[1:], zones, SR, frames=SR)
+    assert np.abs(first[cut:]).max() > 0.1  # its release really would ring past the next note
+    np.testing.assert_allclose(mono[: cut - fade], first[: cut - fade])
+    assert mono[cut - 1] == 0.0
+    np.testing.assert_allclose(mono[cut:], second[cut:], atol=1e-12)  # nothing of the first remains
+    assert np.abs(poly[cut:] - second[cut:]).max() > 0.1  # overlapping notes keep ringing without mono
+
+
+def test_multisample_legato_extends_notes_to_the_next_start():
+    notes = [(1.0, 62, 0.2, 0.8), (0.0, 60, 0.2, 1.0), (1.3, 64, 0.2, 0.5)]
+    assert multisample.legato(notes, 0.0) == sorted(notes)
+    held = multisample.legato(notes, 0.15)
+    assert held[0] == (0.0, 60, 0.2, 1.0)  # gap 1.0 is not under 0.2 + 0.15
+    near = multisample.legato([(0.0, 60, 0.2, 1.0), (0.3, 62, 0.2, 1.0)], 0.15)
+    assert near[0] == (0.0, 60, 0.3, 1.0) and near[1][2] == 0.2
+    assert multisample.legato([(0.0, 60, 0.5, 1.0), (0.3, 62, 0.2, 1.0)], 0.0)[0][2] == 0.3
+
+
+def test_multisample_shifted_zone_records_the_new_root():
+    pytest.importorskip("pytimestretch")
+    audio = synth.sine(C4_HZ, SR, frames=SR)
+    shifted, root = multisample.shifted_zone(audio, 60.25, 3, SR)
+    assert root == 63.25 and len(shifted) > 0 and np.isfinite(shifted).all()
+    assert abs(peak_hz(shifted[SR // 4 : SR // 2]) - C4_HZ * 2 ** (3 / 12)) < 2.0
+
+
+def test_multisample_stereo_and_mixed_zones_broadcast_to_every_channel():
+    left = synth.sine(C4_HZ, SR, frames=SR)
+    stereo = np.stack([left, 0.5 * left], axis=1)
+    out = multisample.play([(0.0, 60, 0.2, 1.0)], [(stereo, 60.0)], SR, frames=SR)
+    assert out.shape == (SR, 2)
+    np.testing.assert_allclose(out[:, 1], 0.5 * out[:, 0])
+    mixed = multisample.play([(0.0, 48, 0.2, 1.0), (0.5, 60, 0.2, 1.0)], [(left, 48.0), (stereo, 60.0)], SR, frames=SR)
+    assert mixed.shape == (SR, 2)
+    np.testing.assert_allclose(mixed[:20000, 0], mixed[:20000, 1])
