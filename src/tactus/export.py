@@ -31,6 +31,7 @@ from . import render_store
 from ._contracts import RunError, write_json
 from ._delivery import curves, srt, web
 from .commands import Command, identity
+from .dawproject import dawproject
 from .inputs.pool import hash_file
 from .store import OutputStore, encode_pcm24
 
@@ -106,7 +107,15 @@ def stems(outputs, sample_rate, *, out: Path, names: list[str] | None = None) ->
     return {"names": selected, "clipped_samples": levels}
 
 
-BUILTINS = {"wav": wav, "flac": flac, "stems": stems, "web": web, "srt": srt, "curves": curves}
+BUILTINS = {
+    "wav": wav,
+    "flac": flac,
+    "stems": stems,
+    "web": web,
+    "srt": srt,
+    "curves": curves,
+    "dawproject": dawproject,
+}
 RUNTIME_KEYWORDS = ("time_map", "run_identity")
 
 
