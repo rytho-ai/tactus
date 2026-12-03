@@ -1,6 +1,6 @@
 ---
 name: daw
-description: Work with REAPER or Ableton Live through Tactus bridges. Use for reading the open project or selection, editing MIDI and effects, discovering or loading devices, Max for Live and hosted VST operations, using a DAW as an instrument/effect package, handing Tactus results to a DAW, or co-working while the person edits in the DAW. Applies to short conversational requests such as checking what is selected or changing the selected clip; a new Tactus render is only needed when producing deliverable audio.
+description: Work with REAPER, Ableton Live or Bitwig Studio through Tactus bridges. Use for reading the open project or selection, editing MIDI and effects, discovering or loading devices, Max for Live and hosted VST operations, using a DAW as an instrument/effect package, handing Tactus results to a DAW, or co-working while the person edits in the DAW. Applies to short conversational requests such as checking what is selected or changing the selected clip; a new Tactus render is only needed when producing deliverable audio.
 ---
 
 # Work with a DAW
@@ -12,7 +12,7 @@ of allowed creative operations.
 
 ## Choose the host and purpose
 
-Use the host and connection already established in the conversation. If both hosts
+Use the host and connection already established in the conversation. If several hosts
 are available, resolve the intended one from the request; ask only when it is unclear.
 Read the relevant reference before calling its bridge:
 
@@ -27,6 +27,12 @@ Read the relevant reference before calling its bridge:
   directory. Read **Install once** if unavailable. Use **Shared reads and observed changes**,
   **Max for Live and VST**, and **Audio, handoff and accepted native work** as needed.
   Embedded Python and Max API availability depend on the actual installed versions.
+
+- **Bitwig Studio:** [Bitwig bridge](../references/bitwig.md). Host Python sends
+  short native JavaScript to pre-declared Controller API handles. `bridge_path` is the
+  installed `TactusMCP` directory. Read **Install once** if unavailable, then use the
+  MIDI, device and real-time capture helpers. Observe asynchronous settlement and
+  per-operation Undo; `host.create*` cannot run outside Controller Script initialization.
 
 These purposes can be combined; they are not mandatory stages:
 
