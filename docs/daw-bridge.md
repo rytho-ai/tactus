@@ -33,9 +33,9 @@ Use `tactus connect` without `--host codex` when you only want the DAW scripts o
 tactus connect --check --host codex
 ```
 
-This reports the script installation, Live's active Control Surface, and the Codex MCP entry without changing settings. A script can be installed while its DAW is still inactive. Reload MCP connections or start a new Codex session after registering `tactus-mcp`, then ask the agent to call `tactus_connections`. It lists running bridge processes and their current REAPER project tabs or Live Set. Use `reaper_status` or `ableton_status` to read the intended project before editing it.
+This reports the script installation, Live's active Control Surface and Bitwig's active Controller Script, and the Codex MCP entry without changing settings. A script can be installed while its DAW is still inactive. Reload MCP connections or start a new Codex session after registering `tactus-mcp`, then ask the agent to call `tactus_connections`. It lists running bridge processes and their current REAPER project tabs, Live Set or Bitwig project. Use `reaper_status`, `ableton_status` or `bitwig_status` to read the intended project before editing it.
 
-You can leave either DAW closed. The other connection still works, and a newly started bridge becomes available through the same MCP server. When multiple REAPER instances are open, the agent should choose the reported `connection_id` and `project_id`; these IDs describe the current session, not permanent project names.
+You can leave unused DAWs closed. Other connections still work, and a newly started bridge becomes available through the same MCP server. When multiple REAPER instances are open, the agent should choose the reported `connection_id` and `project_id`; these IDs describe the current session, not permanent project names.
 
 ## Custom locations and other agent hosts
 
@@ -45,7 +45,8 @@ If Tactus cannot find a DAW's standard folder, pass the actual locations to the 
 tactus connect --host codex --reaper-path "/path/to/REAPER resources" --live-library "/path/to/Ableton/User Library"
 ```
 
-`--reaper-path` names the REAPER **resource directory**, not its `Scripts` subfolder. `--live-library` names Live's **User Library**, not `Remote Scripts/TactusMCP`. Use the same options with `--check` to inspect those locations first. For a manually configured `tactus-mcp` server, the runtime options are different: `--reaper-path` still names the REAPER resource directory, while `--live-path` names the installed `TactusMCP` directory.
+`--bitwig-scripts` names Bitwig's **Controller Scripts** directory.
+`--reaper-path` names the REAPER **resource directory**, not its `Scripts` subfolder. `--live-library` names Live's **User Library**, not `Remote Scripts/TactusMCP`. Use the same options with `--check` to inspect those locations first. For a manually configured `tactus-mcp` server, the runtime options are different: `--reaper-path` still names the REAPER resource directory, while `--live-path` names the installed `TactusMCP` directory. `--bitwig-path` names Bitwig's installed `TactusMCP` script directory.
 
 `--host codex` registers Codex automatically. Other coding-agent hosts need a manual MCP entry pointing to the installed `tactus-mcp` executable or to the Python environment that has `tactus[mcp]`. See the [MCP configuration example](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp).
 

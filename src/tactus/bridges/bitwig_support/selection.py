@@ -1,4 +1,7 @@
-"""Selected Launcher/Arranger clip MIDI read/write helpers for Bitwig Studio."""
+"""Selected Launcher/Arranger clip MIDI read/write helpers for Bitwig Studio.
+
+Reads: bitwig · _settle
+"""
 
 from __future__ import annotations
 

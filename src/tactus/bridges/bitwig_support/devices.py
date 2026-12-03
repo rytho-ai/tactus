@@ -1,4 +1,7 @@
-"""Device insertion and parameter read/write helpers for Bitwig Studio."""
+"""Device insertion and parameter read/write helpers for Bitwig Studio.
+
+Reads: bitwig · _settle
+"""
 
 from __future__ import annotations
 

@@ -3,6 +3,8 @@
 Bitwig has no offline render/export Controller API. This helper starts MasterRecorder,
 plays the requested real-time window, stops both transport and recorder, and locates
 the newly written WAV file in Bitwig's `master-recordings/` directory.
+
+Reads: bitwig · _settle · soundfile
 """
 
 from __future__ import annotations
