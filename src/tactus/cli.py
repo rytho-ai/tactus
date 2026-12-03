@@ -232,6 +232,10 @@ def _main(argv: Sequence[str] | None = None) -> int:
         "--tactus-path", type=Path, help="Pin an editable local Tactus checkout"
     )
     init_source.add_argument("--tactus", help="Pin an explicit Tactus source as URL@REV")
+    init_command.add_argument(
+        "--models", action=argparse.BooleanOptionalAction, default=False,
+        help="Opt into learned audio models; plain tactus is the default",
+    )
     prune_command = commands.add_parser(
         "prune", help="Remove completed runs' original arrays, keeping their published audio"
     )
@@ -458,7 +462,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(result, sort_keys=True))
             return 0
         if args.command == "init":
-            result = init(args.directory, tactus_path=args.tactus_path, tactus=args.tactus)
+            result = init(args.directory, tactus_path=args.tactus_path, tactus=args.tactus, models=args.models)
             print(json.dumps(result, sort_keys=True))
             return 0
         if args.command == "prune":

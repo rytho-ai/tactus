@@ -1,12 +1,12 @@
 """Observe sound through DSP analysis and optional ML models.
 
-Analysis is a lazy namespace; model adapters are integrated separately. Importing listen does not
+analysis and models are independent lazy namespaces. Importing listen does not
 load SciPy signal, Torch, model weights or optional inference packages.
 """
 
 from importlib import import_module
 
-__all__ = ["analysis"]
+__all__ = ["analysis", "models"]
 
 
 def __getattr__(name):

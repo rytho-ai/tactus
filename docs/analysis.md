@@ -38,6 +38,41 @@ To write an analysis or register a work-local command, read the
 [measure skill](../skills/measure/SKILL.md) and
 [project command contract](../skills/references/project-commands.md#analyze).
 
+## Model foundation
+
+Install `tactus[models]` explicitly for learned observations; plain Tactus does not
+install Torch or model weights. The current initial adapter is `Clap`, with shared
+interfaces `AudioEncoder`, `AudioTextEncoder`, `AudioClassifier`,
+`ConditionedAudioEncoder` and `AudioLocalizer` for adapters or caller-supplied objects.
+
+New works use plain Tactus by default. Create a model-enabled work with
+`tactus init my-work --models` (or `init("my-work", models=True)` in Python).
+`--no-models` explicitly selects the default. Initialization writes the selected
+extra into the work's dependencies; it does not download model checkpoints.
+
+```python
+from tactus.listen.models import Clap, require_same_space
+
+model = Clap()  # construction does not load Torch or weights
+sound = model.embed_audio(audio, sample_rate)
+words = model.embed_text(["a sustained musical tone", "a person speaking"])
+require_same_space(sound, words)
+model.unload()
+```
+
+Each result identifies its checkpoint and method. Compare vectors only within the
+same `space`; dimension equality is insufficient. Scores do not establish musical
+quality. Models use CPU/float32; downloads/weights and derived feature caches are
+separate. `local_files_only=True` requires the pinned files to be cached already.
+The `models`, `muq` and compatibility extra declarations prepare the shared install
+surface; further concrete adapters are integrated in the following batch.
+
+Linux/Windows checkout sources route Torch, TorchAudio and the directly declared
+TorchVision dependency to CPU wheels. The copied development lock previously mixed
+CPU Torch with a CUDA TorchVision wheel, which broke Transformers processor imports;
+the direct declaration makes the CPU source binding apply. A work owns its own uv
+source/index settings when adding extras separately.
+
 ## One-shot note candidates
 
 Use `spectral note_candidates` to inspect a steady region of a single-note recording
