@@ -45,6 +45,11 @@ install Torch or model weights. The current initial adapter is `Clap`, with shar
 interfaces `AudioEncoder`, `AudioTextEncoder`, `AudioClassifier`,
 `ConditionedAudioEncoder` and `AudioLocalizer` for adapters or caller-supplied objects.
 
+New works use plain Tactus by default. Create a model-enabled work with
+`tactus init my-work --models` (or `init("my-work", models=True)` in Python).
+`--no-models` explicitly selects the default. Initialization writes the selected
+extra into the work's dependencies; it does not download model checkpoints.
+
 ```python
 from tactus.listen.models import Clap, require_same_space
 
