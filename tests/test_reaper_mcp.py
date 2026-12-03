@@ -235,7 +235,7 @@ main(['mcp','--help'])
     result = subprocess.run([sys.executable, "-c", code], cwd=tmp_path,
                             capture_output=True, text=True, check=False)
     assert result.returncode == 0, result.stderr
-    assert "omit to expose both" in result.stdout
+    assert "omit to expose all supported DAWs" in " ".join(result.stdout.split())
 
 
 @pytest.mark.skipif(not LIVE, reason="Use isolated TACTUS_REAPER_RESOURCE_PATH")

@@ -1,8 +1,8 @@
-# Connect Tactus to REAPER or Ableton Live
+# Connect Tactus to REAPER, Ableton Live, or Bitwig Studio
 
-Tactus can work with an open REAPER project or Ableton Live Set through each DAW's native API. Install the bundled bridge, activate it inside the DAW, and connect your coding agent. One `tactus-mcp` connection can serve both DAWs; either one can be used on its own.
+Tactus can work with an open REAPER project, Ableton Live Set, or Bitwig Studio project through each DAW's native API. Install the bundled bridge, activate it inside the DAW, and connect your coding agent. One `tactus-mcp` connection can serve all supported DAWs together; any one can be used on its own.
 
-The bridge passes requests through local files between Tactus and a script running inside the DAW. MCP supplies tools to an existing agent conversation; it does not start another chat app. Tactus does not continuously mirror projects between DAWs. The agent chooses when to inspect, edit, capture, or hand off material.
+REAPER and Ableton Live pass requests through local files; Bitwig Studio uses a local TCP socket advertised via a local `heartbeat.json`. MCP supplies tools to an existing agent conversation; it does not start another chat app. Tactus does not continuously mirror projects between DAWs. The agent chooses when to inspect, edit, capture, or hand off material.
 
 ## Install and connect
 
@@ -23,8 +23,9 @@ Use `tactus connect` without `--host codex` when you only want the DAW scripts o
 |---|---|---|
 | REAPER | Open **Actions**, choose **ReaScript: Load**, select the printed `TactusMCP.lua` path, then run that Action. Keep the Action running while Tactus works with REAPER; run it again after restarting REAPER. On macOS, while REAPER is closed, `open -a REAPER "<printed path>"` launches REAPER and runs the script in one step. | Rerun `tactus connect`, then stop and rerun the Action. |
 | Ableton Live | Restart Live. In **Settings → MIDI** (or **Preferences → Link/Tempo/MIDI**), choose **TactusMCP** in an unused Control Surface slot. Input and Output can stay **None**. | Rerun `tactus connect`, then restart Live. |
+| Bitwig Studio | Open **Settings → Controllers → + Add Controller**, select **Tactus → TactusMCP**, and click **Add**. | Rerun `tactus connect`, then restart Bitwig Studio. |
 
-`tactus connect` does not launch either DAW or change a project or Control Surface selection. It backs up installed bridge files before replacing different versions. If you previously used `TactusBridge` in Live or an older Tactus Action in REAPER, follow the [Live migration notes](../skills/references/ableton.md#install-once) or [REAPER migration notes](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp) after the new bridge is active.
+`tactus connect` does not launch a DAW or change a project or Control Surface selection. It backs up installed bridge files before replacing different versions. If you previously used `TactusBridge` in Live or an older Tactus Action in REAPER, follow the [Live migration notes](../skills/references/ableton.md#install-once) or [REAPER migration notes](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp) after the new bridge is active.
 
 ## Check the connection
 
@@ -32,9 +33,9 @@ Use `tactus connect` without `--host codex` when you only want the DAW scripts o
 tactus connect --check --host codex
 ```
 
-This reports the script installation, Live's active Control Surface, and the Codex MCP entry without changing settings. A script can be installed while its DAW is still inactive. Reload MCP connections or start a new Codex session after registering `tactus-mcp`, then ask the agent to call `tactus_connections`. It lists running bridge processes and their current REAPER project tabs or Live Set. Use `reaper_status` or `ableton_status` to read the intended project before editing it.
+This reports the script installation, Live's active Control Surface and Bitwig's active Controller Script, and the Codex MCP entry without changing settings. A script can be installed while its DAW is still inactive. Reload MCP connections or start a new Codex session after registering `tactus-mcp`, then ask the agent to call `tactus_connections`. It lists running bridge processes and their current REAPER project tabs, Live Set or Bitwig project. Use `reaper_status`, `ableton_status` or `bitwig_status` to read the intended project before editing it.
 
-You can leave either DAW closed. The other connection still works, and a newly started bridge becomes available through the same MCP server. When multiple REAPER instances are open, the agent should choose the reported `connection_id` and `project_id`; these IDs describe the current session, not permanent project names.
+You can leave unused DAWs closed. Other connections still work, and a newly started bridge becomes available through the same MCP server. When multiple REAPER instances are open, the agent should choose the reported `connection_id` and `project_id`; these IDs describe the current session, not permanent project names.
 
 ## Custom locations and other agent hosts
 
@@ -44,13 +45,14 @@ If Tactus cannot find a DAW's standard folder, pass the actual locations to the 
 tactus connect --host codex --reaper-path "/path/to/REAPER resources" --live-library "/path/to/Ableton/User Library"
 ```
 
-`--reaper-path` names the REAPER **resource directory**, not its `Scripts` subfolder. `--live-library` names Live's **User Library**, not `Remote Scripts/TactusMCP`. Use the same options with `--check` to inspect those locations first. For a manually configured `tactus-mcp` server, the runtime options are different: `--reaper-path` still names the REAPER resource directory, while `--live-path` names the installed `TactusMCP` directory.
+`--bitwig-scripts` names Bitwig's **Controller Scripts** directory.
+`--reaper-path` names the REAPER **resource directory**, not its `Scripts` subfolder. `--live-library` names Live's **User Library**, not `Remote Scripts/TactusMCP`. Use the same options with `--check` to inspect those locations first. For a manually configured `tactus-mcp` server, the runtime options are different: `--reaper-path` still names the REAPER resource directory, while `--live-path` names the installed `TactusMCP` directory. `--bitwig-path` names Bitwig's installed `TactusMCP` script directory.
 
 `--host codex` registers Codex automatically. Other coding-agent hosts need a manual MCP entry pointing to the installed `tactus-mcp` executable or to the Python environment that has `tactus[mcp]`. See the [MCP configuration example](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp).
 
 ## Choose a workflow
 
-- **Use a DAW as a Tactus instrument:** write ordinary Python that calls the [REAPER bridge](../skills/references/reaper.md) or [Ableton bridge](../skills/references/ableton.md) and keep the musical decisions in the work.
+- **Use a DAW as a Tactus instrument:** write ordinary Python that calls the [REAPER bridge](../skills/references/reaper.md), [Ableton bridge](../skills/references/ableton.md), or [Bitwig bridge](../skills/references/bitwig.md) and keep the musical decisions in the work.
 - **Hand a finished work to a DAW:** render and accept the Tactus work, then use the [REAPER lifecycle example](../examples/reaper/README.md) or [Ableton handoff example](../examples/ableton/README.md) to create native project material.
 - **Make music together in an open project:** let the agent inspect the current selection, make a scoped edit through the native API, and audition it in the DAW. The [DAW skill](../skills/daw/SKILL.md) routes these requests to the relevant host guide.
 

@@ -10,7 +10,7 @@ separately installed Tactus Python runtime; native plugin projects build indepen
 | Skill | Responsibility |
 |---|---|
 | [compose](compose/SKILL.md) | Develop and maintain a work as functional, modular code, choosing among synthesis, recorded material and devices; render, listen and revise. |
-| [daw](daw/SKILL.md) | Use REAPER or Ableton Live as a music package, hand off accepted work, or co-work through scoped native reads and edits, including Max for Live and hosted VSTs. |
+| [daw](daw/SKILL.md) | Use REAPER, Ableton Live or Bitwig Studio as a music package, hand off accepted work, or co-work through scoped native reads and edits, including Max for Live and hosted VSTs. |
 | [resources](resources/SKILL.md) | Acquire audio files and reviewed VST instruments/effects; verify access, rights and file or host behavior, preserving provenance. |
 | [dsp](dsp/SKILL.md) | Use or build sound sources, processors and controls, validate their behavior and accelerate measured bottlenecks. |
 | [plugin](plugin/SKILL.md) | Author native JUCE/C++ instruments and effects in independent projects; build, validate and adopt fixed releases in music. |
@@ -22,7 +22,7 @@ separately installed Tactus Python runtime; native plugin projects build indepen
 Compose uses version when starting and adopting revisions, and links to DSP and
 measurement when an idea needs them; interactive builds on compose when other code reads or
 changes the work, and visual joins pictures to its time. Resources supplies external audio
-and plugin choices when compose needs material or tools. Daw selects REAPER or Live
+and plugin choices when compose needs material or tools. Daw selects REAPER, Live or Bitwig
 guidance for direct host operations and joins compose when adopting or delivering audio.
 Plugin-authoring develops independent native sound tools and joins compose when a
 chosen build is used in music. All nine are independently usable. Builtin functions,

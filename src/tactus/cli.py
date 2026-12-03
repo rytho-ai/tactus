@@ -118,6 +118,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
                                  help="Override the REAPER resource directory")
     connect_command.add_argument("--live-library", type=Path,
                                  help="Override Live's User Library directory")
+    connect_command.add_argument("--bitwig-scripts", type=Path,
+                                 help="Override Bitwig's Controller Scripts directory")
     connect_command.add_argument("--check", action="store_true",
                                  help="Report setup state without changing files or settings")
     mcp_command = commands.add_parser(
@@ -361,10 +363,11 @@ def _main(argv: Sequence[str] | None = None) -> int:
             from .connect import connect
 
             report = connect(host=args.host, reaper_path=args.reaper_path,
-                             live_library=args.live_library, check=args.check)
+                             live_library=args.live_library,
+                             bitwig_scripts=args.bitwig_scripts, check=args.check)
             if sys.stdout.isatty():
                 print("Tactus MCP setup" + (" (check only)" if args.check else ""))
-                for label in ("reaper", "live", "host"):
+                for label in ("reaper", "live", "bitwig", "host"):
                     if item := report.get(label):
                         print(f"{label.upper()}: {item['state']}")
                         if path := item.get("path"):
@@ -391,7 +394,8 @@ def _main(argv: Sequence[str] | None = None) -> int:
                                                resource_path=args.resource_path,
                                                ableton_path=args.ableton_path,
                                                reaper_path=args.reaper_path,
-                                               live_path=args.live_path)
+                                               live_path=args.live_path,
+                                               bitwig_path=args.bitwig_path)
             except ValueError as exc:
                 mcp_command.error(str(exc))
             return serve(**connection)
