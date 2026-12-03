@@ -7,8 +7,8 @@ a property; Sparse changes a concept's strength in an existing query. Their expl
 interfaces define those operations; an arbitrary text instruction does not add them
 to every encoder.
 
-Works created by `tactus init` already depend on `tactus[models]`; elsewhere run
-`uv add "tactus[models]"`. MuQ, MuQ-MuLan and Sparse steering need `uv add "tactus[muq]"` (models plus
+Learned models are opt-in. Create a work with `tactus init DIR --models`, or run
+`uv add "tactus[models]"` in an existing work. The work owns its uv CPU index/source configuration. MuQ, MuQ-MuLan and Sparse steering need `uv add "tactus[muq]"` (models plus
 the `muq` stack and pinned `steerable-retrieval` package). Models sit
 behind composable capabilities, and code written against a capability accepts any of them:
 
