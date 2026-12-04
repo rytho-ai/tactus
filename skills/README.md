@@ -118,7 +118,7 @@ The plugin supplies guidance and work-local tools, not an MCP server or Python d
 - [JUCE editors](references/plugin-ui.md): native/WebView choices, parameter-authoritative controls, optional gain/editor example and actual-host verification.
 - [Builtin DSP](references/dsp.md): available functions and behavior worth considering when adapting them.
 - [Synthesis building blocks](references/synth.md): oscillators, seeded noise, envelopes, resonators, plucked strings and grains.
-- [Devices](references/devices.md): a sampler, pads and a step sequencer to import or copy.
+- [Devices](references/devices.md): sampler, multisample, pads and step sequencer to import or copy.
 - [Ways of making music](references/techniques.md): techniques for recorded material and your own renders.
 - [Accelerating DSP and synthesis code](references/acceleration.md): measurement steps and where Numba helps or loses.
 - [Creative connections](references/connections.md): connect observations, time changes and processing.
@@ -131,6 +131,9 @@ To verify the package in its repository, run `uv run pytest tests/test_skill.py 
 and `claude plugin validate .claude-plugin/marketplace.json --strict` for the marketplace. Validate the plugin itself
 with `claude plugin validate .claude-plugin/plugin.json`. Its warning about root `CLAUDE.md`
 is expected: repository development instructions are separate from the installed skills.
+Current validators also display separate directory-submission diagnostics (missing license
+and Claude listing icon). Default local validation can pass with those diagnostics;
+`--profile directory` adds a publication gate that this guide does not claim to pass.
 Plugin loading and example execution
 verify availability and technical behavior; they do not prove an increase in creativity.
 

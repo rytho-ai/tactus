@@ -2,100 +2,232 @@
 
 ![Tactus — Produce music with code. Built for agents.](design/assets/tactus-banner.png)
 
-*Arrange, render, analyze, and refine.*
+*Compose, render, listen, revise.*
 
-Tactus is a programmable music production runtime for people and agents. It handles
-execution and records what produced each result; the author makes the musical decisions.
+Tactus is a Python music-production runtime for people and coding agents. Write a song,
+beat, instrument or effect with ordinary Python and audio arrays, render candidates with
+records of their inputs, and keep the versions you choose. Use the same work with a DAW,
+an interactive player or visuals that follow its musical time.
 
-## Core ideas
+The author chooses the notes, sounds, arrangement and mix. Tactus provides execution,
+audio tools and traceable results; it does not require a shared Track/Bus/Session model.
 
-- **Code owns the work.** Python source, pinned materials and dependency locks capture
-  creative choices; Git records revisions.
-- **Compose freely.** Combine builtin synthesis blocks and DSP, existing libraries, VSTs
-  and your own functions.
-  Choose the timing, routing and arrangement that suit the music.
-- **Maintain music as code.** Use functional, modular code with clear interfaces; reveal
-  implementation details as needed when reading or revising a work.
-- **Listen and iterate.** Render separate candidates, use measurements as observations,
-  and preserve the performances you choose.
-- **Give the music an interface.** A work can give out its time (bars, sections, loops),
-  take a listener's decisions as input and declare where it may switch, so pages, games,
-  pictures and live sets can use it. Picture, rules and players stay outside Tactus.
+## What you can do
+
+| Work | Tools |
+|---|---|
+| Compose and perform | Musical clocks, swing, seeded timing/velocity variation, sample-based instruments, multisamples, pads, step sequences and physical synthesis |
+| Shape sound | Builtin DSP, time stretching, pitch shifting, bit/sample-rate reduction, custom NumPy/Numba code and local audio libraries |
+| Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |
+| Render and revise | Parameterized runs, pinned materials, source/environment receipts, saved takes, stage reuse, selective loading and excerpts |
+| Measure audio | Loudness, true peak, spectra, rhythm, pitch, note checks and loop/join measurements, with numeric results and optional images |
+| Use audio models | Optional audio/text embeddings, classification, conditioned queries and time-local sound descriptions |
+| Work with DAWs | Native REAPER, Ableton Live and Bitwig bridges; audio/MIDI `.dawproject` exchange; handoff, live push and explicitly adopted edits |
+| Build interactive works | Audio with its time map, performances as inputs, local render requests, web bundles, subtitles and per-frame curves for visuals |
+
+Builtin helpers are optional. Ordinary Python functions, NumPy and other libraries are
+valid authoring tools. External plugins, instruments and sample libraries are installed
+separately. See [examples](skills/examples/README.md) for combinations you can adapt.
 
 ## Install
 
-### CLI and dependencies
-
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git first.
-Tactus requires Python **3.12 or newer**; uv can install it. Git-sourced native dependencies also need
-C and C++20 compilers, such as GCC or Clang. The pinned OpenMIRLab Pedalboard fork
-also needs Linux audio/graphics development headers; install the
-[platform prerequisites](docs/development.md#cli-and-native-build-prerequisites) before syncing.
+Tactus requires Python **3.12 or newer**; the examples use 3.12.
+
+Native dependencies build from source. Install a C/C++20 toolchain and the
+[platform prerequisites](docs/development.md#cli-and-native-build-prerequisites)
+before installing, including Linux audio/graphics headers where applicable. Use a uv
+version supporting isolated native-build dependencies; the workflow is verified with
+uv 0.13.12. Platform-specific setup and Python 3.13 guidance live in the development guide.
 
 ```bash
-git clone --branch main --depth 1 https://github.com/rytho-ai/tactus.git
-cd tactus
-uv tool install --python 3.12 .
+uv tool install --python 3.12 "tactus @ git+https://github.com/rytho-ai/tactus.git@main"
 tactus doctor
 ```
 
-The checkout supplies both the CLI and the agent skills below. Pin a release tag when one is available.
-`uv tool install .` builds a tool environment from that source rather than following
-later checkout edits. For a work with a pinned Git dependency, see
+If your shell cannot find `tactus`, run `uv tool update-shell` and open a new shell.
+
+This installs `tactus` and `tactus-mcp` into a separate tool environment. The Git revision
+resolved during installation becomes the default pin for new works. For repeatable
+installation across machines, replace `main` with a published full commit SHA; see
 [fixed-revision installation](skills/references/project-commands.md#install-and-select-a-work).
+When replacing an existing tool installation, use `uv tool install --force`.
 
-Use `--python 3.13` to install on Python 3.13, including when sharing a work's
-environment with packages that require it. The checkout defaults to 3.12;
-this is a development default, not a package compatibility limit.
+The runtime installs NumPy, SciPy, SoundFile, Numba, Mido, pyqmdsp, pytimestretch and
+the pinned [OpenMIRLab Pedalboard fork](https://github.com/openmirlab/pedalboard).
+That fork supplies the native automation and bus/MIDI/transport interfaces; a stock
+Pedalboard wheel with the same version number does not supply those APIs.
 
-### Core dependencies
+## Your first render
 
-The CLI installation automatically installs these runtime packages:
+Create a separate work directory:
 
-| Package | Role |
+```bash
+tactus init my-work
+cd my-work
+tactus doctor
+```
+
+`init` creates a Git repository, a `pyproject.toml` and a dependency lock. Each work
+owns its environment; the launcher selects it automatically. Use `uv run python`
+for your own scripts, and `uv add PACKAGE` for extra work dependencies.
+
+Save this as `song.py`:
+
+```python
+import numpy as np
+from tactus import dsp
+from tactus.timing import Clock
+
+
+def render(*, gain=0.2):
+    sample_rate = 48_000
+    clock = Clock(sample_rate=sample_rate, tempo=120)
+    frames = clock.frame(2)  # one bar at 120 BPM
+    t = np.arange(frames) / sample_rate
+    tone = gain * np.sin(2 * np.pi * 220 * t)
+    audio = dsp.fade(tone, sample_rate, in_s=0.01, out_s=0.1)
+    return {
+        "sample_rate": sample_rate,
+        "outputs": {"mix": audio},
+        "map": {"outputs": {"mix": {"grid": clock.grid(1)}}},
+    }
+```
+
+Commit the source and lock, then render two candidates:
+
+```bash
+git add song.py pyproject.toml uv.lock .gitignore
+git commit -m "feat(work): add the first render"
+tactus run song.py --out runs/a
+tactus run song.py --out runs/quiet --params '{"gain": 0.1}'
+```
+
+Each output directory must be new. A run returns WAV paths and measurements, and saves
+a receipt describing source, parameters, materials, dependencies and declared tools.
+Play the WAVs with your audio tools, compare the candidates, then adopt your chosen
+parameters in the source. See the [candidate adoption workflow](skills/compose/references/adopt-a-candidate.md).
+
+The time map is optional: free-time works can return just `sample_rate` and `outputs`.
+Source and locks make decisions traceable; an arbitrary external plugin or live DAW
+is not guaranteed to produce bit-identical audio on every execution.
+
+## Revise and deliver
+
+Extract part of a saved run, measure it, or export it without rendering again:
+
+```bash
+tactus excerpt runs/a --range 0.5:1.5 --out excerpts/section
+tactus listen level rms runs/a
+tactus listen spectral stft excerpts/section --out analyses --image
+tactus export web runs/a --codec flac --out delivery/web
+tactus export dawproject runs/a --out delivery/daw
+```
+
+The analysis command saves numeric arrays, a JSON record and a labeled SVG image.
+The DAWproject export writes `delivery/daw/project.dawproject`; it selects stems when
+present, or `mix` when it is the only output. It reads tempo/meter from a saved grid
+or explicit flags. See [analysis](docs/analysis.md) and [DAWproject exchange](docs/dawproject.md).
+
+Decorate expensive functions with `@stage` and render with `--reuse` to reuse unchanged
+stages. Use `load_render` to bring selected saved outputs into another work. Runs keep
+original arrays for lossless export and reuse; their disk use can be substantial.
+`tactus prune runs/quiet` removes saved arrays while retaining WAVs and receipts;
+`--no-checkpoint` skips saving those arrays for a throwaway render. See the
+[runtime reference](skills/references/runtime.md) for materials, takes, excerpts and reuse.
+
+## Listen with measurements and models
+
+`tactus.listen.analysis` provides level, spectral, rhythm, pitch and join analyses.
+`pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against
+intended notes, and `pitch.pitch_class_fit` checks evidence for pitch-class sets.
+Analysis results declare shapes, axes, units and missing values in a versioned schema.
+Measurements describe sound; the author decides whether it meets the musical intent.
+
+Learned models are opt-in. Supported adapters cover CLAP/CLAP2, MERT, MuQ/MuQ-MuLan,
+GLAP, FIGMA, MSClap and TPClap; AST/distilAST, EfficientAT, PANNs and BEATs;
+and FineLAP/WSTAG for time localization. Capabilities differ by model. The
+[model reference](skills/listen/references/models.md) explains installation, supported
+methods, weight loading/unloading, feature caches, vector-space checks and Sparse query editing.
+Plain Tactus neither installs model packages nor downloads checkpoints.
+
+Add only the capabilities a work needs, from its directory:
+
+| Need | Command |
 |---|---|
-| **NumPy** | Audio arrays, synthesis, mixing and numerical operations |
-| **SciPy** | Filters, resampling, FFT and analysis algorithms |
-| **SoundFile** | Audio file reading and writing |
-| **Numba** | Accelerated numerical kernels for DSP and analysis |
-| **Pedalboard** | Audio effects and VST3 hosting |
-| **pytimestretch** | Time stretching, pitch shifting and marker-based warping |
-| **pyqmdsp** | QM-DSP beat tracking |
-| **Mido** | MIDI messages and files |
+| Local render service | `uv add "tactus[serve]"` |
+| Audio-model adapters | `uv add "tactus[models]"` |
+| MuQ/MuQ-MuLan and Sparse steering | `uv add "tactus[muq]"` |
+| Optional librosa comparisons/integration | `uv add "tactus[librosa]"` |
 
-Each work has its own locked environment. Add further dependencies there with `uv add PACKAGE`;
-librosa is optional via `uv add "tactus[librosa]"`, and `tactus serve` needs
-`uv add "tactus[serve]"` (FastAPI and uvicorn). External instruments, VST plugins and
-sample libraries are installed separately. See [package notes](skills/references/packages.md)
-for integration details; [pyproject.toml](pyproject.toml) and `uv.lock` record dependency constraints and pins.
+For a new model-enabled work, `tactus init DIR --models` prepares the model dependency
+configuration. Existing works retain their pinned Tactus version until you deliberately
+upgrade it; see [package integration](skills/references/packages.md).
 
-### DAW bridges
+## Continue in a DAW
 
-Tactus can inspect and edit an open REAPER project, Ableton Live Set or Bitwig Studio project through each
-DAW's native API. Start with the [DAW bridge setup guide](docs/daw-bridge.md): it covers
-installation, activation inside each DAW, MCP registration, connection checks,
-custom paths and updates. The bundled installer supplies the native scripts; one optional
-`tactus-mcp` connection can serve all supported DAWs in an existing agent conversation.
+Use the [DAW bridge setup guide](docs/daw-bridge.md) to install and activate the native
+scripts for REAPER, Ableton Live or Bitwig Studio. One optional **Tactus MCP** connection
+(`tactus-mcp`) serves supported DAWs inside an existing agent conversation. Install
+the `mcp` extra in the server’s environment as described in the setup guide; ordinary
+Python bridge use does not require MCP.
 
-The [Bitwig reference](skills/references/bitwig.md),
-[REAPER reference](skills/references/reaper.md) and
-[Ableton reference](skills/references/ableton.md) cover native editing, instruments,
-effects, project handoff and accepted work. Musical choices remain in the agent's
-Python or native code. Small interactive edits can be read back and auditioned in the
-open DAW before accepting or delivering a result.
+`from tactus import daw` exposes three boundaries:
 
-### Agent skills
+- `handoff()` prepares an audio/MIDI `.dawproject` or a REAPER `.rpp` through its bridge.
+- `push()` inserts supplied audio/MIDI into an open supported DAW.
+- `adopt()` saves selected human edits; a work calls `resolve_midi()` or `resolve_audio()`
+  to use those accepted edits on later renders instead of overwriting them.
 
-The `tactus` plugin provides **[compose](skills/compose/SKILL.md)** (authoring,
-custom DSP and Git versions), **[listen](skills/listen/SKILL.md)** (measurements
-and optional audio models), **[daw](skills/daw/SKILL.md)** (native REAPER/Live/Bitwig
-operations and handoff), **[interactive](skills/interactive/SKILL.md)** (time maps,
-players and synced visuals), **[plugin](skills/plugin/SKILL.md)** (native sound-tool
-authoring), and **[resources](skills/resources/SKILL.md)** (external audio and tools).
-Install it from this repository root
-for your agent host. Run the following commands from a clean checkout root.
-For an active development checkout containing local pools or dogfood runs, use the
-[tracked snapshot workflow](skills/README.md#install-from-a-development-checkout).
+Native editing keeps each DAW's own API and behavior. File exchange carries supported
+audio/MIDI, constant tempo/meter and markers; it does not reconstruct arbitrary Python,
+plugins or an entire native project. Live push and capture have host-specific placement,
+capacity and latency limits. See the [DAW workflow](docs/daw-workflow.md),
+[Bitwig](skills/references/bitwig.md), [REAPER](skills/references/reaper.md) and
+[Ableton Live](skills/references/ableton.md) references before native writes.
+
+## Interactive music and synced visuals
+
+Return bars, lanes and switchable/loopable segments in a work's time map alongside
+its audio. Listener decisions or a recorded performance can become explicit render
+parameters. Export that same musical time for another program:
+
+```bash
+tactus export curves runs/a --fps 30 --out delivery/curves
+# With the serve extra installed and your own page in player/:
+tactus serve song.py --static player --out runs/serve --port 4300
+```
+
+`serve` keeps the work loaded and exposes `POST /v1/render`, with a receipted run per
+request and optional browser-audio delivery. `--static` serves a page from the same
+origin. Web exports carry audio and `bundle.json`; curves supply bars/levels per video
+frame, and `export srt` turns a declared text lane into subtitles.
+
+Players, pictures, game rules and listening interfaces belong to the work or downstream
+tools. Tactus supplies musical time, rendering and join measurements. See the
+[interactive skill](skills/interactive/SKILL.md), [time-map contract](skills/references/runtime.md#the-time-map-optional)
+and [service reference](skills/references/serve.md).
+
+## Agent skills
+
+The Tactus plugin has six shared skills for Codex and Claude Code:
+
+| Skill | Purpose |
+|---|---|
+| [compose](skills/compose/SKILL.md) | Author and revise works, custom DSP, render candidates and preserve versions |
+| [listen](skills/listen/SKILL.md) | Measure audio and use optional semantic models |
+| [daw](skills/daw/SKILL.md) | Native DAW operation, handoff and adopting edits |
+| [interactive](skills/interactive/SKILL.md) | Time maps, players, on-demand rendering and synced visuals |
+| [plugin](skills/plugin/SKILL.md) | Author, build and validate independent JUCE audio plugins |
+| [resources](skills/resources/SKILL.md) | Find, verify and pin external samples, instruments and effects |
+
+The agent plugin is separate from the Python runtime. Clone this repository and run
+the commands for your host from a clean checkout root:
+
+```bash
+git clone https://github.com/rytho-ai/tactus.git
+cd tactus
+```
 
 **Codex:**
 
@@ -111,169 +243,21 @@ claude plugin marketplace add "$PWD"
 claude plugin install tactus@tactus
 ```
 
-Start a new session to load the skills. Platform manifests and marketplace catalogs
-are separate entry points; both hosts use the single shared `skills/` directory.
-The plugin installation is separate from the Python runtime installation above. See the
-[plugin guide](skills/README.md) for skill details and updates.
+Start a new agent session to load the skills. Both hosts read the shared `skills/`
+directory through their platform manifests. For a development checkout containing
+local pools or experiments, use the [tracked snapshot workflow](skills/README.md#install-from-a-development-checkout).
+See the [plugin guide](skills/README.md) for updates and migration.
 
-## Your first audio
+## Development and reference
 
-From the Tactus checkout, create a separate work. These commands work even when
-`tactus` is not installed globally or on PATH:
+Tactus development takes place in this public repository through feature branches
+and pull requests. For an editable local runtime, native build instructions, tests
+and supported verification scopes, see [development setup](docs/development.md).
+Product direction and interface choices live in [positioning](docs/positioning.md)
+and [design](docs/design.md); they do not turn planned behavior into shipped features.
 
-```bash
-uv run tactus init ../my-work --tactus-path .
-cd ../my-work
-uv run tactus doctor
-```
-
-Inside the work, prefix the `tactus` commands below with `uv run` if you have not
-installed the global CLI. Run Python scripts with `uv run python script.py` so they
-use the work's dependencies and interpreter, rather than an unrelated system Python.
-
-Use the [candidate adoption workflow](skills/compose/references/adopt-a-candidate.md) to commit the work's
-source and lock before rendering, then preserve and commit the revisions you choose.
-`tactus init` requires Git and creates the work's own repository, including inside another
-checkout. Commit source after writing it; initialization alone creates no version history.
-
-Save this as `song.py`:
-
-```python
-import numpy as np
-from tactus import dsp
-
-
-def render(*, gain=0.2):
-    sample_rate = 48_000
-    t = np.arange(2 * sample_rate) / sample_rate
-    tone = gain * np.sin(2 * np.pi * 220 * t)
-    audio = dsp.fade(tone, sample_rate, in_s=0.01, out_s=0.1)
-    return {"sample_rate": sample_rate, "outputs": {"mix": audio}}
-```
-
-Render it, then try a quieter candidate:
-
-```bash
-tactus run song.py --out runs/a
-tactus run song.py --out runs/b --params '{"gain": 0.1}'
-```
-
-Each output directory must be new. The command returns WAV paths, levels and execution
-records; `--brief` prints a short summary instead of every path. Play the WAVs with your audio tools. Parameters let you compare candidates without
-editing source; adopt the values you choose in the work's code.
-
-Each run also keeps its original arrays for lossless export and reuse; `render_bytes` in the
-result reports their size, which can exceed a gigabyte for a full multi-stem song. Free
-candidates you no longer need with `tactus prune runs/b`, or skip saving them for throwaway
-candidates with `tactus run ... --no-checkpoint`. See [run results](skills/references/runtime.md#run-results).
-
-## Listen to a section
-
-Extract saved audio without rendering again:
-
-```bash
-tactus excerpt runs/a --range 0.5:1.5 --out excerpts/section
-# Use an adopted grid of beat times, in seconds relative to runs/a:
-tactus excerpt runs/a --beat-grid beats.json --beats 9:17 --out excerpts/phrase
-```
-
-Beat points are 1-based; `9:17` spans eight intervals. See
-[excerpt contracts](skills/references/runtime.md#listening-to-part-of-a-run) for grid formats
-and variable-tempo boundaries.
-
-## Measure and inspect audio
-
-Analyze a file, a saved run or an excerpt without rendering again:
-
-```bash
-tactus listen level rms runs/a
-tactus listen spectral stft excerpts/section --out analyses --image
-```
-
-The second command saves numeric arrays, a JSON record and a labeled SVG heatmap.
-Builtin results include a versioned data `schema`: shapes, axes, units, timestamp
-positions and missing-value conventions. A schema points to the result's own arrays
-rather than copying them, so it stays small however long the input. Time coordinates start at the analyzed
-input; excerpt provenance supplies the mapping back to its source run.
-Custom analyses can use the same public schema helpers. Numeric results remain
-authoritative; basic images help locate regions to inspect, and annotation workflows
-belong to downstream tools. See [analysis](docs/analysis.md) for the contract and examples.
-
-Known-note pitch checks and pYIN live in `tactus.listen.analysis.pitch`. Learned models
-are optional: use `tactus init DIR --models` for a new work, or follow the
-[model installation and capability reference](skills/listen/references/models.md)
-for an existing work. Models expose embeddings, classification or time localization;
-their scores are observations rather than musical-quality verdicts. Plain Tactus does
-not install model packages or download checkpoints. The legacy `analyze` command and
-`tactus.analysis` imports remain available.
-
-
-## Music that other code uses
-
-A work can return its time structure beside its audio, computed by the same code. Positions
-are integer frames of an output: bar lines in `grid`, author-named `lanes` (sections, lyrics,
-cues) and `segments` a player can loop or leave:
-
-```python
-from tactus.timing import Clock
-
-clock = Clock(sample_rate=48_000, tempo=120)
-return {"sample_rate": 48_000, "outputs": {"mix": mix},
-        "map": {"outputs": {"mix": {"grid": clock.grid(1, 4),
-                                    "lanes": {"words": {"kind": "spans", "items": words}}}}}}
-```
-
-The run saves it as `map.json` beside the audio. From there:
-
-```bash
-tactus run song.py --out runs/b --param-file route=route.json   # a performance as input
-tactus export web runs/b --codec flac --out delivery/web          # browser audio + bundle.json with the map
-tactus export srt runs/b --output mix --lane words --out delivery/subs
-tactus export curves runs/b --fps 30 --out delivery/curves        # levels and bars per video frame
-tactus export web runs/b --codec flac --out delivery/web --replace --brief  # redeliver in place, short output
-tactus analyze join seams runs/b --at-s '[2.0, 4.0]' --reference-s '[0.5, 1.0, 1.5]'
-tactus serve song.py --static player --out runs/serve --port 4300  # the page and a local API for the work
-```
-
-A work rejects an invalid performance with `tactus.InvalidParameters`. `tactus serve` keeps the
-work loaded and answers `POST /v1/render` with an ordinary receipted run per request, its files
-served over HTTP and, with `deliver`, browser audio and `bundle.json`; `--static` serves the
-page from the same origin, and `GET /v1/work` describes the work. The `join`
-analyses measure loop wraps and switch points against ordinary bar lines; they report numbers,
-and the work decides what counts as a click. See the [interactive skill](skills/interactive/SKILL.md),
-[the time map](skills/references/runtime.md#the-time-map-optional),
-[delivering with the map](skills/references/project-commands.md#delivering-with-the-map-web-srt-curves)
-and [`tactus serve`](skills/references/serve.md).
-
-## Pictures that follow the music
-
-Tactus does not draw pictures; it gives out the music's time, and the picture reads it. A video
-takes bars, sections and levels per frame from `export curves` and words from `export srt`; a
-page that plays takes the map from `export web` and keeps time with the audio clock. For a
-finished recording, make a small work that loads it as a material, fits its beats with
-`tactus.timing.fit_tempo` and returns a map, so the timing still lives in one place. Timing
-that arrives in seconds (draft lyrics from subtitles, editor labels, cues) becomes map
-positions with `tactus.timemap.from_seconds`.
-The [interactive skill](skills/interactive/SKILL.md) asks what happens in the picture and how it is filmed,
-renders every frame as a function of the song's time, measures sync in the encoded file, and
-suggests (does not require) five kinds of tool: Blender, three.js, a GLSL shader, anime.js
-and HyperFrames. How good a film is (research, references, storyboard, review and revision)
-is a film workflow outside Tactus.
-
-## Go further
-
-- [Creative examples](skills/examples/README.md): custom effects, library combinations, analysis-driven time warping and synthesized instruments.
-- [Native audio plugins](skills/plugin/SKILL.md): independent JUCE projects, visual/interaction design, adaptable native editor examples, official API lookup, validation and fixed-release hosting in Tactus or a DAW.
-- [Runtime reference](skills/references/runtime.md): materials, rendering, time maps, excerpts and saved takes.
-- [Interactive works](skills/interactive/SKILL.md): maps, performances as input, rendering on request, checked joins and delivery.
-- [Pictures that follow the music](skills/interactive/SKILL.md): videos, playing pages and live visuals timed from a run.
-- [Reuse saved renders](skills/references/runtime.md#reuse-saved-render-outputs): load selected original arrays with one pinned ref.
-- [DAW workflow](docs/daw-workflow.md): handoff, live track insertion, adoption and explicit protection of accepted DAW edits.
-- [DAWproject exchange](docs/dawproject.md): export saved run audio or explicitly exchange audio, MIDI, tempo, meter and markers.
-- [DAW bridge setup](docs/daw-bridge.md): install, activate and check the REAPER/Live/Bitwig connection in an existing agent conversation.
-- [REAPER bridge](skills/references/reaper.md): read live state, borrow native instruments/effects, co-work, capture accepted projects for pinned rebuild/replay, and hand off native state or saved stems. Python use has no MCP dependency; an optional MCP entry serves existing agent conversations. See the [lifecycle example](examples/reaper/README.md).
-- [Ableton bridge](skills/references/ableton.md): native Python and optional two-tool MCP access; real-time Max audio, saved native handoff, guarded MIDI co-work, and pinned project/media rebuild/replay. See [Ableton workflows and coverage](examples/ableton/README.md).
-- [Physical synthesis](skills/references/instruments.md): `synth.piano` (grand/felt, pedals), with no external sound assets.
-- [Devices](skills/references/devices.md) (sampler, multisample, pads, step sequencer), [synthesis](skills/references/synth.md), [DSP](skills/references/dsp.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md).
-- [Visual style, tokens and brand assets](design/README.md). Listening and review tooling is developed independently from this runtime consolidation.
-- [Product principles](docs/positioning.md), [current design](docs/design.md) and [development setup](docs/development.md).
+- [Creative examples](skills/examples/README.md) and [synthesis](skills/references/synth.md)
+- [Sample-based devices](skills/references/devices.md), [DSP](skills/references/dsp.md) and [physical instruments](skills/references/instruments.md)
+- [Runtime](skills/references/runtime.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md)
+- [Native plugin authoring](skills/plugin/SKILL.md), [REAPER examples](examples/reaper/README.md) and [Ableton examples](examples/ableton/README.md)
+- [Visual style and brand assets](design/README.md)

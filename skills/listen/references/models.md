@@ -40,8 +40,8 @@ works in the same composition code.
 
 Construct one instance per model and reuse it. Construction makes no model/network
 call; `load()` or the first inference downloads pinned weights unless cached or
-explicitly offline (`local_files_only=True`). Combined default weights are about
-1.1 GB. Audio never goes to a hosted service.
+explicitly offline (`local_files_only=True`). The default CLAP and AST checkpoints together use about
+1.1 GB of weights; other models have separate downloads. Audio never goes to a hosted service.
 
 ```python
 import numpy as np

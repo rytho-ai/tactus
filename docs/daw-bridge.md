@@ -6,14 +6,14 @@ REAPER and Ableton Live pass requests through local files; Bitwig Studio uses a 
 
 ## Install and connect
 
-First [install Tactus from this repository](../README.md#install) and install the Codex CLI if you want automatic Codex registration. From the checkout, add the optional MCP dependency to the CLI installation and register the connection:
+First [install Tactus from this repository](../README.md#install) and install the Codex CLI if you want automatic Codex registration. Add the optional MCP dependency to the global CLI installation and register the connection:
 
 ```bash
-uv tool install --python 3.12 --force '.[mcp]'
+uv tool install --python 3.12 --force "tactus[mcp] @ git+https://github.com/rytho-ai/tactus.git@main"
 tactus connect --host codex
 ```
 
-The second command copies the bundled `TactusMCP.lua` script into REAPER's detected resource directory and the `TactusMCP` Remote Script into Live's detected User Library. It reports unavailable locations and prints the remaining steps for installed DAWs. You do not need to download scripts separately. If you use Tactus from the checkout's environment instead of a global CLI, run `uv sync --extra mcp` and `uv run tactus connect --host codex`.
+The second command copies the bundled `TactusMCP.lua` script into REAPER's detected resource directory and the `TactusMCP` Remote Script into Live's detected User Library, plus the Bitwig Controller Script into its detected Controller Scripts directory. It reports unavailable locations and prints the remaining steps for installed DAWs. You do not need to download scripts separately. If you use Tactus from the checkout's environment instead of a global CLI, run `uv sync --extra mcp` and `uv run tactus connect --host codex`.
 
 Use `tactus connect` without `--host codex` when you only want the DAW scripts or will configure another MCP host yourself. For manual MCP configuration, run the installed `tactus-mcp` executable without a DAW argument and use the [host configuration example](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp). The Python bridge APIs work without the MCP extra.
 

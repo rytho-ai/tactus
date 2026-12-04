@@ -69,11 +69,11 @@ publisher authentication.
 | Dragonfly Reverb 3.2.10 | [Linux x86_64 archive](https://github.com/michaelwillis/dragonfly-reverb/releases/download/3.2.10/dragonfly-reverb-3.2.10-linux-x86_64.tar.xz) | 2,267,368 | `59f1593120de82e31dd194e2ab1536af14fec2b3ec6ec45abf6d9c8ac02ef430` |
 | ChowMatrix 1.3.0 | [Linux official package](https://github.com/Chowdhury-DSP/ChowMatrix/releases/download/v1.3.0/ChowMatrix-Linux-x64-1.3.0.deb) | 2,990,012 | `332749bba2fcfefeb68c105b9f55fd71aa7a8bfb524f592cbb68cc6c0581a767` |
 | ChowCentaur 1.4.0 | [Linux official package](https://github.com/jatinchowdhury18/KlonCentaur/releases/download/v1.4.0/ChowCentaur-Linux-x64-1.4.0.deb) | 2,523,664 | `abd0fda32e5b45f0b144ac3d4559009e3b837a9be0b859d99a82c4bba9c52303` |
-| Airwindows Consolidated DAWPlugin 2026-10-11-8a67b80 | [Linux official package](https://github.com/baconpaul/airwin2rack/releases/download/DAWPlugin/AirwindowsConsolidated-2026-10-11-8a67b80-Linux.zip) | 32,481,932 | `9144dc8b412179f862a6dd5d72e474d606d38376c2a404efefa2c5134174f12c` |
+| Airwindows Consolidated DAWPlugin 2026-10-11-8a67b80 | `AirwindowsConsolidated-2026-10-11-8a67b80-Linux.zip` (historical asset; see availability below) | 32,481,932 | `9144dc8b412179f862a6dd5d72e474d606d38376c2a404efefa2c5134174f12c` |
 | OB-Xf 1.0.3 | [ob-xf-Linux-v1.0.3.deb](https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.0.3/ob-xf-Linux-v1.0.3.deb) | 38,526,792 | `c61077525634be5c96693f81326ab6b29b5bbb4f8e8fd3a0482b9bb827898853` |
 | Odin 2 2.4.1 | [Odin2.4.1Linux.zip](https://thewavewarden.com/pages/odin-2) | 66,588,004 | `8ce5353605f8bfbc9228ccdbd177a9096dae3bed7245dbcd24c642ce35a19cb2` |
 | TAL-NoiseMaker 5.0.6 | [TAL-NoiseMaker_64_linux.zip](https://tal-software.com/downloads/plugins/TAL-NoiseMaker_64_linux.zip) | 7,144,872 | `328565e646f98f14dd931a33fa438a4c9eddc451e759b92d1005f4336fa3fd20` |
-| sfizz 1.2.3-0, Ubuntu 24.04 amd64 | [Official package](https://download.opensuse.org/repositories/home:/sfztools:/sfizz/xUbuntu_24.04/amd64/sfizz_1.2.3-0_amd64.deb) | 3,368,080 | `4424135807cb4210fe2c332faf7cdfbb70605bba3f8a81fc1857360a59af04bd` |
+| sfizz 1.2.3-0, Ubuntu 24.04 amd64 | `sfizz_1.2.3-0_amd64.deb` (historical asset; see availability below) | 3,368,080 | `4424135807cb4210fe2c332faf7cdfbb70605bba3f8a81fc1857360a59af04bd` |
 | Salamander V3+20161209, 44.1 kHz / 16-bit | [Official package](https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPianoV3+20161209_44khz16bit.tar.xz) | 412,313,804 | `58750eb1366761e187f71ddb9b932355ea894d28ec4331e74ab8acb44c819936` |
 | ZL Compressor 0.6.1 | [Official Linux x86-64 ZIP](https://github.com/ZL-Audio/ZLCompressor/releases/download/0.6.1/ZL.Compressor-0.6.1-Linux-x86-64.zip) | 8,943,456 | `00d7201fc9643f7b7c49d9791d1e5fc73528835a5dba40a3866fd4a274767ae6` |
 | ZL Equalizer 2 1.4.1 | [Official Linux x86-64 ZIP](https://github.com/ZL-Audio/ZLEqualizer/releases/download/1.4.1/ZL.Equalizer.2-1.4.1-Linux-x86-64.zip) | 10,850,259 | `ba253ef4e608e5d6f72b2c341a7bc0d9c48b79e051806c2367d481814a4dc896` |
@@ -82,6 +82,14 @@ publisher authentication.
 | u-he Zebralette 3 3.0.0 revision 20399 | [Zebralette3_300_20399_Linux.tar.xz](https://u-he.com/products/plug-ins/zebralette3/) | 8,694,308 | `df34d1cce6712702894d3cbdeff1c3ab7465142638d3bcc82c86eb5ee02ec580` |
 | u-he TyrellN6 Beta 3.0.0 revision 16976 | [TyrellN6_300_public_beta_16976_Linux.tar.xz](https://u-he.com/products/plug-ins/tyrelln6/) | 8,030,972 | `4d7a4ebd124dc2f341d9f53bc585b0ca508806accc32469bfe185ae99ba4c916` |
 | u-he Triple Cheese 1.3 revision 12092 | [TripleCheese_13_12092_Linux.tar.xz](https://u-he.com/products/triplecheese/) | 8,594,840 | `04ea1233fd64173746480c85e662f3e81d3e48c1149ca419f89a216e850fb3c4` |
+
+**Availability check, 2026-12-04:** the exact Airwindows ZIP and sfizz DEB URLs
+recorded above now return 404. Their sizes/hashes remain historical evidence, not
+current download promises. Use the [official Airwindows release page](https://github.com/baconpaul/airwin2rack/releases/tag/DAWPlugin)
+or [sfizz download page](https://sfz.tools/sfizz/downloads/) to select a currently
+available artifact, then verify that build independently; a newer download does not
+inherit the old hash or host-test result. Other catalog binaries were not downloaded
+or re-tested in this documentation pass.
 
 All archives passed full decompression/integrity and safe-path checks; extracted VST3
 shared libraries are ELF x86-64. Dexed's current [GitHub asset SHA-256](https://api.github.com/repos/asb2m10/dexed/releases/assets/374347239)

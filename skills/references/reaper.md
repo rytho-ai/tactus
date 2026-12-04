@@ -82,7 +82,7 @@ MCP tool replies are not render receipts.
 Install the extra in the environment that will start the server, then connect Codex:
 
 ```bash
-uv tool install --python 3.12 --editable '.[mcp]'   # from a checkout
+uv tool install --python 3.12 --force "tactus[mcp] @ git+https://github.com/rytho-ai/tactus.git@main"
 tactus connect --host codex
 ```
 
@@ -92,9 +92,9 @@ Then start the bridge as above. In a development checkout use `uv sync --extra m
 and `uv run tactus connect --host codex`.
 
 REAPER and the MCP server must share the local filesystem. One `tactus-mcp` connection
-serves both REAPER and Live: with no arguments it finds both usual locations, and
+serves REAPER, Live and Bitwig: with no arguments it finds their usual locations, and
 `--reaper-path /absolute/REAPER/resources` sets a custom REAPER directory (`--live-path`
-is Live's installed `TactusMCP` directory). For other hosts, register the absolute path
+is Live's installed `TactusMCP` directory; `--bitwig-path` selects Bitwig's installed script directory). For other hosts, register the absolute path
 of the `tactus-mcp` executable (or `<python> -m tactus.mcp`, using the environment's
 `Scripts/python.exe` on Windows):
 

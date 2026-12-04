@@ -11,7 +11,8 @@ The run exports dry, ducked, wet-only echo, filtered, driven and mixed audio.
 The echo and mix include a 0.75-second tail; the other outputs retain source length.
 These are independent comparisons, with an explicitly authored mix at the end.
 
-`duck` returns a gain curve reusable on another same-length signal. `delay` moves
+`duck(..., return_gain=True)` returns the ducked audio plus a gain curve reusable
+on another same-length signal; its default return is the processed audio only. `delay` moves
 its fractional read position continuously, so changing its time intentionally
 changes pitch. `lowpass` follows a per-frame cutoff sweep. `saturate` applies tanh
 with default 8x oversampling and a per-frame dry/wet mix; it does not normalize gain.

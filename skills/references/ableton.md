@@ -10,10 +10,10 @@ No additional agent, musical model, API whitelist or plugin-specific tools are r
 
 ## Install once
 
-Install Tactus with the optional extra if using MCP. From the checkout:
+Install Tactus with the optional extra in the environment that starts MCP:
 
 ```bash
-uv tool install --python 3.12 --editable '.[mcp]'   # from a checkout
+uv tool install --python 3.12 --force "tactus[mcp] @ git+https://github.com/rytho-ai/tactus.git@main"
 tactus connect
 ```
 
@@ -130,13 +130,13 @@ read directly whenever requested. Notifications never replace exact pre-edit che
 
 ## Existing conversation through MCP
 
-One Tactus MCP server (`tactus-mcp`) serves both Live and REAPER. Host registration
+One Tactus MCP server (`tactus-mcp`) serves Live, REAPER and Bitwig. Host registration
 (Codex via `tactus connect --host codex`, other hosts by absolute path) is described
 in [REAPER: Connect an existing conversation through MCP](reaper.md#connect-an-existing-conversation-through-mcp).
-The command finds both installed bridge directories; use
+The command finds the supported hosts' installed bridge directories; use
 `--live-path /absolute/User Library/Remote Scripts/TactusMCP` for a custom Live
-location. It exposes two native tools per DAW plus `tactus_connections`; either DAW
-can be unavailable while the other remains usable. `tactus-mcp live` and
+location. It exposes two native tools per DAW plus `tactus_connections`; any DAW
+can be unavailable while the others remain usable. `tactus-mcp live` and
 `tactus-mcp reaper` remain available for single-DAW connections. The older
 `--ableton-path DIR` and REAPER `--resource-path DIR` launch forms also work.
 

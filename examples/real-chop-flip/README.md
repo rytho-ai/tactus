@@ -14,9 +14,13 @@ from the repository root, into the shared pool:
 
 ```bash
 uv run tactus material add \
-  dogfood/2026-09-16-real-chop-flip/project/assets/CErZvbcaOeE_inst.wav \
-  dogfood/2026-09-16-real-chop-flip/project/assets/CErZvbcaOeE.npy
+  /path/to/retained/CErZvbcaOeE_inst.wav \
+  /path/to/retained/CErZvbcaOeE.npy
 ```
+
+The original ignored dogfood directories are not distributed with the checkout.
+Obtain the retained source WAV and grid sidecar independently; if they are unavailable,
+this material-dependent example cannot be rebuilt.
 
 The printed `sha256:…` refs must match `SOURCE`/`GRID` in `materials.py`; a different
 source requires an intentional identity/source edit. No source recording, sidecar or
@@ -52,7 +56,7 @@ Tactus recipes or imposed mix/stem roles. The one-second output tail is authored
 ## Evidence boundary
 
 This example tests real production and revision through the CLI. A valid WAV,
-matching hashes or LUFS measurements do not establish musical quality. The local
-listening session and its captures live under
-`dogfood/2026-09-24-functional-production/`. Source identities are explicit here, and
+matching hashes or LUFS measurements do not establish musical quality. The original listening session recorded captures under the historical, ignored path
+`dogfood/2026-09-24-functional-production/`; this is not a current restore location
+or a distributed fixture. Source identities are explicit here, and
 the receipt records the installed `pytimestretch` version.

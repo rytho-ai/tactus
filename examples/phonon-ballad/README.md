@@ -5,7 +5,7 @@ An original instrumental pop-ballad study. The reference is Fish Leong's "Accept
 arc. No audio, melody, lyrics, or sampled material from the reference enters the render.
 
 The arrangement is ordinary Python: harmony, melody, performance, timbre selection, section timing
-and mixing are defined by `song.py`'s `render(*, palette, drums, sfz_piano)`. A fixed seed controls
+and mixing are defined by `song.py`'s `render(*, palette, drums, sfz_piano, sfz_program)`. A fixed seed controls
 the authored randomness; external instruments can still vary between runs. `tactus run` publishes
 the outputs and a receipt; nothing is written
 by this example itself.
@@ -31,17 +31,18 @@ constants in `song.py`. No environment variables or path overrides are read.
 
 ## Produce
 
-From the `tactus` repository root:
+From the `tactus` repository root. The synthetic/no-drums command needs no external
+materials; sampled, loop and SFZ modes require their respective inputs:
 
 ```sh
 uv run tactus run examples/phonon-ballad/song.py --out /tmp/phonon-sampled \
   --params '{"palette": "sampled", "drums": "one-shots"}'
 uv run tactus run examples/phonon-ballad/song.py --out /tmp/phonon-synthetic \
-  --params '{"palette": "synthetic"}'
+  --params '{"palette": "synthetic", "drums": "none"}'
 uv run tactus run examples/phonon-ballad/song.py --out /tmp/phonon-sfz \
-  --params '{"palette": "sfz", "sfz_piano": "/path/to/UprightPiano.sfz"}'
+  --params '{"palette": "sfz", "sfz_piano": "tree:sha256:YOUR_RETURNED_DIGEST", "sfz_program": "UprightPiano.sfz", "drums": "none"}'
 uv run tactus run examples/phonon-ballad/song.py --out /tmp/phonon-sfz-loop \
-  --params '{"palette": "sfz", "sfz_piano": "/path/to/UprightPiano.sfz", "drums": "loop"}'
+  --params '{"palette": "sfz", "sfz_piano": "tree:sha256:YOUR_RETURNED_DIGEST", "sfz_program": "UprightPiano.sfz", "drums": "loop"}'
 ```
 
 The `sampled` palette uses the host-installed FluidR3 General MIDI soundfont (MIT) through the
@@ -51,13 +52,16 @@ small `soundfont.py` bridge, plus four one-shot drum samples already in the loca
 earlier all-NumPy timbres so the same score can be A/B tested without changing its musical
 decisions.
 
-The `sfz` palette is the preferred listening path. It serializes the complete piano performance
+The `sfz` palette was the preferred listening path in the original study. It serializes the complete piano performance
 (note timing, velocity, and sustain pedal) into one Standard MIDI file, then runs it through
 `sfizz_render` (declared via `tactus.tool` at point of use) against the SFZ piano at `sfz_piano`.
 It replaces the synthetic lead, guitar, strings, and bass with piano-register orchestration, while
 retaining the pinned Rytho one-shot drums. This example accepts `sfz_piano`
-as an explicit, unpinned path parameter — install `sfizz_render` separately and keep the chosen
-SFZ library outside this repository; the receipt records the exact local path used for a render.
+as a pinned `tree:sha256:` folder ref, with `sfz_program` naming the SFZ file relative
+to that tree. Import the complete library (program, includes and samples) with
+`tactus material add /path/to/library`, then substitute the returned ref above.
+Install `sfizz_render` separately. The receipt records the material and declared tool;
+SFZ mode without drums needs no pinned Rytho drum samples.
 
 Set `"drums": "none"` to render the exact same piano performance without any percussion.
 `"drums": "loop"` uses the pinned 120 BPM stereo lo-fi loop instead of one-shots. This makes

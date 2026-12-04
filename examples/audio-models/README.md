@@ -137,9 +137,10 @@ tags = classifier.classify_audio(clips, sample_rate, batch_size=8)
 
 All listed checkpoints use pinned revisions; the constants come from `tactus.listen.models`. Each CLAP
 checkpoint is its own `space`, and AST checkpoints give different observations even
-for the same label. The music CLAP revision is the Hub's safetensors-conversion PR in
-LAION's repository (the author's branch ships only `pytorch_model.bin`); its 555
-tensors and all other files were checked identical to the author's branch. The
+for the same label. `CLAP_MUSIC_MODEL` selects `openmirlab/larger_clap_music`, a corrected conversion of
+LAION's original training checkpoint. Tactus rejects `laion/larger_clap_music` because
+that Hub copy has untrained projection heads; use the exported constant and its pinned
+revision rather than substituting the similarly named checkpoint. The
 distilled AST is a third-party model. `torchaudio` in the extra gives AST its native
 Kaldi filterbank; without it Transformers falls back to a slower numpy approximation.
 EfficientAT, PANNs and BEATs run through the public openmirlab inference packages
@@ -483,7 +484,7 @@ compares one candidate against a pinned reference material:
 
 ```bash
 uv run tactus listen models steer candidate.wav \
-  --reference sha256:<registered-reference-hash> --concept "piano" --amount 1.0 \
+  --reference sha256:YOUR_RETURNED_DIGEST --concept "piano" --amount 1.0 \
   --model-dir .models --cache-dir .features --out measurements/steered
 ```
 
