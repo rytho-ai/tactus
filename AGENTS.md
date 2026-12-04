@@ -2,8 +2,9 @@
 
 This repository is the active Tactus product, formerly `tactus-code`. Start with README.md
 for delivered behavior and examples. Resolve the configured project workspace for
-working plans, progress and retained development rationale. `../tactus-daw` is a reference implementation;
-reuse mechanisms only when the active product needs them. Its package and CLI use distinct names.
+working plans, progress and retained development rationale. The former `tactus-daw`
+implementation is historical context; use the maintained bridges, examples and tests
+in this repository for current mechanisms. Do not assume a sibling checkout exists.
 
 Before implementation, design changes, or review, read `docs/positioning.md` for product principles
 and `docs/design.md` for current approaches and undecided interfaces. Both are self-contained and
@@ -39,7 +40,8 @@ the same flow.
 The single Tactus plugin uses root `.claude-plugin/` and `.codex-plugin/` manifests.
 Its shared skills, references and examples live under `skills/`; both marketplaces target `.`.
 Name the agent connection **Tactus MCP** (config ID `tactus-mcp`) and the DAW-facing
-scripts `TactusMCP.lua` (REAPER) and `TactusMCP` (Live) in setup and documentation.
+scripts `TactusMCP.lua` (REAPER), `TactusMCP` (Live) and `TactusMCP.control.js`
+(Bitwig) in setup and documentation.
 
 Use `uv` for Python environments, dependencies, and command execution: `uv sync` to prepare
 the environment, `uv add` to manage dependencies, and `uv run python ...` for scripts and

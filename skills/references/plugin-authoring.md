@@ -147,7 +147,7 @@ Run the VST3 SDK validator when targeting VST3. [Pluginval](https://github.com/T
 adds parameter/state/editor/host tests and supports CLI use:
 
 ```sh
-/path/to/pluginval --strictness-level 5 /path/to/Plugin.vst3
+/path/to/pluginval --strictness-level 5 --validate /path/to/Plugin.vst3
 ```
 
 Use the installed tool's help for headless/GUI options; do not report skipped editor

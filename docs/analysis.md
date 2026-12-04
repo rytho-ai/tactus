@@ -716,7 +716,7 @@ relative to the segment start after `timemap.to_seconds`, and `"bars"` means the
 of that output's grid inside the segment:
 
 ```sh
-uv run --locked python /path/to/skills/measure/scripts/inspect_segment.py runs/a SEGMENT
+uv run --locked python /path/to/skills/listen/scripts/inspect_segment.py runs/a SEGMENT
 ```
 
 The [segment inspector](../skills/listen/scripts/inspect_segment.py) resolves the

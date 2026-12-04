@@ -60,7 +60,10 @@ bar grid, tempo, normalization, shared sympathetic bank or prepared-piano suppor
 
 ## Source and verification
 
-The original revision is [DAWG13263790](https://github.com/hraness/dawg/tree/13263790ade044979b6268059ec91567d793e04f).
+The recorded original source is `github.com/hraness/dawg` at
+`13263790ade044979b6268059ec91567d793e04f`. Its public revision URL returned 404
+on 2026-12-04; retain the bundled source, license and independent fixtures rather
+than relying on a fresh upstream checkout.
 Installed source includes `_instruments/NOTICE.md` and the full MIT notice in
 `_instruments/LICENSE.dawg`; preserve those when adapting code. The public function
 imports the private model implementation on demand. Original oscillator/pluck/grain

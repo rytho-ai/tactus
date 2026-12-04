@@ -50,7 +50,7 @@ uv run --locked python /path/to/listen/scripts/inspect_segment.py runs/a SEGMENT
 | Match music clips to text descriptions | `Clap(model_id=CLAP_MUSIC_MODEL)` | `Clap2()` (second space), `Clap()` (SFX), `MuQMuLan()` (`tactus[muq]`), `Figma()` |
 | Non-English prompt or spoken narration | `GLAP()` (`embed_text(..., language="zho_Hant")`) | English descriptions align best |
 | Find similar samples / cluster a folder | `Clap(model_id=CLAP_MUSIC_MODEL)` | `MERT()` / `MuQ()` (audio-only) |
-| Coarse AudioSet sound tags | `EfficientAT("mn04")` (fastest) | `AST()`, `PANNs()`, `BEATs()` |
+| Coarse AudioSet sound tags | `EfficientAT("mn04")` (small CPU option) | `AST()`, `PANNs()`, `BEATs()` |
 | Match a chosen property of a reference | `TPClap(profile="mtt")` (`embed_conditioned`) | Compare against plain `embed_audio` in same profile |
 | Steer query toward/away from a concept | `SparseSteering` + `MuQMuLan()` (`tactus[muq]`) | Keep original & reconstruction baselines |
 | Locate when a described event occurs | `FineLAP()` (0.16 s bins) | `WSTAG()` (0.04 s bins) |

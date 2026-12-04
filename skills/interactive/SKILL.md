@@ -12,19 +12,17 @@ A work that drives a player, game, browser page, or video exposes **one source o
 ## 1. Return and validate a time map (`render` → `"map"`)
 
 ```python
-import tactus
+import numpy as np
 from tactus import RenderResult, timemap
 from tactus.timing import Clock
 
 
-def render(*, route: list[str] | None = None) -> RenderResult:
+def render(*, gain: float = 0.2) -> RenderResult:
     sr = 48_000
     clock = Clock(sample_rate=sr, tempo=120.0, meter=4.0)
-    if route is not None and not route:
-        raise tactus.InvalidParameters("route must be nonempty")
-
     _, frames = clock.span(1, 9)  # 8 bars
     seg_a_end = clock.frame(5, 0.0)
+    mix = gain * np.sin(2 * np.pi * 220 * np.arange(frames) / sr)
     time_map = {
         "outputs": {
             "mix": {
@@ -38,19 +36,20 @@ def render(*, route: list[str] | None = None) -> RenderResult:
                         ],
                     }
                 },
-                "segments": [
-                    {"id": "verse", "start": 0, "end": seg_a_end, "loop": True,
-                     "joins": [{"at": seg_a_end, "to": "chorus"}]},
-                    {"id": "chorus", "start": seg_a_end, "end": frames, "loop": True, "joins": []},
-                ],
             }
-        }
+        },
+        "segments": {
+            "verse": {"output": "mix", "start": 0, "end": seg_a_end, "loop": True,
+                      "joins": [{"at": [seg_a_end], "to": ["chorus"]}]},
+            "chorus": {"output": "mix", "start": seg_a_end, "end": frames,
+                       "loop": True, "joins": []},
+        },
     }
-    timemap.validate(time_map, {"mix": frames})  # fail fast before long renders
+    timemap.validate(time_map, {"mix": mix})  # validate against actual audio arrays
     return {"sample_rate": sr, "outputs": {"mix": mix}, "map": time_map}
 ```
 
-- Pass a saved performance/route via `tactus run song.py --out runs/t1 --param-file tape=tapes/t1.json` (or `timemap.from_seconds(...)` when starting from seconds/SRT). Full schema: [The time map](../references/runtime.md#the-time-map-optional).
+- For a work that accepts a saved performance, bind the file to its actual render parameter. The [route example](../examples/route.py) accepts `--param-file route=walk.json`; the tone example above accepts only `gain`. Use `timemap.from_seconds(...)` when starting from seconds/SRT. Full schema: [The time map](../references/runtime.md#the-time-map-optional).
 
 ## 2. Choose delivery mode
 
@@ -87,8 +86,11 @@ for i in range(curves["frames"]):
 
 ```bash
 ffmpeg -y -framerate 30 -i frames/%05d.png -i runs/a/mix.wav \
-  -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 256k -shortest out.mp4
+  -frames:v FRAME_COUNT -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 256k out.mp4
 ```
+
+Replace `FRAME_COUNT` with `curves["frames"]` and use the actual output WAV path
+printed by `tactus run`. Keep a lossless PCM master separately; AAC delivery is lossy.
 
 ## 4. Check transitions & visual sync
 
