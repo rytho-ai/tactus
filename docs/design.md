@@ -153,7 +153,7 @@ Bitwig 透過本機 TCP 執行短 JavaScript；Controller Script 在初始化時
 這些機制不把音軌、clip、效果或創作選擇轉成強制共用模型。
 
 Host 設定與 skills 可獨立安裝。使用者明確執行 `tactus connect` 時，安裝套件內附的
-REAPER／Live／Bitwig 腳本；`--host codex` 才註冊名為 `tactus-mcp` 的 Codex MCP 入口，
+REAPER／Live／Bitwig 腳本；`--host codex`、`--host claude` 或 `--host agy` 才註冊名為 `tactus-mcp` 的對應 agent MCP 入口，
 `--check` 只讀取狀態。更新既有腳本前保留備份；不修改 REAPER startup script、
 Live Control Surface 槽位、當前工程、模型設定，也不啟動／結束 DAW 或複製對話。
 REAPER 的 Action 載入／執行與 Live 的 Control Surface 選取仍需在 DAW 內完成。
@@ -330,7 +330,7 @@ Reuse 的價值主要是讓候選比較公平，而非速度：每次 render 都
 
 `tactus take export REF --out DIR` 匯出音訊與 provenance，另一台電腦以 `tactus material add DIR` 匯入得到相同 ref；重新生成所需的 sample libraries、binaries 與 Python 環境需另外準備。Pool 是本機持久素材庫，需備份；stage cache 可刪，不能充當採用演奏的唯一保存處。固定成素材的演奏已在乾淨 pool／Python 環境、斷網的同主機 Linux 容器中重建出相同 WAV；這還不是通用的交接 CLI。見 [Saved takes](../skills/references/runtime.md#saved-takes) 與 [saved takes 測試](../tests/test_takes.py)。
 
-**Agent 指引與 plugin：**指引由單一 [`tactus` plugin](../skills/README.md) 提供，manifest 放在 repo 根目錄的 `.claude-plugin/` 與 `.codex-plugin/`，兩個 marketplace 都指向根目錄。共用 skills 放在 `skills/`，共用契約由 `skills/references/` 維護，小型合成音源範例放在 `skills/examples/`；整個 skills 目錄的相對引用可獨立使用，runtime 另行安裝。
+**Agent 指引與 plugin：**指引由單一 [`tactus` plugin](../skills/README.md) 提供，manifest 放在 repo 根目錄的 `.claude-plugin/`、`.codex-plugin/` 與 `.antigravity-plugin/`，兩個 marketplace 都指向根目錄。共用 skills 放在 `skills/`，共用契約由 `skills/references/` 維護，小型合成音源範例放在 `skills/examples/`；整個 skills 目錄的相對引用可獨立使用，runtime 另行安裝。
 
 - `compose` 整合 functional Python 作品、custom DSP、stage reuse 與 Git 候選保存／恢復。
 - `listen` 整合客觀分析、自訂分析註冊與可選音訊模型；數值是證據，不是音樂品質判決。

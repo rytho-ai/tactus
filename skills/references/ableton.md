@@ -37,7 +37,7 @@ subdirectory or the packaged source. Live and the caller must share the filesyst
 and have write access there. The script creates its local queue when activated.
 Treat this as full trusted Python/native/file access, just like a work's own code.
 Setup does not save, launch or quit Live, or change its Control Surface selection.
-It edits agent-host configuration only with `--host codex`. After updating Tactus,
+It edits agent-host configuration only with `--host codex`, `--host claude` or `--host agy`. After updating Tactus,
 rerun `tactus connect` and restart Live. Differing installed files are backed up.
 
 ## Ordinary Python
@@ -131,7 +131,7 @@ read directly whenever requested. Notifications never replace exact pre-edit che
 ## Existing conversation through MCP
 
 One Tactus MCP server (`tactus-mcp`) serves both Live and REAPER. Host registration
-(Codex via `tactus connect --host codex`, other hosts by absolute path) is described
+(Codex, Claude Code or agy via `tactus connect --host HOST`, other hosts by absolute path) is described
 in [REAPER: Connect an existing conversation through MCP](reaper.md#connect-an-existing-conversation-through-mcp).
 The command finds both installed bridge directories; use
 `--live-path /absolute/User Library/Remote Scripts/TactusMCP` for a custom Live

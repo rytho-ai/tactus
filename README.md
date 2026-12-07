@@ -111,10 +111,30 @@ claude plugin marketplace add "$PWD"
 claude plugin install tactus@tactus
 ```
 
-Start a new session to load the skills. Platform manifests and marketplace catalogs
-are separate entry points; both hosts use the single shared `skills/` directory.
+**Antigravity CLI (agy):**
+
+```bash
+agy plugin install "$PWD"
+```
+
+Start a new session to load the skills. All three hosts use the single shared
+`skills/` directory through their native plugin entry points.
 The plugin installation is separate from the Python runtime installation above. See the
 [plugin guide](skills/README.md) for skill details and updates.
+
+To use native DAW tools, install the MCP extra and register your CLI separately:
+
+```bash
+uv tool install --python 3.12 --force '.[mcp]'  # from the checkout root
+# Choose your host:
+tactus connect --host codex
+tactus connect --host claude
+tactus connect --host agy
+```
+
+Run only the command for each host you use. `tactus connect --host HOST --check`
+inspects without changing settings. Registration does not activate a DAW bridge;
+follow [DAW setup](docs/daw-bridge.md) to activate REAPER, Live or Bitwig.
 
 ## Your first audio
 
