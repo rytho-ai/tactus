@@ -112,7 +112,9 @@ def _main(argv: Sequence[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("doctor", help="Report the environment and test native DSP dependencies")
     connect_command = commands.add_parser("connect", help="Install and check DAW connections")
-    connect_command.add_argument("--host", choices=("codex",),
+    from ._host_setup import HOSTS
+
+    connect_command.add_argument("--host", choices=HOSTS,
                                  help="Configure this agent host's Tactus MCP entry")
     connect_command.add_argument("--reaper-path", type=Path,
                                  help="Override the REAPER resource directory")

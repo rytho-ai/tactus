@@ -175,19 +175,22 @@ the unpacked source distribution. A wheel-only build does not verify the source 
 
 ## Plugin verification
 
-Both hosts use the same skills and references under `skills/`, with plugin manifests
-at the repository root in `.claude-plugin/` and `.codex-plugin/`:
+All three hosts use the same skills and references under `skills/`, with plugin manifests
+at the repository root in `.claude-plugin/`, `.codex-plugin/` and `.antigravity-plugin/`:
 
 ```bash
 uv run pytest tests/test_plugin.py tests/test_skill.py
 claude plugin validate .claude-plugin/marketplace.json --strict
 claude plugin validate .claude-plugin/plugin.json
+agy plugin validate . --json
 ```
 
-The second command validates the marketplace. The plugin check reports that root
+The Claude marketplace command validates the catalog. The plugin check reports that root
 `CLAUDE.md` is not loaded as plugin context: that file imports repository development
 instructions, while installed guidance is carried by `skills/`. This expected warning
 means `--strict` is reserved for the marketplace check here.
+
+Antigravity likewise warns that repository `AGENTS.md` is not loaded as plugin rules.
 
 For installation and updates, see the [plugin guide](../skills/README.md).
 

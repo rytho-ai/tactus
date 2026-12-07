@@ -21,7 +21,7 @@ path. `--reaper-path DIR` overrides the resource directory (find it through Opti
 Show REAPER resource path); `--check` only reports state. Existing differing files are
 backed up under `<resource>/.tactus-backups/`. No separate download is needed, and the
 installer leaves startup scripts and the open project alone. The same command installs
-Live's script and, with `--host codex`, registers the Codex MCP entry; see
+Live's script and, with `--host codex|claude|agy`, registers the chosen agent MCP entry; see
 [MCP](#connect-an-existing-conversation-through-mcp).
 
 In REAPER, open Actions, choose **ReaScript: Load**, select the printed path, then run
@@ -79,20 +79,24 @@ Native Lua uses the same bridge as Python. The live RPP remains the user's proje
 accepted state/audio becomes a pinned input only when the work explicitly adopts it.
 MCP tool replies are not render receipts.
 
-Install the extra in the environment that will start the server, then connect Codex:
+Install the extra in the environment that will start the server, then connect your agent:
 
 ```bash
 uv tool install --python 3.12 --editable '.[mcp]'   # from a checkout
-tactus connect --host codex
+tactus connect --host codex  # or --host claude / --host agy
 ```
 
-`--host codex` registers `tactus-mcp` as `<this environment's python> -m tactus.mcp`;
-an existing entry with a different command is reported as a conflict, not replaced.
+`--host codex`, `--host claude` and `--host agy` register `tactus-mcp` as `<this environment's python> -m tactus.mcp`;
+new registrations are user-wide (Claude uses `--scope user`). An existing entry
+with a different command, disabled state or detected tool filtering is reported as
+a conflict and preserved. `--check` only reads configuration. Run from the intended
+project to include workspace settings. `configured` means the command is registered;
+verify native connection separately with `tactus_connections`.
 Then start the bridge as above. In a development checkout use `uv sync --extra mcp`
 and `uv run tactus connect --host codex`.
 
 REAPER and the MCP server must share the local filesystem. One `tactus-mcp` connection
-serves both REAPER and Live: with no arguments it finds both usual locations, and
+serves REAPER, Live and Bitwig: with no arguments it finds their usual locations, and
 `--reaper-path /absolute/REAPER/resources` sets a custom REAPER directory (`--live-path`
 is Live's installed `TactusMCP` directory). For other hosts, register the absolute path
 of the `tactus-mcp` executable (or `<python> -m tactus.mcp`, using the environment's
@@ -111,10 +115,11 @@ of the `tactus-mcp` executable (or `<python> -m tactus.mcp`, using the environme
 
 ```bash
 codex mcp add tactus-mcp -- /absolute/path/to/tactus-mcp
-claude mcp add --transport stdio tactus-mcp -- /absolute/path/to/tactus-mcp
+claude mcp add --scope user --transport stdio tactus-mcp -- /absolute/path/to/tactus-mcp
+agy mcp add tactus-mcp -- /absolute/path/to/tactus-mcp
 ```
 
-Run the `claude` command from the intended project. Quote paths containing spaces. These commands
+Run setup from the intended project. Quote paths containing spaces. These commands
 write host configuration; they do not start a replacement agent. Formats vary by host:
 the JSON above is the common `mcpServers` form, while Codex uses TOML behind its CLI.
 See [Codex MCP](https://developers.openai.com/codex/mcp/) and

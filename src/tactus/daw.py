@@ -701,8 +701,10 @@ def adopt(
         raise ValueError(f"kind must be 'midi' or 'audio', got {kind!r}")
 
     if kind == "midi":
+        target = {key: value for key, value in
+                  (("connection_id", connection_id), ("project_id", project_id)) if value is not None}
         if daw == "reaper":
-            snap = reaper_selection.inspect_selection(resource_path=path)
+            snap = reaper_selection.inspect_selection(resource_path=path, **target)
             raw_notes = snap.get("notes", [])
             origin = float(snap["range_qn"][0]) if snap.get("range_qn") else 0.0
             shifted = [
@@ -721,7 +723,7 @@ def adopt(
                 generated_sha256=generated_sha256,
             )
         if daw == "live":
-            snap = ableton.inspect_selection(bridge_path=path)
+            snap = ableton.inspect_selection(bridge_path=path, **target)
             selected_ids = set(snap.get("selected", []))
             raw_notes = [n for n in snap.get("notes", []) if not selected_ids or n["note_id"] in selected_ids]
             return save_midi_override(

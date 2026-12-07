@@ -37,6 +37,15 @@ claude plugin marketplace add "$PWD"
 claude plugin install tactus@tactus
 ```
 
+With Antigravity CLI (agy):
+
+```bash
+agy plugin install "$PWD"
+```
+
+The native `.antigravity-plugin/plugin.json` loads the same six skills without
+converting a Claude plugin.
+
 Start a new session after installation. The skills are under the `tactus` plugin namespace
 (for example, `/tactus:compose` in Claude Code). Existing `tactus-authoring` installations
 should be removed after verifying the replacement, including any old skill symlinks; keep
@@ -44,9 +53,9 @@ user-authored copies until their changes have been migrated.
 Installations from the earlier `tactus-local` marketplace (`tactus@tactus-local`) are replaced
 by removing that marketplace, adding this one and installing `tactus@tactus`.
 
-Both marketplaces point at the repository root, following the single-product layout used
-by Rytho and My-wiki. Host manifests live in `.claude-plugin/plugin.json` and
-`.codex-plugin/plugin.json`; the shared skill content lives in `skills/`.
+The Codex and Claude marketplaces point at the repository root, following the single-product layout used
+by Rytho and My-wiki. Host manifests live in `.claude-plugin/plugin.json`,
+`.codex-plugin/plugin.json` and `.antigravity-plugin/plugin.json`; the shared skill content lives in `skills/`.
 Keep these platform entry points at their current locations:
 
 | Path | Responsibility |
@@ -54,6 +63,7 @@ Keep these platform entry points at their current locations:
 | `.claude-plugin/plugin.json` | Claude plugin metadata |
 | `.claude-plugin/marketplace.json` | Claude marketplace catalog, targeting `.` |
 | `.codex-plugin/plugin.json` | Codex plugin metadata and the shared `./skills/` path |
+| `.antigravity-plugin/plugin.json` | Antigravity plugin metadata; root `skills/` is discovered |
 | `.agents/plugins/marketplace.json` | Codex marketplace catalog, targeting `.` |
 
 The shared content has one owner. Start at a skill's `SKILL.md` and follow the
@@ -74,7 +84,7 @@ skills/
 References and small synthetic examples stay with the skills, so their relative links
 work in installed copies. Installing the plugin does not install the Python runtime.
 This follows the [Codex local marketplace format](https://developers.openai.com/plugins/build/plugins).
-The two host manifests share the runtime's version (`0.1.0`); update both when versioning a
+The three host manifests share the runtime's version (`0.1.0`); update all three when versioning a
 release, including the Claude marketplace entry. `pyproject.toml` owns the package name,
 version and description; `tests/test_plugin.py` checks their consistency across manifests
 and catalogs, marketplace names and root source paths, shared skills and installed-copy
@@ -98,7 +108,7 @@ git archive HEAD | tar -x -C "$plugin_source"
 cd "$plugin_source"
 ```
 
-Then run the Codex or Claude installation commands above. Keep this directory while it
+Then run your host's installation commands above. Keep this directory while it
 is registered as a local marketplace. The snapshot contains committed tracked files;
 uncommitted changes and ignored audio pools are excluded. To adopt a newer revision,
 export a new snapshot, replace the registered marketplace source using the host's
@@ -107,7 +117,12 @@ marketplace commands, then update/reinstall the plugin.
 ## Runtime and references
 
 Install/select the runtime using [Creating a work](references/runtime.md#creating-a-work).
-The plugin supplies guidance and work-local tools, not an MCP server or Python dependency installer.
+The plugin supplies guidance and work-local tools. Install the runtime with its
+MCP extra separately, then run `tactus connect --host codex`,
+`tactus connect --host claude` or `tactus connect --host agy` for the hosts you use.
+Add `--check` for read-only inspection. These register one common server exposing
+REAPER, Live and Bitwig; enable the bridge in each DAW separately. See
+[MCP setup](references/reaper.md#connect-an-existing-conversation-through-mcp).
 
 - [Runtime contract](references/runtime.md): materials, render, candidates, takes, receipts.
 - [Project commands](references/project-commands.md): custom analysis/export, delivery with the map and environment selection.
@@ -131,6 +146,8 @@ To verify the package in its repository, run `uv run pytest tests/test_skill.py 
 and `claude plugin validate .claude-plugin/marketplace.json --strict` for the marketplace. Validate the plugin itself
 with `claude plugin validate .claude-plugin/plugin.json`. Its warning about root `CLAUDE.md`
 is expected: repository development instructions are separate from the installed skills.
+Run `agy plugin validate . --json` for the Antigravity entry; its warning that
+repository `AGENTS.md` is not loaded is expected.
 Plugin loading and example execution
 verify availability and technical behavior; they do not prove an increase in creativity.
 

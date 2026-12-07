@@ -163,3 +163,24 @@ c.add_new_notes((Live.Clip.MidiNoteSpecification(pitch=64,start_time=.25,duratio
     finally:
         project.open_set(recovery, discard_current=True)
         project._wait(recovery, connection)
+
+
+def test_reopen_wait_recovers_after_a_transient_bridge_timeout(project, tmp_path, monkeypatch):
+    """A retired Set queue must not consume the entire reopen deadline."""
+    path = tmp_path / 'session.als'
+    clock = [0.0]
+    reads = []
+
+    def read(*, bridge_path, scope, timeout=30):
+        reads.append(timeout)
+        if len(reads) == 1:
+            clock[0] += timeout
+            raise project.ableton.BridgeTimeout('Retired queue during Set replacement')
+        return {'path': str(path)}
+
+    monkeypatch.setattr(project.ableton, 'read', read)
+    monkeypatch.setattr(project.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(project.time, 'sleep', lambda seconds: clock.__setitem__(0, clock[0]+seconds))
+    assert project._wait(path, 'bridge') == {'path': str(path)}
+    assert len(reads) == 2
+    assert reads[0] <= 1
