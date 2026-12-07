@@ -86,7 +86,7 @@ jobs:
       - run: uv sync --locked --group dev
       - run: uv run ruff check .
       - name: Verify agent setup and DAW workflow contracts
-        run: uv run pytest -q tests/test_connect.py tests/test_host_setup.py tests/test_daw_workflow.py
+        run: uv run pytest -q tests/test_connect.py tests/test_host_setup.py tests/test_daw_workflow.py tests/test_ableton_workflows.py
       - run: uv run pytest -q tests/test_plugin.py tests/test_skill.py tests/test_functional_run.py tests/test_init.py
       - run: uv run tactus --help
       - name: Verify optional CPU model dependencies

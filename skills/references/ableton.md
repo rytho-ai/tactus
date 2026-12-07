@@ -319,6 +319,10 @@ Live 11. It needs English menus, Accessibility and a Desktop sidebar entry; othe
 platforms/languages need their own adapter. It stages only a UUID-named copy, moves
 that copy into the destination and retains incomplete state on failure.
 
+During Set replacement, lifecycle verification uses short read timeouts and fresh
+bridge discovery within its reopen deadline. A retired queue can time out without
+repeating the save/open action or any musical mutation.
+
 Live has one active Set. Export/rebuild require an explicit dedicated workspace and
 `replace_active_set=True`, save recovery before replacing it and keep writable copies
 outside the material pool. Export restores its recovery Set before Tactus publishes
