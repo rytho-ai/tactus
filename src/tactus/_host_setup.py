@@ -84,8 +84,10 @@ def _matches(entry: dict, expected_command: str) -> bool:
             and entry.get("command") == expected_command
             and entry.get("args", []) == _SERVER_ARGS
             and not entry.get("disabled", False)
+            # Codex's empty allowlist hides all tools; agy's empty list does not.
+            and entry.get("enabled_tools") is None
             and not any(entry.get(field) for field in
-                        ("enabled_tools", "disabled_tools", "enabledTools", "disabledTools")))
+                        ("disabled_tools", "enabledTools", "disabledTools")))
 
 
 def register(host: str, *, check: bool) -> dict:

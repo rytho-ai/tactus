@@ -63,6 +63,8 @@ Host results distinguish `configured`, `not_configured` (check only), `conflict`
 or detected tool-filtered entries are preserved for you to inspect. Tool policies
 applied elsewhere by a host still require checking the tools available in that session.
 `configured` describes registration; it does not prove a running DAW connection.
+Codex's explicit empty `enabled_tools = []` hides every tool and is a conflict;
+agy's empty `enabledTools` list is unrestricted. These settings are preserved.
 A CLI/configuration error or timeout is reported without echoing potentially secret
 configuration contents. A successful `add` is inspected again before reporting success. Registration
 preserves the CLI's normal tool approval rules. Native `execute` calls still need

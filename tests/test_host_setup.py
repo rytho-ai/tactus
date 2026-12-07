@@ -202,3 +202,15 @@ def test_agy_workspace_entry_is_recognized_without_writing_user_settings(environ
     monkeypatch.setattr(setup.subprocess, 'run', lambda *a, **kw: pytest.fail('must not add'))
     assert setup.register('agy', check=False)['state'] == 'configured'
     assert not (root / '.gemini/config/mcp_config.json').exists()
+
+
+@pytest.mark.parametrize('host,field,expected', [
+    ('codex', 'enabled_tools', 'conflict'),
+    ('agy', 'enabledTools', 'configured'),
+])
+def test_empty_allowlist_respects_host_semantics(environment, monkeypatch, host, field, expected):
+    root, interpreter = environment
+    calls = fake_cli(monkeypatch, root, host, {'command': interpreter,
+                                             'args': ['-m', 'tactus.mcp'], field: []})
+    assert setup.register(host, check=False)['state'] == expected
+    assert not any(call[2] == 'add' for call in calls)
