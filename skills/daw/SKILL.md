@@ -11,7 +11,7 @@ Use `tactus.daw` and `tactus.dawproject` for the unified cross-DAW workflow (**h
 
 ```bash
 tactus connect                # install bridges for available hosts
-tactus connect --host codex   # optionally register Tactus MCP
+tactus connect --host codex   # choose codex, claude or agy to register Tactus MCP
 tactus export dawproject runs/a --out exports/song
 ```
 

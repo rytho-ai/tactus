@@ -30,7 +30,7 @@ def test_marketplaces_resolve_the_same_versioned_plugin():
     assert codex_entry["source"]["source"] == "local"
     assert claude_entry["version"] == version
     assert claude_entry["description"] == claude["metadata"]["description"] == description
-    for host in (".codex-plugin", ".claude-plugin"):
+    for host in (".codex-plugin", ".claude-plugin", ".antigravity-plugin"):
         manifest = json.loads((PLUGIN / host / "plugin.json").read_text())
         assert manifest["name"] == name
         assert manifest["description"] == description
@@ -38,6 +38,8 @@ def test_marketplaces_resolve_the_same_versioned_plugin():
         if host == ".codex-plugin":
             assert (PLUGIN / manifest["skills"]).resolve() == SKILLS
             assert manifest["interface"]["shortDescription"] == description
+        if host == ".antigravity-plugin":
+            assert (PLUGIN / manifest["logo"]).is_file()
     assert {p.parent.name for p in SKILLS.glob("*/SKILL.md")} == {
         "compose", "daw", "interactive", "listen", "plugin", "resources",
     }
@@ -53,7 +55,7 @@ def test_copied_plugin_references_are_self_contained(tmp_path):
     copied = tmp_path / "installed-plugin"
     shutil.copytree(SKILLS, copied / "skills")
     shutil.copytree(PLUGIN / "design", copied / "design")
-    for host in (".codex-plugin", ".claude-plugin"):
+    for host in (".codex-plugin", ".claude-plugin", ".antigravity-plugin"):
         (copied / host).mkdir()
         shutil.copy2(PLUGIN / host / "plugin.json", copied / host / "plugin.json")
     manifest = json.loads((copied / ".codex-plugin/plugin.json").read_text())

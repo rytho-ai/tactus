@@ -12,14 +12,16 @@ from tactus import tool
 from tactus.bridges import reaper
 
 
-def _execute(resource_path, args):
+def _execute(resource_path, args, **target):
     lua = tool(str(Path(__file__).with_name("selection.lua")))
-    return reaper.execute(lua.read_text(), resource_path=resource_path, args=args)
+    return reaper.execute(lua.read_text(), resource_path=resource_path, args=args, **target)
 
 
-def inspect_selection(*, resource_path):
-    """Read one selected MIDI item and fully contained notes in the time selection."""
-    return _execute(resource_path, {"mode": "read", "token": uuid.uuid4().hex})
+def inspect_selection(*, resource_path, connection_id=None, project_id=None):
+    """Read one selected MIDI item in the time range, honoring explicit runtime targets."""
+    target = {key: value for key, value in
+              (("connection_id", connection_id), ("project_id", project_id)) if value is not None}
+    return _execute(resource_path, {"mode": "read", "token": uuid.uuid4().hex}, **target)
 
 
 def replace_notes(snapshot, notes, *, resource_path):

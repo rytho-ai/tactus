@@ -175,7 +175,8 @@ Python bridge use does not require MCP.
 `from tactus import daw` exposes three boundaries:
 
 - `handoff()` prepares an audio/MIDI `.dawproject` or a REAPER `.rpp` through its bridge.
-- `push()` inserts supplied audio/MIDI into an open supported DAW.
+- `push()` inserts audio/MIDI into REAPER or Bitwig, or MIDI Session clips into Live.
+  Live audio uses the [native project export workflow](skills/references/ableton.md#audio-handoff-and-accepted-native-work).
 - `adopt()` saves selected human edits; a work calls `resolve_midi()` or `resolve_audio()`
   to use those accepted edits on later renders instead of overwriting them.
 
@@ -210,7 +211,7 @@ and [service reference](skills/references/serve.md).
 
 ## Agent skills
 
-The Tactus plugin has six shared skills for Codex and Claude Code:
+The Tactus plugin has six shared skills for Codex, Claude Code and Antigravity CLI:
 
 | Skill | Purpose |
 |---|---|
@@ -243,10 +244,30 @@ claude plugin marketplace add "$PWD"
 claude plugin install tactus@tactus
 ```
 
-Start a new agent session to load the skills. Both hosts read the shared `skills/`
-directory through their platform manifests. For a development checkout containing
+**Antigravity CLI (agy):**
+
+```bash
+agy plugin install "$PWD"
+```
+
+Start a new session to load the skills. All three hosts read the shared `skills/`
+directory through their native plugin entry points. For a development checkout containing
 local pools or experiments, use the [tracked snapshot workflow](skills/README.md#install-from-a-development-checkout).
 See the [plugin guide](skills/README.md) for updates and migration.
+
+To use native DAW tools, install the MCP extra and register your CLI separately:
+
+```bash
+uv tool install --python 3.12 --force "tactus[mcp] @ git+https://github.com/rytho-ai/tactus.git@main"
+# Choose your host:
+tactus connect --host codex
+tactus connect --host claude
+tactus connect --host agy
+```
+
+Run only the command for each host you use. `tactus connect --host HOST --check`
+inspects without changing settings. Registration does not activate a DAW bridge;
+follow [DAW setup](docs/daw-bridge.md) to activate REAPER, Live or Bitwig.
 
 ## Development and reference
 

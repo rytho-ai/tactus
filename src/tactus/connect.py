@@ -1,14 +1,13 @@
-"""Install the bundled native DAW bridges and register an optional Codex MCP entry."""
+"""Install the bundled native DAW bridges and register an optional coding-agent MCP entry."""
 
 from __future__ import annotations
 
 import shutil
-import subprocess
 import sys
 import uuid
-from importlib.util import find_spec
 from pathlib import Path
 
+from ._host_setup import HOSTS, register
 from ._mcp_args import (
     BITWIG_SCRIPT_NAME,
     LEGACY_LIVE_SCRIPT_NAME,
@@ -62,42 +61,11 @@ def _install(source: Path, target: Path, *, check: bool, backup_root: Path,
     return result
 
 
-def _codex_entry(*, check: bool) -> dict:
-    if find_spec("mcp") is None:
-        return {"state": "unavailable", "reason": "Install tactus[mcp] in this Tactus environment"}
-    executable = shutil.which("codex")
-    if executable is None:
-        return {"state": "unavailable", "reason": "Codex CLI is not installed"}
-    # Keep the virtualenv entrypoint: resolving its symlink points to a base Python
-    # that cannot import the Tactus installation or its optional MCP dependency.
-    expected_command = str(Path(sys.executable).absolute())
-    existing = subprocess.run([executable, "mcp", "get", "tactus-mcp"],
-                              capture_output=True, text=True, check=False)
-    if existing.returncode == 0:
-        settings = dict(line.strip().split(": ", 1) for line in existing.stdout.splitlines()
-                        if ": " in line)
-        if settings.get("command") == expected_command and settings.get("args") == "-m tactus.mcp":
-            return {"state": "configured", "name": "tactus-mcp"}
-        return {"state": "conflict", "name": "tactus-mcp",
-                "reason": "An existing entry uses a different command; inspect it before replacing"}
-    if "No MCP server named" not in existing.stderr:
-        return {"state": "error", "name": "tactus-mcp",
-                "reason": existing.stderr.strip() or "Could not inspect Codex MCP settings"}
-    if check:
-        return {"state": "not_configured", "name": "tactus-mcp"}
-    added = subprocess.run([executable, "mcp", "add", "tactus-mcp", "--",
-                            expected_command, "-m", "tactus.mcp"],
-                           capture_output=True, text=True, check=False)
-    if added.returncode:
-        return {"state": "error", "reason": added.stderr.strip() or added.stdout.strip()}
-    return {"state": "configured", "name": "tactus-mcp"}
-
-
 def connect(*, host: str | None = None, reaper_path: Path | None = None,
             live_library: Path | None = None, bitwig_scripts: Path | None = None,
             check: bool = False) -> dict:
     """Set up bundled bridges without modifying DAW projects or activation preferences."""
-    if host not in (None, "codex"):
+    if host is not None and host not in HOSTS:
         raise ValueError(f"Unsupported agent host: {host}")
     resource = reaper_path.expanduser() if reaper_path else _existing(_candidates("reaper"))
     library = live_library.expanduser() if live_library else _existing(user_library_candidates())
@@ -160,7 +128,7 @@ def connect(*, host: str | None = None, reaper_path: Path | None = None,
             if report["bitwig"]["active"]
             else "In Bitwig Studio, open Settings > Controllers > Add Controller > Tactus > TactusMCP."
         )
-    if host == "codex":
-        report["host"] = _codex_entry(check=check)
-        report["host"]["next_step"] = "Reload MCP connections or start a new Codex session."
+    if host is not None:
+        report["host"] = register(host, check=check)
+        report["host"]["next_step"] = f"Reload MCP connections or start a new {host} session."
     return report

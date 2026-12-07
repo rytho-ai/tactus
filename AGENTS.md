@@ -37,7 +37,8 @@ and deliver audio from that run directory. Deliver or publish only audio that ha
 receipt. Friction met along the way is a finding to report, and the piece still goes through
 the same flow.
 
-The single Tactus plugin uses root `.claude-plugin/` and `.codex-plugin/` manifests.
+The single Tactus plugin uses root `.claude-plugin/`, `.codex-plugin/` and
+`.antigravity-plugin/` manifests.
 Its shared skills, references and examples live under `skills/`; both marketplaces target `.`.
 Name the agent connection **Tactus MCP** (config ID `tactus-mcp`) and the DAW-facing
 scripts `TactusMCP.lua` (REAPER), `TactusMCP` (Live) and `TactusMCP.control.js`

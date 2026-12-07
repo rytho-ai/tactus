@@ -50,9 +50,11 @@ def read(*, bridge_path: str | Path, scope: str = 'summary', track_id: str | Non
                    timeout=timeout, connection_id=connection_id, project_id=project_id)
 
 
-def inspect_selection(*, bridge_path: str | Path):
-    """Inspect selected MIDI with a one-use snapshot; coordinates are clip-local beats."""
-    return execute('result = state.selection.inspect()', bridge_path=bridge_path)
+def inspect_selection(*, bridge_path: str | Path, connection_id: str | None = None,
+                      project_id: str | None = None):
+    """Inspect selected MIDI in the guarded target; coordinates are clip-local beats."""
+    return execute('result = state.selection.inspect()', bridge_path=bridge_path,
+                   connection_id=connection_id, project_id=project_id)
 
 
 def update_notes(snapshot, notes, *, bridge_path: str | Path):

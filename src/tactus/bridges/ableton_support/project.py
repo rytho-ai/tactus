@@ -29,15 +29,18 @@ def native(code, bridge_path, **kwargs):
     return ableton.execute(code, bridge_path=bridge_path, **kwargs)
 
 
-def inspect(*, bridge_path):
-    return ableton.read(bridge_path=bridge_path, scope='project')
+def inspect(*, bridge_path, timeout=30):
+    return ableton.read(bridge_path=bridge_path, scope='project', timeout=timeout)
 
 
 def _wait(path, bridge_path):
     deadline = time.monotonic() + 30
-    while time.monotonic() < deadline:
+    while (remaining := deadline - time.monotonic()) > 0:
         try:
-            state = inspect(bridge_path=bridge_path)
+            # A Set switch can retire the selected queue before this read lands.
+            # Leave time for another fresh discovery instead of spending the
+            # whole reopen deadline on that one read. Only inspection retries.
+            state = inspect(bridge_path=bridge_path, timeout=min(1, remaining))
         except (ableton.BridgeError, ableton.BridgeTimeout):
             time.sleep(.1)
             continue  # Read-only inspection may cross a Control Surface reload.
@@ -284,7 +287,7 @@ def export_project(outputs, sample_rate, *, out, bridge_path: str, tempo: float,
     deadline = time.monotonic() + 30
     while time.monotonic() < deadline:
         try:
-            ready = inspect(bridge_path=bridge_path)
+            ready = inspect(bridge_path=bridge_path, timeout=1)
             if ready['runtime_id'] != before['runtime_id'] and not ready['path']:
                 break
         except (ableton.BridgeError, ableton.BridgeTimeout):

@@ -37,7 +37,7 @@ subdirectory or the packaged source. Live and the caller must share the filesyst
 and have write access there. The script creates its local queue when activated.
 Treat this as full trusted Python/native/file access, just like a work's own code.
 Setup does not save, launch or quit Live, or change its Control Surface selection.
-It edits agent-host configuration only with `--host codex`. After updating Tactus,
+It edits agent-host configuration only with `--host codex`, `--host claude` or `--host agy`. After updating Tactus,
 rerun `tactus connect` and restart Live. Differing installed files are backed up.
 
 ## Ordinary Python
@@ -131,7 +131,7 @@ read directly whenever requested. Notifications never replace exact pre-edit che
 ## Existing conversation through MCP
 
 One Tactus MCP server (`tactus-mcp`) serves Live, REAPER and Bitwig. Host registration
-(Codex via `tactus connect --host codex`, other hosts by absolute path) is described
+(Codex, Claude Code or agy via `tactus connect --host HOST`, other hosts by absolute path) is described
 in [REAPER: Connect an existing conversation through MCP](reaper.md#connect-an-existing-conversation-through-mcp).
 The command finds the supported hosts' installed bridge directories; use
 `--live-path /absolute/User Library/Remote Scripts/TactusMCP` for a custom Live
@@ -318,6 +318,10 @@ handles save/open because no usable native Python file-lifecycle API was found o
 Live 11. It needs English menus, Accessibility and a Desktop sidebar entry; other
 platforms/languages need their own adapter. It stages only a UUID-named copy, moves
 that copy into the destination and retains incomplete state on failure.
+
+During Set replacement, lifecycle verification uses short read timeouts and fresh
+bridge discovery within its reopen deadline. A retired queue can time out without
+repeating the save/open action or any musical mutation.
 
 Live has one active Set. Export/rebuild require an explicit dedicated workspace and
 `replace_active_set=True`, save recovery before replacing it and keep writable copies
