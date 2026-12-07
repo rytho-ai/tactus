@@ -6,10 +6,10 @@ REAPER and Ableton Live pass requests through local files; Bitwig Studio uses a 
 
 ## Install and connect
 
-First [install Tactus from this repository](../README.md#install) and your chosen coding-agent CLI (Codex, Claude Code or agy). From the checkout, add the optional MCP dependency to the CLI installation and register the connection:
+First [install Tactus from this repository](../README.md#install) and your chosen coding-agent CLI (Codex, Claude Code or agy). Add the optional MCP dependency to the global CLI installation and register the connection:
 
 ```bash
-uv tool install --python 3.12 --force '.[mcp]'
+uv tool install --python 3.12 --force "tactus[mcp] @ git+https://github.com/rytho-ai/tactus.git@main"
 # Choose the host you use; repeat for additional hosts:
 tactus connect --host codex
 tactus connect --host claude

@@ -116,10 +116,12 @@ return {"sample_rate": 48000, "outputs": {"loop": loop, "mix": mix}, "map": {
 rooted at `DIR`, even when it is inside another checkout). Git must be installed and on
 PATH; initialization failures are reported as `init_failed` with phase `git`.
 Initialization creates no commit: write and commit the source before the first render.
-Install once with
-`uv tool install --python 3.12 --editable TACTUS_CHECKOUT`; use
-`tactus init DIR --tactus-path TACTUS_CHECKOUT` during local development, or pin a published
-revision with `--tactus URL@REV`. Inside the work, plain `tactus ...` uses its locked environment.
+Install the CLI from a published Git revision as described in
+[install and select a work](project-commands.md#install-and-select-a-work); default
+`init` pins the running Git installation’s exact source revision. Use an editable
+installation and `--tactus-path TACTUS_CHECKOUT` for deliberate local development,
+or select another published revision with `--tactus URL@REV`. Inside the work, plain
+`tactus ...` uses its locked environment.
 New works depend on plain `tactus`. Add `--models` (or use `init(models=True)`)
 to opt into learned models; `--no-models` explicitly selects the default. Model weights
 are downloaded only on explicit download/load or first inference. A work owns its uv
@@ -434,7 +436,7 @@ errors are documented in the
 
 ## Measuring audio
 
-Start at `tactus listen --help` to list categories (`join`, `level`, `rhythm`, `spectral`), then
+Start at `tactus listen --help` to list categories (`join`, `level`, `pitch`, `rhythm`, `spectral`), then
 `tactus listen CATEGORY --help` to list that category's analyses, then
 `tactus listen CATEGORY NAME --help` for its parameters, result fields, units and
 definitions — read definitions there, not here. Run with
@@ -471,7 +473,8 @@ if it played throughout. This says which part dominates, not whether the balance
 ### Analysis coordinates and images
 
 Current builtins return `result["schema"]` in Python, or `report["result"]["schema"]`
-in CLI JSON, also with `--brief`. Check `schema.version` (1, or 2 when a selector uses
+in full CLI JSON. `--brief` omits `result.schema` from stdout; saved `--out` records
+retain it. Check `schema.version` (1, or 2 when a selector uses
 `slice` or `end`, today only `rhythm.beats`); older runtimes
 and project-defined analyses may omit it. Missing declarations remain unknown: consult
 the selected implementation before making a coordinate-dependent decision.

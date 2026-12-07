@@ -14,9 +14,12 @@ Installed with the current Tactus runtime:
 | `tactus.fx` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-fx) and the MIDI/plugin notes below. |
 | `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
 | `tactus.listen.analysis` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [measure](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
-| `tactus.synth`, `tactus.devices` | Synthesis blocks and a physical piano model; a sampler, pads and a step sequencer | [Synthesis](synth.md) and [Devices](devices.md). |
+| `tactus.synth`, `tactus.devices` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](synth.md) and [Devices](devices.md). |
 | `tactus.bridges.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](reaper.md): setup, explicit live state, completion and handoff. |
 | `tactus.bridges.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](ableton.md): setup, explicit data, completion and native API limits. |
+| `tactus.bridges.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
+| `tactus.daw` | Shared handoff/push/adopt boundaries and explicit retained-edit overrides | [DAW workflow](../daw/SKILL.md): host-specific limits and opting into override resolution in the work. |
+| `tactus.dawproject` | Audio/MIDI file exchange with constant tempo/meter and markers | [DAWproject exchange](../daw/SKILL.md#2-unified-cross-daw-workflow-tactusdaw--tactusdawproject): supported data, embedded audio and conversion limits. |
 | `tactus.timemap` | Checking and converting a render's time map | [The time map](runtime.md#the-time-map-optional): frames of an output, validated at `run`. |
 | NumPy | Audio arrays, synthesis, slicing, mixing, modulation and event data | Views can alias their source; preserve caller arrays. Align a per-frame curve with stereo as `curve[:, None]`. |
 | SciPy | Filters, resampling, FFT/STFT, interpolation and numerical algorithms | Set the time axis explicitly for frames-first audio. Carry filter state for continuity; zero-phase filtering has different timing from a causal filter. |
@@ -26,6 +29,10 @@ Installed with the current Tactus runtime:
 | Mido (`mido`) | MIDI messages and files | MIDI track delta ticks versus absolute render seconds below. It does not synthesize sound. |
 | pyqmdsp | QM-DSP beat analysis | Tactus exposes beat tracking through `analysis.rhythm.beats`. Beat estimates are not downbeats or exact transient boundaries. |
 | Numba | Compile sequential numerical loops | [DSP acceleration](../compose/SKILL.md#custom-pythonnumba-dsp--sound-design): compilation/cache cost, supported types and measured benefit. |
+
+Learned audio-model adapters are optional. Use the [model reference](../listen/references/models.md)
+for capability-specific extras, work-owned CPU sources, weight lifecycle and vector-space
+checks; installing plain Tactus does not install their dependency stacks or download weights.
 
 Other libraries are welcome. Add them with `uv add PACKAGE` in the work so its lock records
 them. Librosa is optional via `uv add "tactus[librosa]"`; builtin Tactus analyses do not require

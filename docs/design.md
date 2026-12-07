@@ -24,7 +24,7 @@ Outputs 共用一個 sample rate，可有不同長度；可以是 mix、stems �
 
 **執行環境選擇：**launcher 與 CLI 共用 project selection，依序採用明確 `--project`、父 launcher 傳遞的 work、可辨識的 uv `.venv` owner，最後才由 cwd 找最近的專案；單純 activate 不覆蓋 cwd 選擇，檔案參數仍以呼叫 cwd 解析。這避免 `uv run --project WORK` 保留 cwd 時跳回另一個 runtime。自訂／共享環境明確使用 `--project`，不靠自動猜測；`doctor` 顯示選擇結果。見 [環境選擇](../skills/references/project-commands.md#selecting-a-works-environment)。
 
-**原生依賴的建置與診斷：**checkout 與 `init` 生成的作品設定替 pyqmdsp／pytimestretch 加入隔離的 CMake build dependency，並使用暫存 build directory，避免 PATH 上的 Intel CMake 或先前的 CMake cache 產生標為 arm64、實際卻是 x86_64 的套件。不寫死 CPU 架構，建置工具跟隨選定的 Python／平台。`init` 維持只建立設定與 lock；`doctor` 在選定環境的獨立 subprocess 實際測試 QM-DSP 與三個 stretch engine，回報 Python 架構與各項結果，錯誤、崩潰或逾時以非零 exit code 表示，不自動修復。舊作品手動採用建置設定，不改動其 source pin；這不是整個 DSP 套件的完整驗證。見 [診斷與修復](../skills/references/project-commands.md#native-dependency-health-and-recovery)。
+**原生依賴的建置與診斷：**checkout 與 `init` 生成的作品設定替 pyqmdsp／pytimestretch 加入隔離的 CMake build dependency，並使用暫存 build directory，避免 PATH 上的 Intel CMake 或先前的 CMake cache 產生標為 arm64、實際卻是 x86_64 的套件。不寫死 CPU 架構，建置工具跟隨選定的 Python／平台。`init` 維持只建立設定與 lock；`doctor` 在選定環境的獨立 subprocess 實際測試 Pedalboard、QM-DSP 與三個 stretch engine，回報 Python 架構與各項結果，錯誤、崩潰或逾時以非零 exit code 表示，不自動修復。舊作品手動採用建置設定，不改動其 source pin；這不是整個 DSP 套件的完整驗證。見 [診斷與修復](../skills/references/project-commands.md#native-dependency-health-and-recovery)。
 
 **作品檢查設定：**`init` 在作品的 `pyproject.toml` 寫入可自行修改的本地 pytest／Ruff 預設：recursive checks 略過 runs、excerpts、pool、analyses、exports 與 Git 恢復用的 worktree，Ruff 規則屬於作品本身，不繼承外層 repo 的 lint policy。pytest／Ruff 不是 runtime dependencies；需要固定版本時加入作品的 dev group。舊作品手動合併設定，runtime lock 不隨之升級。見 [作品測試與 lint](../skills/references/project-commands.md#test-and-lint-a-work)。
 
@@ -124,15 +124,15 @@ normalized 0..1 數值；原生 Lua 保留其他 chain、routing 與創作操作
 ### 既有 Agent 對話：可選 MCP 入口
 
 `tactus[mcp]` 以官方 Python SDK 提供一個 stdio server；`tactus-mcp` 不帶參數時
-同時找 REAPER 與 Live 的常見安裝目錄，提供 `reaper_status`／`reaper_execute` 和
-`ableton_status`／`ableton_execute` 四個原生工具，以及唯讀的 `tactus_connections`
+同時找 REAPER、Live 與 Bitwig 的常見安裝目錄，每個 DAW 提供 status／execute
+兩個原生工具（共六個），以及唯讀的 `tactus_connections`
 目標清單。每個運行中的 bridge 有獨立佇列與短命 `connection_id`；REAPER bridge
 離開時移除 heartbeat 與空佇列，仍有未讀回覆的佇列保留，不丟失晚到結果；REAPER 可列出
 同一程序的工程分頁，Live 回報該程序的作用中 Set。`project_id` 是當次執行期間的
 工程身分，不是檔案路徑或持久同步鍵。明確目標在原生程式開始前核對；REAPER 目標
 分頁必須仍是作用中分頁，Live Set 不得已切換，否則拒絕執行。舊版固定佇列仍可
 供未指定目標的單一橋接使用，但不接受明確目標，必須重載 bridge 才能安全使用新能力。
-每個程序各有自己的呼叫佇列；一個程序未啟動或忙碌不阻塞其他程序。非標準安裝分別用 `--reaper-path DIR`、`--live-path DIR`
+每個程序各有自己的呼叫佇列；一個程序未啟動或忙碌不阻塞其他程序。非標準安裝分別用 `--reaper-path DIR`、`--live-path DIR`、`--bitwig-path DIR`
 指定。MCP 只提供 host 的工具入口，原生執行仍由同一個 bridge 負責；普通
 Python 用法沒有 MCP dependency。理由是使用者可在原本的 coding-agent 對話中取得
 REAPER 上下文與操作能力，音樂邏輯仍由 Agent 撰寫普通 Python／Lua，不需要另一個
@@ -176,13 +176,13 @@ server 的 mid-session reload 依各 host 支援，不承諾所有 coding agents
 Live 自己決定顯示的 Undo 名稱，caller 的 label 不改名原生 Undo。並非所有動作
 都可 Undo。物件 ID 只供當次 Live 使用，寫入前仍須核對實際目標與相關狀態。
 
-MCP 沿用同一個 optional entry；預設兩種 DAW 都可用，`tactus-mcp live`／
+MCP 沿用同一個 optional entry；預設三種 DAW 都可用，`tactus-mcp live`／
 `tactus-mcp reaper` 保留只載入單一 DAW 的用法，舊的 `--ableton-path`／
 `--resource-path` 啟動參數也保留相容。SDK、序列化與 cancellation 的責任維持在
 MCP 層，普通 Python 不依賴 MCP。Status 提供 Live／內嵌
 Python 版本、工程、選中 track／device 與 detail clip；不宣稱取得所有 GUI 選取範圍。
 
-`TactusBridge/state.py` 統一讀取原生狀態；普通 Python 的 `ableton.read`、MCP status、
+`TactusMCP/state.py` 統一讀取原生狀態；普通 Python 的 `ableton.read`、MCP status、
 工程往返及選取 MIDI 的檢查都使用它。預設 summary 只列工程／音軌名稱與 ID、播放與
 選取資訊，不讀 MIDI vectors 或裝置參數值；track／notes／device scopes 按需要讀細節，
 project scope 保留原本完整工程比對的欄位。明確 runtime ID 失效時回報錯誤，不改選
@@ -366,7 +366,7 @@ MV、互動作品與現場演出用到的功能是同一個介面的三個部分
 
 Tactus 以少數 base dependencies 涵蓋常用工作，其餘算法自有或由作品選裝。Base environment 包含 NumPy、SciPy、SoundFile、Numba、Pedalboard、pytimestretch、pyqmdsp 與 Mido，讓 production code 可以直接使用。Librosa 以 `tactus[librosa]` optional extra 提供，預設不安裝，內建分析也不呼叫它；作品以 `uv add "tactus[librosa]"` 選裝，開發比對用 `uv run --extra librosa pytest -m reference`；dev 額外安裝 pytest／Ruff。Global CLI 與作品環境分開，extra 不自動帶入新作品。Pyloudnorm 不在任何 dependency group；loudness 以保存的獨立參考答案、數學測試與 EBU 素材驗證。這是可用性上的產品選擇，不宣稱每個套件在數學上都不可取代，套件選定也不代表 runtime 已完成整合。
 
-Python 要求 `>=3.12`，不預先限制未來的 minor version；實際可安裝範圍也受依賴套件支援影響。Checkout 的 `.python-version` 只選擇開發預設 3.12，作品可選擇 3.13 以共用其他套件的環境。Pedalboard 要求 `>=0.9.26`：此版包含 [Linux wheel CPU 相容性修正](https://github.com/spotify/pedalboard/releases/tag/v0.9.26)，以 AVX baseline 編譯，解決舊 cp313 wheel 在不支援 AVX-512 的 CPU 上崩潰的問題，因此不再用 Python 上限避開它。驗證方式見 [development](development.md)。
+Python 要求 `>=3.12`，不預先限制未來的 minor version；實際可安裝範圍也受依賴套件支援影響。Checkout 的 `.python-version` 只選擇開發預設 3.12，作品可選擇 3.13 以共用其他套件的環境。Pedalboard 固定至 OpenMIRLab fork 的 `0ed536d038a8d270b61779db1242e3c0c301415c`，從 Git source 建置；同版號的 Spotify PyPI wheel 不提供這裡的 automation、bus 與 configuration API。舊版 Linux wheel CPU 問題是歷史背景，不是目前安裝來源；建置先決條件與四平台 CI 定義見 development。驗證方式見 [development](development.md)。
 
 | 工作 | 目前做法 | 理由與邊界 |
 | --- | --- | --- |
@@ -375,9 +375,9 @@ Python 要求 `>=3.12`，不預先限制未來的 minor version；實際可安�
 | Audio file I/O | SoundFile | 採用既有編解碼能力；Tactus 處理必要的資料與工具銜接。 |
 | Loudness 與音訊分析 | 自有 NumPy／SciPy 算法 | 維護既有數值定義、API 與比對測試；librosa 選裝並可用於比對；pyloudnorm 的參考答案已固定為一般測試。 |
 | 拍點與速度估計 | `pyqmdsp`（固定 Git revision `09b36d6`）+ `tactus.analysis.rhythm.beats` | 直接使用 qm-dsp，不依賴 Vamp。Tactus 只轉換 JSON 格式，空結果為 `bpm: null`；聲道平均、分幀、參數與時間換算由套件負責。只提供 beats，不提供 downbeats。 |
-| 效果與 VST3 | Pedalboard + `tactus.fx` | `set_param` 依單位對到最近的合法值，`process_automated` 以分段處理 automation、tail 與延遲，`render_instrument` 以暖機消除起始雜訊並回傳 Tactus layout。曲線與音色由作品決定；盲聽中內建 reverb 勝過自寫。External sidechain 是已知缺口，不宣稱普遍 plugin 相容；部分 VST（如 OB-Xf）不可逐 sample 重現。 |
+| 效果與 VST3 | Pedalboard + `tactus.fx` | `set_param` 依單位對到最近的合法值，`process_automated` 以分段處理 automation、tail 與延遲，`render_instrument` 以暖機消除起始雜訊並回傳 Tactus layout。曲線與音色由作品決定；盲聽中內建 reverb 勝過自寫。`fx.process_buses` 可明確連接 sidechain，仍需逐個外掛驗證 bus layout，不宣稱普遍 plugin 相容；部分 VST（如 OB-Xf）不可逐 sample 重現。 |
 | Standard MIDI File 交換 | Mido | 例如 `sfizz_render` 需要 `.mid` 檔；沒有 MIDI 套件時 Agent 會各自手寫 SMF writer，因此預設安裝。Notes、controllers 與 transformations 仍由 Python 決定；Mido 不成為 composition model。 |
-| Time stretch／pitch shift | `pytimestretch`（固定 Git revision `e43cc6d`，GPL-2.0-only） | 直接接受與回傳 NumPy，提供 Rubber Band 4.0（R3）與 Signalsmith 兩個 backend，由作品明確選擇；不自動限幅，headroom 由作品負責。不需要外部 `rubberband` 執行檔，也不另加 `tactus.stretch` 包裝。`extreme_stretch`（PaulStretch）是可選的創作處理：長度只是近似值，每個 process 內依呼叫順序固定亂數。此 revision 因 libpaulstretch 為 GPL-2.0-only，不能與 Pedalboard 的 GPLv3 一起對外發佈，目前只在內部使用。 |
+| Time stretch／pitch shift | `pytimestretch`（固定 Git revision `e43cc6d`，GPL-2.0-only） | 直接接受與回傳 NumPy，提供 Rubber Band 4.0（R3）與 Signalsmith 兩個 backend，由作品明確選擇；不自動限幅，headroom 由作品負責。不需要外部 `rubberband` 執行檔，也不另加 `tactus.stretch` 包裝。`extreme_stretch`（PaulStretch）是可選的創作處理：長度只是近似值，每個 process 內依呼叫順序固定亂數。既有紀錄指出 libpaulstretch 的 GPL-2.0-only 與 Pedalboard GPLv3 有整合授權疑慮；本輪未重新審查授權，也未因公開 source 而將此問題標為已解決。 |
 
 **VST 延遲與連續處理：**`fx.process_automated` 先以靜音讓外掛穩定回報延遲並重設一次，之後連續處理所有區塊並補出緩衝中的音訊；起始延遲由 Pedalboard 補償。未修改的 LSP 1.2.35 Limiter 在 mono／stereo、44.1／48 kHz、兩個外掛串接與短區塊下，透明設定的輸出逐 sample 相同。Automation 若改變外掛回報的延遲會明確報錯；未回報的延遲與其他外掛需個別驗證。見 [延遲測試](../tests/test_fx_latency.py)。
 
@@ -398,7 +398,7 @@ Audio handoff 明確處理 sample rate、channel layout、dtype 與 output encod
 
 自有 DSP 的有限實驗支持 Python／Numba 實作與 native／WASM 輸出的可行性，但尚未形成通用 export pipeline。驗證移植算法時要涵蓋時變參數、state 與 block boundaries；參考輸出本身也可能有錯，不能只因符合單一 golden 就宣稱正確。
 
-**尚未定案：**外掛的動態／未回報延遲、external sidechain 與更廣泛的 plugin 相容性；自有 DSP 的可攜 state／buffer 約定與 native export 工具鏈；公開發佈前如何解決 pytimestretch（GPL-2.0-only）與 Pedalboard（GPLv3）的授權衝突。Rubber Band baseline 不代表所有素材與比例下的品質排名。只有真實需求暴露缺口時，才重新比較 Symusic／MusPy、Signalsmith 或自製 host；DawDreamer 保留為參考。
+**尚未定案：**外掛的動態／未回報延遲、不同 sidechain bus layout 與更廣泛的 plugin 相容性；自有 DSP 的可攜 state／buffer 約定與 native export 工具鏈；既有紀錄中 pytimestretch（GPL-2.0-only）與 Pedalboard（GPLv3）的授權疑慮仍需獨立審查。Rubber Band baseline 不代表所有素材與比例下的品質排名。只有真實需求暴露缺口時，才重新比較 Symusic／MusPy、Signalsmith 或自製 host；DawDreamer 保留為參考。
 
 ## 試聽：Offline、stateful、候選隔離
 
@@ -436,6 +436,7 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 - `spectral`：`spectrum`、`band_levels`、`centroid`、`peaks`、`stft`、`bandwidth`、`rolloff`、`flatness`、`mel`、`chroma`、`mfcc`、`cqt`、`vqt`、`tuning`、`note_candidates`。
 - `rhythm`：`beats`、`onset_strength`、`onsets`、`tempogram`。
 - `join`：`seams`、`fades`、`onset_phase`。
+- `pitch`：`pyin`、`note_check`、`pitch_class_fit`。
 
 數值定義、單位與限制由 [analysis 文件](analysis.md) 維護；以下只記錄設計邊界。
 

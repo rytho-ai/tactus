@@ -39,12 +39,17 @@ Turn a musical need into verified local audio or a tested VST bundle with explic
 1. **Choose & download:** Consult [VST sources](references/vst-sources.md) for reviewed free builds matching OS, CPU architecture, and format (VST3/AU). Keep full free editions distinct from trials; retain version, URL, SHA-256, license, and required factory data.
 2. **Test in an isolated Tactus run:** Declare the bundle with `tool()` and verify actual audio output (compare MIDI note vs no-note control for instruments; wet vs dry for effects) — parameter enumeration alone does not prove it makes sound:
    ```python
+   from mido import Message
    from pedalboard import load_plugin
    from tactus import fx, tool
 
    inst = load_plugin(str(tool("/absolute/path/to/Synth.vst3")))
    print(fx.format_table(fx.describe(inst)))
-   audio = fx.render_instrument(inst, [(0.0, 60, 1.0, 0.8)], duration=2.0, sample_rate=48_000)  # (start_s, pitch, duration_s, velocity)
+   messages = [Message("note_on", note=60, velocity=100, time=0.0),
+               Message("note_off", note=60, velocity=0, time=1.0)]
+   audio = fx.render_instrument(inst, messages, duration=2.0, sample_rate=48_000)
    ```
+   Message times are absolute seconds; this API takes MIDI messages, not sampler
+   `(start_s, pitch, duration_s, velocity)` note tuples.
    See [Plugin helpers](../references/runtime.md#helpers-from-tactus-import-fx).
 3. **Report scope honestly:** Label OS, architecture, format, and checks actually run (a Linux VST3 pass does not certify macOS AU). Keep audio and VST catalogs maintained separately in `references/audio-sources.md` and `references/vst-sources.md`.

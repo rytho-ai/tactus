@@ -35,9 +35,12 @@ my_song/
 | Overall signal flow, CLI parameters, active DAW overrides | `song.py` |
 | External sample refs (`sha256:...`), VST paths (`tool()`), licenses | `materials.py` (raw files + `provenance.json` in `materials/`) |
 | Tempo, meter, section lengths, chords, melodies, drum patterns | `score/` (or `score.py`) |
-| One instrument's timbre, synth patch, or per-track FX | `voices/<part>.py` (editing only invalidates that `@stage`) |
+| One instrument's timbre, synth patch, or per-track FX | `voices/<part>.py` (stages depending on that source are recomputed) |
 | Stem balance, sidechain ducking, bus FX, master loudness | `mix.py` |
 | Recent renders, deliverables, A/B pages, measurement reports | `runs/`, `exports/`, `auditions/`, `analyses/` |
+
+Source tracing can conservatively invalidate more stages when dynamic imports or
+opaque state prevent precise attribution; see [stage reuse](../../references/runtime.md#reusing-unchanged-stages).
 
 ## Keeping `materials.py` clean
 

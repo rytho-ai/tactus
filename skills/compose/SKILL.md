@@ -28,7 +28,7 @@ my_song/
 from pathlib import Path
 from tactus import RenderResult, load_audio, stage
 from tactus.daw import resolve_audio, resolve_midi
-from tactus.dsp import fit_loudness
+from tactus.dsp import fit_loudness, gain
 from tactus.timing import Clock
 
 
@@ -44,7 +44,7 @@ def render(*, bpm: float = 120.0, lead_db: float = 0.0) -> RenderResult:
     work_dir = Path(__file__).parent
 
     lead_notes = resolve_midi(work_dir, "lead", generated_lead_notes)["notes"]
-    lead = render_lead(lead_notes, sr, frames)
+    lead = gain(render_lead(lead_notes, sr, frames), lead_db)
     mix = fit_loudness(lead, sr, target_lufs=-14.0)
 
     time_map = {"outputs": {"mix": {"grid": clock.grid(1, 8)}}}

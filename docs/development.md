@@ -128,8 +128,9 @@ Tracked docs, examples and tests hold the usage contracts and verification neede
 checkout. Keep exploratory scripts, raw benchmark reports and temporary experiments locally;
 promote required regression inputs into `tests/fixtures/` and maintained examples into `examples/`.
 
-The previous [tactus-daw](https://github.com/rytho-ai/tactus-daw) implementation is a reference
-for tested mechanisms. This repository is the active Tactus product, formerly `tactus-code`.
+The former `rytho-ai/tactus-daw` implementation is historical context; its old public
+URL returned 404 on 2026-12-04. Use this repository's maintained bridge source and tests
+for current mechanisms. This repository is the active Tactus product, formerly `tactus-code`.
 
 ## Installation choices
 
@@ -189,6 +190,10 @@ The Claude marketplace command validates the catalog. The plugin check reports t
 `CLAUDE.md` is not loaded as plugin context: that file imports repository development
 instructions, while installed guidance is carried by `skills/`. This expected warning
 means `--strict` is reserved for the marketplace check here.
+The installed validator also reports separate plugin-directory submission diagnostics
+for the missing product license and Claude listing icon. They do not fail the default
+local-plugin validation profile; `--profile directory` is a different publication gate.
+Do not infer directory publication readiness from this local check.
 
 Antigravity likewise warns that repository `AGENTS.md` is not loaded as plugin rules.
 

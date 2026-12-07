@@ -17,21 +17,6 @@ for built-in and custom operations.
 
 ## Install and select a work
 
-A global `tactus` executable is optional. From a checkout, start without one:
-
-```bash
-uv run tactus init ../my-work --tactus-path .
-cd ../my-work
-uv run tactus doctor
-```
-
-From another directory, use `uv run --project /path/to/tactus tactus init /path/to/work
---tactus-path /path/to/tactus` on one command line. Inside a work, `uv run tactus ...`
-is the direct alternative whenever the shell reports `tactus: command not found`.
-Use `uv run python script.py` for work scripts; a bare `python3` may point at an old
-or incompatible system installation. Global tool installation and PATH setup are
-separate from installing the agent plugin.
-
 For a fixed global installation, replace `FULL_COMMIT` with the chosen published commit SHA:
 
 ```bash
@@ -44,6 +29,20 @@ The tool is installed from Git, so editing or switching a development checkout c
 change it. `init` pins the same commit in the work. Use `--force` when replacing an existing
 tool installation. This fixes the Tactus source revision; the work's `uv.lock` fixes its
 full dependency environment.
+
+For a checkout-only development path, a global executable is optional:
+
+```bash
+uv run tactus init ../my-work --tactus-path .
+cd ../my-work
+uv run tactus doctor
+```
+
+From another directory, use `uv run --project /path/to/tactus tactus init /path/to/work
+--tactus-path /path/to/tactus` on one command line. `uv run tactus ...` is the direct
+alternative when no global CLI is installed. Use `uv run python script.py` for work
+scripts so the selected interpreter and dependencies match the work. Runtime and
+agent-plugin installation remain separate.
 
 For a development checkout:
 
@@ -133,9 +132,9 @@ sudo apt-get install -y pkg-config libsndfile1 libx11-dev libxrandr-dev \
 ```
 
 macOS needs Xcode command-line tools; Windows needs a configured MSVC C++ toolchain.
-These prerequisites do not establish validation on every platform. The native
-integration in this revision is exercised on macOS arm64; CI declares the other
-platform jobs separately. Preserve the Git source and full commit when updating a
+These prerequisites do not establish validation on every platform. CI configures cold
+native-build jobs for Linux x64, Windows x64, macOS arm64 and macOS Intel; check the
+results for the exact revision you install. Preserve the Git source and full commit when updating a
 work deliberately; installing Spotify's same-numbered PyPI release does not provide
 the fork's curves, buses or configuration API.
 
@@ -193,7 +192,7 @@ tactus doctor
 These settings change the build cache identity, avoiding wheels built under the
 old configuration; do not clear the entire uv cache. They require a uv version
 supporting `extra-build-dependencies` and `config-settings-package` (verified with
-uv 0.12.0). A work pinned to older Tactus will still have the old metadata-only
+uv 0.13.12). A work pinned to older Tactus will still have the old metadata-only
 `doctor`; upgrade that pin deliberately to use the native checks. Neither `doctor`
 nor updating the global launcher changes a work's dependencies automatically.
 CMake is a build tool, not a runtime dependency. Global `uv tool install` environments
