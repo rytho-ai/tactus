@@ -261,3 +261,22 @@ def test_bitwig_push_refuses_track_bank_overflow_before_mutation(monkeypatch, tm
     with pytest.raises(ValueError, match="32-track bank"):
         daw.push(to="bitwig", path=tmp_path,
                  midi_tracks=[{"name": "overflow", "notes": [], "duration_beats": 4}])
+
+
+@pytest.mark.parametrize('host,native', [('reaper', reaper), ('live', ableton)])
+def test_adopt_preserves_explicit_target_guards_before_saving(tmp_path, monkeypatch, host, native):
+    """Selection helpers must forward guards to the actual native execution boundary."""
+    calls = []
+
+    def reject_stale_target(code, **kwargs):
+        calls.append(kwargs)
+        assert kwargs.get('connection_id') == 'chosen-connection'
+        assert kwargs.get('project_id') == 'stale-project'
+        raise native.BridgeError('Target project changed')
+
+    monkeypatch.setattr(native, 'execute', reject_stale_target)
+    with pytest.raises(native.BridgeError, match='Target project changed'):
+        daw.adopt(from_daw=host, path=tmp_path, kind='midi', track_key='lead', work_dir=tmp_path,
+                  connection_id='chosen-connection', project_id='stale-project')
+    assert len(calls) == 1
+    assert not (tmp_path / '.tactus/daw-overrides').exists()

@@ -64,7 +64,10 @@ or detected tool-filtered entries are preserved for you to inspect. Tool policie
 applied elsewhere by a host still require checking the tools available in that session.
 `configured` describes registration; it does not prove a running DAW connection.
 A CLI/configuration error or timeout is reported without echoing potentially secret
-configuration contents. A successful `add` is inspected again before reporting success.
+configuration contents. A successful `add` is inspected again before reporting success. Registration
+preserves the CLI's normal tool approval rules. Native `execute` calls still need
+host approval; an unattended policy that cannot approve tools can block editing
+even when registration, discovery and status reads work.
 
 All three hosts use the same seven tools: `tactus_connections`, `reaper_status`,
 `reaper_execute`, `ableton_status`, `ableton_execute`, `bitwig_status`, and
