@@ -1,12 +1,12 @@
-"""Observe sound through DSP analysis and optional ML models.
+"""Audition audio views and observe sound through DSP analysis and optional ML models.
 
-analysis and models are independent lazy namespaces. Importing listen does not
+analysis, models and views are independent lazy namespaces. Importing listen does not
 load SciPy signal, Torch, model weights or optional inference packages.
 """
 
 from importlib import import_module
 
-__all__ = ["analysis", "models"]
+__all__ = ["analysis", "models", "views"]
 
 
 def __getattr__(name):

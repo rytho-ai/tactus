@@ -23,7 +23,8 @@ import tactus
 assert 'listen' in dir(tactus)
 assert 'tactus.listen' not in sys.modules
 from tactus import listen
-assert {'analysis', 'models'} <= set(dir(listen))
+assert {'analysis', 'models', 'views'} <= set(dir(listen))
+assert 'tactus.listen.views' not in sys.modules
 assert 'tactus.listen.analysis' not in sys.modules
 assert 'tactus.listen.models' not in sys.modules
 from tactus.listen.models import Clap, FineLAP, SparseSteering
@@ -31,6 +32,8 @@ for model in (Clap(), FineLAP(), SparseSteering()):
     assert not model.is_loaded
 assert 'tactus.listen.analysis' not in sys.modules
 assert 'scipy.signal' not in sys.modules
+assert listen.views.side([[1, -1]], 48000).tolist() == [[1, 1]]
+assert 'tactus.listen.analysis' not in sys.modules
 assert all(name not in sys.modules for name in ('torch', 'transformers', 'muq', 'steerable_retrieval'))
 """,
         ],

@@ -1,13 +1,32 @@
 ---
 name: listen
-description: Measure and semantically evaluate audio in Tactus. Use for objective signal metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam click checks), writing custom `tactus listen` analyses, and semantic audio-text/similarity models (CLAP, CLAP2, AudioSet, event localization).
+description: Audition filtered audio, measure signals and evaluate sounds semantically in Tactus. Use for objective signal metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam click checks), writing custom `tactus listen` analyses, and semantic audio-text/similarity models (CLAP, CLAP2, AudioSet, event localization).
 ---
 
-# Listen: Measure & Semantically Evaluate Audio
+# Listen: Audition, Measure & Semantically Evaluate Audio
 
 Use `tactus.listen` to gather both **objective signal measurements** (`tactus.listen.analysis`) and **semantic audio-model evidence** (`tactus.listen.models`). Models and metrics report observations; listening and the author decide musical quality.
 
 *Boundary:* `listen` owns offline audio-buffer inspection (loudness, pitch, spectral peaks, loop/seam click checks, model scoring). Runtime playback, time maps, and live segment switching belong to [interactive](../interactive/SKILL.md).
+
+## Audition a passage (`tactus.listen.views`)
+
+For playable audio, use the Python views on a decoded array. Compare the same time span
+against the original. Each result keeps the input shape and clock without normalization.
+
+```python
+from tactus.listen import views
+
+hits = views.percussive(mix, sr)               # can include consonants and plucks
+low_hits = views.lowpass(hits, sr, cutoff_hz=150)
+highs = views.highpass(mix, sr, cutoff_hz=6000)
+pitched = views.harmonic(mix, sr)             # mix minus hits
+edges = views.attacks(mix, sr, duration_ms=20) # gaps stay silent
+difference = views.side(stereo, sr)           # (L-R)/2 in both ears, stereo only
+```
+
+Use `rhythm.onsets` for timestamps. Treat the harmonic and percussive views as
+listening aids with leakage. They do not isolate specific instruments.
 
 ## 1. Objective signal measurements (`tactus.listen.analysis`)
 

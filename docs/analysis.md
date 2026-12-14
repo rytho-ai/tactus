@@ -10,6 +10,7 @@ Python functions for arrays; the author decides how the results affect the work.
 Discover categories with `tactus listen --help`, then use category/command `--help` for
 available analyses, parameters and exact definitions in the installed version.
 
+- [Playable listening views](#playable-listening-views)
 - [One-shot note candidates](#one-shot-note-candidates)
 - [Data schema](#data-schema)
 - [Beat analysis](#beat-analysis)
@@ -83,6 +84,37 @@ acoustic boundary guarantees. See the [WSTAG example](../examples/audio-models/R
 The checkout binds Torch, TorchAudio and its explicit TorchVision dependency to CPU
 wheels on Linux/Windows. Individual works own their uv source/index configuration.
 New works remain plain Tactus unless models are explicitly requested.
+
+## Playable listening views
+
+Use these Python functions to hear a signal alongside the original. Each returns a new
+float64 array with the same frame count, sample rate and layout, without normalization.
+Pass finite real samples shaped `(frames,)` or `(frames, channels)` and a positive integer
+sample rate in Hz. All six work offline with the base installation.
+
+```python
+from tactus.listen import views
+
+lows = views.lowpass(audio, sr, cutoff_hz=150)
+highs = views.highpass(audio, sr, cutoff_hz=6000)
+hits = views.percussive(audio, sr)
+pitched = views.harmonic(audio, sr)
+edges = views.attacks(audio, sr, duration_ms=20)
+difference = views.side(stereo, sr)
+```
+
+- Each pass filter starts from silence and uses a two-pole Butterworth response.
+  Choose a cutoff strictly between zero and half the sample rate. Phase can change.
+- Harmonic/percussive separation compares local medians across time and frequency.
+  A shared soft mask preserves channel relationships. The two views sum to the input
+  within rounding error. Plucks and consonants can enter the percussive view and
+  resonant drums can remain in the harmonic view. Neither identifies instruments.
+- Attacks keeps short windows on the original timeline. Each channel contributes
+  onset candidates, refined to a local rise within 10 ms. The default 20 ms includes
+  up to 5 ms before the rise. Overlapping windows use the larger gain. Soft hits can
+  disappear and close hits can merge. Use `rhythm.onsets` for timestamps.
+- Side requires two channels and plays `(left - right) / 2` equally in both ears.
+  Identical channels yield silence. Keep the result stereo for comparison.
 
 ## One-shot note candidates
 
