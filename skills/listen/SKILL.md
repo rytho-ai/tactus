@@ -11,22 +11,27 @@ Use `tactus.listen` to gather both **objective signal measurements** (`tactus.li
 
 ## Audition a passage (`tactus.listen.views`)
 
-For playable audio, use the Python views on a decoded array. Compare the same time span
-against the original. Each result keeps the input shape and clock without normalization.
+Use built-ins for defined signal operations. They preserve layout and length without
+normalization. Filters can change phase. Reverse and varispeed remap time.
 
 ```python
 from tactus.listen import views
 
-hits = views.percussive(mix, sr)               # can include consonants and plucks
-low_hits = views.lowpass(hits, sr, cutoff_hz=150)
-highs = views.highpass(mix, sr, cutoff_hz=6000)
-pitched = views.harmonic(mix, sr)             # mix minus hits
-edges = views.attacks(mix, sr, duration_ms=20) # gaps stay silent
-difference = views.side(stereo, sr)           # (L-R)/2 in both ears, stereo only
+lows = views.lowpass(mix, sr, cutoff_hz=150)
+band = views.bandpass(mix, sr, frequency_hz=1000, q=2)
+cut = views.peak(mix, sr, frequency_hz=3000, gain_db=-3)
+residual = views.difference(mix, sr, reference=cut)
+sides = views.side(stereo, sr)
+slow = views.varispeed(mix, sr, speed=0.5)
 ```
 
-Use `rhythm.onsets` for timestamps. Treat the harmonic and percussive views as
-listening aids with leakage. They do not isolate specific instruments.
+Use `highpass`, `notch`, `low_shelf` or `high_shelf` for other responses. Monitor stereo
+`left`, `right`, `mid` or `side` in both ears. Use `mono` for a channel mean. Align arrays
+before subtraction. Half speed plays only the first half, double speed ends in silence.
+
+For percussive, harmonic or attack estimates, copy [estimated_views.py](examples/estimated_views.py)
+into the work and call its local registry, e.g. `estimates.render("attacks", mix, None, sr)`
+after `from estimated_views import estimates`. Expect leakage. Use `rhythm.onsets` for timestamps.
 
 ### Reuse a named view across songs
 

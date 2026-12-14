@@ -38,9 +38,10 @@ Pedalboard 內建效果（reverb、chorus 等）以 `fx.process` 套用到完整
 
 ## 觀察聲音與可選模型
 
-`tactus.listen.views` 提供可直接試聽的音訊陣列，保留時間軸與聲道配置，方便與原曲或拍點疊聽。
-頻段沿用 biquad，打擊聲與持續音共用互補遮罩，起音視窗沿用各聲道的 onset 偵測，
-左右差訊號則用雙耳同播。這些處理不辨識樂器，也不負責播放或管理聆聽紀錄。
+`tactus.listen.views` 內建的監聽操作有明確的訊號定義，結果可用已知音訊驗證。
+濾波與 EQ 沿用 biquad 和 SVF，聲道監聽與差值直接運算取樣值。所有操作保留長度與聲道配置，
+倒放和變速則會改變各時間點聽到的內容。估算打擊聲、持續音和起音會受素材與演算法影響，
+因此放在[可替換的自訂範例](../skills/listen/examples/estimated_views.py)。
 作品可建立自己的 `views.ViewRegistry`，用一般 Python 函式組合原始混音、對齊的分軌與內建處理。
 登記時宣告必要素材，讓呼叫端在讀取音訊前能查詢需求與參數。每份清單各自管理名稱，
 同一個 Python 行程可以同時比較多個作品。詳見[試聽介面](analysis.md#custom-listening-views)。

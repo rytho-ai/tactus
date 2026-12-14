@@ -20,7 +20,7 @@ audio tools and traceable results; it does not require a shared Track/Bus/Sessio
 | Shape sound | Builtin DSP, time stretching, pitch shifting, bit/sample-rate reduction, custom NumPy/Numba code and local audio libraries |
 | Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |
 | Render and revise | Parameterized runs, pinned materials, source/environment receipts, saved takes, stage reuse, selective loading and excerpts |
-| Audition audio | [Listening views](docs/analysis.md#playable-listening-views) for frequency bands, percussion, sustained notes, attacks and stereo difference |
+| Audition audio | [Listening views](docs/analysis.md#playable-listening-views) for filters, EQ, channels, playback speed, reversal and signal subtraction |
 | Measure audio | Loudness, true peak, spectra, rhythm, pitch, note checks and loop/join measurements, with numeric results and optional images |
 | Use audio models | Optional audio/text embeddings, classification, conditioned queries and time-local sound descriptions |
 | Work with DAWs | Native REAPER, Ableton Live and Bitwig bridges; audio/MIDI `.dawproject` exchange; handoff, live push and explicitly adopted edits |
@@ -140,18 +140,19 @@ original arrays for lossless export and reuse; their disk use can be substantial
 ## Listen with measurements and models
 
 Use `tactus.listen.views` to hear a passage from a different perspective. For example,
-emphasize the low end of percussive events while keeping the original timeline:
+listen to the low end shared by the left and right channels:
 
 ```python
 from tactus.listen import views
 
-hits = views.percussive(audio, sr)
-low_hits = views.lowpass(hits, sr, cutoff_hz=150)
+center = views.mid(stereo, sr)
+low_center = views.lowpass(center, sr, cutoff_hz=150)
 ```
 
 For named mixes of your own stems, use a project-local
 [`views.ViewRegistry`](docs/analysis.md#custom-listening-views). Inspect a recipe's
-required inputs and default options before loading the audio.
+required inputs and default options before loading the audio. For content estimates
+such as attack detection, start with the [optional recipes](skills/listen/examples/estimated_views.py).
 
 `tactus.listen.analysis` provides level, spectral, rhythm, pitch and join analyses.
 `pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against

@@ -1,19 +1,34 @@
-"""Offline listening views for comparing the same passage on its original timeline.
+"""Deterministic monitoring operations and a registry for project-specific views.
 
-Return new float64 arrays with the input layout and frame count, without gain
-normalization. Audio is finite real (frames,) or (frames, channels). Sample rates
-are positive integers in Hz. Filters can change phase. ViewRegistry adds project-local recipes.
-Built-in views require no model or player.
+Inputs use finite real (frames,) or (frames, channels) arrays at a positive
+integer sample rate in Hz. Results are independent float64 arrays of the same
+shape, without normalization. Filters can change phase. Reverse and varispeed
+change the input position heard at each output frame.
 """
 
 import numpy as np
-from scipy.ndimage import median_filter
-from scipy.signal import istft, stft
 
 from .. import dsp
 from ._view_registry import ViewRegistry
 
-__all__ = ["ViewRegistry", "attacks", "harmonic", "highpass", "lowpass", "percussive", "side"]
+__all__ = [
+    "ViewRegistry",
+    "bandpass",
+    "difference",
+    "high_shelf",
+    "highpass",
+    "left",
+    "low_shelf",
+    "lowpass",
+    "mid",
+    "mono",
+    "notch",
+    "peak",
+    "reverse",
+    "right",
+    "side",
+    "varispeed",
+]
 
 
 def lowpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.ndarray:
@@ -26,107 +41,123 @@ def highpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.nda
     return dsp.biquad(audio, sample_rate, kind="highpass", frequency_hz=cutoff_hz)[0]
 
 
-def side(audio: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Audition (left - right)/2 in both ears. Requires exactly two channels."""
+def bandpass(
+    audio: np.ndarray, sample_rate: int, *, frequency_hz: float, q: float = 1.0
+) -> np.ndarray:
+    """Pass a band around frequency_hz at unity center gain. Higher Q narrows it."""
+    return dsp.svf(audio, sample_rate, mode="bandpass", cutoff_hz=frequency_hz, q=q)
+
+
+def notch(
+    audio: np.ndarray, sample_rate: int, *, frequency_hz: float, q: float = 1.0
+) -> np.ndarray:
+    """Reject frequency_hz. Higher Q narrows the rejected band."""
+    return dsp.svf(audio, sample_rate, mode="notch", cutoff_hz=frequency_hz, q=q)
+
+
+def peak(
+    audio: np.ndarray, sample_rate: int, *, frequency_hz: float, gain_db: float, q: float = 1.0
+) -> np.ndarray:
+    """Boost or cut at frequency_hz by gain_db. Higher Q narrows the bell."""
+    return dsp.biquad(
+        audio, sample_rate, kind="peak", frequency_hz=frequency_hz, gain_db=gain_db, q=q
+    )[0]
+
+
+def low_shelf(
+    audio: np.ndarray, sample_rate: int, *, frequency_hz: float, gain_db: float, q: float = 2**-0.5
+) -> np.ndarray:
+    """Apply gain_db to the low end with the shelf midpoint at frequency_hz."""
+    return dsp.biquad(
+        audio, sample_rate, kind="low_shelf", frequency_hz=frequency_hz, gain_db=gain_db, q=q
+    )[0]
+
+
+def high_shelf(
+    audio: np.ndarray, sample_rate: int, *, frequency_hz: float, gain_db: float, q: float = 2**-0.5
+) -> np.ndarray:
+    """Apply gain_db to the high end with the shelf midpoint at frequency_hz."""
+    return dsp.biquad(
+        audio, sample_rate, kind="high_shelf", frequency_hz=frequency_hz, gain_db=gain_db, q=q
+    )[0]
+
+
+def _stereo(audio, sample_rate):
     dsp._rate(sample_rate)
     x = dsp._audio(audio)
     if x.ndim != 2 or x.shape[1] != 2:
-        raise ValueError("side requires stereo audio shaped (frames, 2)")
-    difference = 0.5 * x[:, 0] - 0.5 * x[:, 1]
-    return np.repeat(difference[:, None], 2, axis=1)
+        raise ValueError("expected stereo audio shaped (frames, 2)")
+    return x
 
 
-def _window_size(sample_rate):
-    # About 46 ms at standard rates, with bounded FFT sizes.
-    return 2 ** int(np.clip(round(np.log2(sample_rate * 0.046)), 8, 13))
+def _both(signal):
+    return np.repeat(signal[:, None], 2, axis=1)
 
 
-def _percussive_block(channels, size, hop, radius):
-    # Share a mask across channels without cancelling out-of-phase transients.
-    framing = {"nperseg": size, "noverlap": size - hop}
-    _, _, spectrum = stft(channels, **framing)
-    magnitude = np.mean(np.abs(spectrum), axis=0)
-    # Stable notes persist over time. Short broadband hits span adjacent bins.
-    tonal = median_filter(magnitude, size=(1, 2 * radius + 1))
-    hits = median_filter(magnitude, size=(17, 1))
-    power = hits**2
-    total = power + tonal**2
-    mask = np.divide(power, total, out=np.zeros_like(power), where=total > 0)
-    spectrum *= mask
-    return istft(spectrum, **framing)[1]
+def left(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Monitor the left channel in both ears. Requires stereo."""
+    return _both(_stereo(audio, sample_rate)[:, 0])
 
 
-def percussive(audio: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Emphasize short broadband events. Plucks and consonants can leak through."""
+def right(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Monitor the right channel in both ears. Requires stereo."""
+    return _both(_stereo(audio, sample_rate)[:, 1])
+
+
+def _mid(x):
+    return _both(0.5 * x[:, 0] + 0.5 * x[:, 1])
+
+
+def mid(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Monitor (left + right)/2 in both ears. Requires stereo."""
+    return _mid(_stereo(audio, sample_rate))
+
+
+def side(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Monitor (left - right)/2 in both ears. Requires stereo."""
+    x = _stereo(audio, sample_rate)
+    return _both(0.5 * x[:, 0] - 0.5 * x[:, 1])
+
+
+def mono(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Average all channels and play that mean in every channel. Stereo equals mid."""
     dsp._rate(sample_rate)
     x = dsp._audio(audio)
-    if not len(x):
+    if x.ndim == 1:
         return x.copy()
-    channels = np.atleast_2d(x.T)
-    result = np.empty_like(channels)
-    # Use a halo for the time median and every overlapping analysis window.
-    size = _window_size(sample_rate)
-    hop = size // 4
-    radius = 8
-    context = radius * hop + size
-    block = 256 * hop
-    for start in range(0, len(x), block):
-        stop = min(start + block, len(x))
-        left = max(0, start - context)
-        part = channels[:, left : stop + context]
-        if part.shape[1] < size:
-            part = np.pad(part, ((0, 0), (0, size - part.shape[1])))
-        wet = _percussive_block(part, size, hop, radius)
-        result[:, start:stop] = wet[:, start - left : stop - left]
-    return dsp._finite_result(result.T.reshape(x.shape))
+    if x.shape[1] == 2:
+        return _mid(x)
+    mean = dsp._finite_result(x.mean(axis=1, keepdims=True))
+    return np.repeat(mean, x.shape[1], axis=1)
 
 
-def harmonic(audio: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Emphasize sustained pitches. Returns the input minus its percussive view."""
-    return dsp._finite_result(dsp._audio(audio) - percussive(audio, sample_rate))
+def reverse(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+    """Reverse frame order without swapping channels."""
+    dsp._rate(sample_rate)
+    return dsp._audio(audio)[::-1].copy()
 
 
-def attacks(audio: np.ndarray, sample_rate: int, *, duration_ms: float = 20) -> np.ndarray:
-    """Keep tapered windows around detected attacks, silencing gaps without moving audio.
+def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarray:
+    """Read at a positive speed ratio with pitch following speed, keeping the output length.
 
-    Duration includes up to 5 ms of lead-in. Overlaps use the larger gain. Detection
-    can miss soft hits and merge fast rolls. Positive durations round to at least one sample.
+    Slow rates play a prefix. Fast rates leave silence after the last source frame
+    and can alias. Uses dsp.varispeed's float32 linear interpolation.
     """
-    from .analysis import rhythm
-
     dsp._rate(sample_rate)
     x = dsp._audio(audio)
-    duration = dsp._scalar(duration_ms, "duration_ms")
-    if duration <= 0:
-        raise ValueError("duration_ms must be positive")
-    if not len(x):
+    rate = dsp._scalar(speed, "speed")
+    if rate <= 0:
+        raise ValueError("speed must be positive")
+    if rate == 1 or not len(x):
         return x.copy()
-    width = max(1, round(min(duration / 1000, len(x) / sample_rate + 0.02) * sample_rate))
-    lead = min(width // 4, round(0.005 * sample_rate))
-    fade = min(lead, round(0.001 * sample_rate))
-    window = np.ones(width)
-    if fade:
-        ramp = np.linspace(0, 1, fade, endpoint=False)
-        window[:fade] = ramp
-        window[-fade:] = ramp[::-1]
-    gain = np.zeros(len(x))
-    # Pad both edges for hits on the first and last frames. Detect per channel
-    # so that side-only events survive, then apply a single stereo envelope.
-    pad = _window_size(sample_rate)
-    radius = max(1, round(0.010 * sample_rate))
-    for channel in np.atleast_2d(x.T):
-        padded = np.pad(channel, pad)
-        markers = rhythm.onsets(padded, sample_rate, n_fft=pad // 2, n_mels=48, fmin=0)
-        for t in markers["onsets_s"]:
-            # Refine the hop-grid marker to a local rise, especially for short windows.
-            center = round(t * sample_rate)
-            first = max(pad, center - radius)
-            last = min(pad + len(x), center + radius + 1)
-            if first >= last:
-                continue
-            rise = np.diff(np.abs(padded[first - 1 : last]))
-            start = first + int(rise.argmax()) - pad - lead
-            lo, hi = max(0, start), min(len(x), start + width)
-            if hi > lo:
-                np.maximum(gain[lo:hi], window[lo - start : hi - start], out=gain[lo:hi])
-    return x * (gain if x.ndim == 1 else gain[:, None])
+    y = dsp.varispeed(x, int(sample_rate), np.full(len(x), rate))
+    return dsp._finite_result(y.astype(np.float64))
+
+
+def difference(audio: np.ndarray, sample_rate: int, *, reference: np.ndarray) -> np.ndarray:
+    """Subtract an aligned reference sample for sample. No gain or delay matching."""
+    dsp._rate(sample_rate)
+    x, ref = dsp._audio(audio), dsp._audio(reference)
+    if x.shape != ref.shape:
+        raise ValueError("reference must have the same shape as audio")
+    return dsp._finite_result(x - ref)

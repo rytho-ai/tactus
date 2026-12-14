@@ -88,34 +88,72 @@ New works remain plain Tactus unless models are explicitly requested.
 
 ## Playable listening views
 
-Use these Python functions to hear a signal alongside the original. Each returns a new
-float64 array with the same frame count, sample rate and layout, without normalization.
-Pass finite real samples shaped `(frames,)` or `(frames, channels)` and a positive integer
-sample rate in Hz. All six work offline with the base installation.
+Built-ins apply defined operations to samples. Each returns a new float64 array with
+the same frame count, sample rate and layout, without normalization. Pass finite real
+`(frames,)` or `(frames, channels)` arrays and a positive integer rate in Hz.
+No trained models or content detection are involved.
 
 ```python
 from tactus.listen import views
 
 lows = views.lowpass(audio, sr, cutoff_hz=150)
 highs = views.highpass(audio, sr, cutoff_hz=6000)
-hits = views.percussive(audio, sr)
-pitched = views.harmonic(audio, sr)
-edges = views.attacks(audio, sr, duration_ms=20)
-difference = views.side(stereo, sr)
+band = views.bandpass(audio, sr, frequency_hz=1000, q=2)
+filtered = views.notch(audio, sr, frequency_hz=60, q=12)
+presence = views.peak(audio, sr, frequency_hz=3000, gain_db=3, q=1)
+warmth = views.low_shelf(audio, sr, frequency_hz=150, gain_db=3)
+darker = views.high_shelf(audio, sr, frequency_hz=6000, gain_db=-4)
+residual = views.difference(audio, sr, reference=filtered)
 ```
 
-- Each pass filter starts from silence and uses a two-pole Butterworth response.
-  Choose a cutoff strictly between zero and half the sample rate. Phase can change.
-- Harmonic/percussive separation compares local medians across time and frequency.
-  A shared soft mask preserves channel relationships. The two views sum to the input
-  within rounding error. Plucks and consonants can enter the percussive view and
-  resonant drums can remain in the harmonic view. Neither identifies instruments.
-- Attacks keeps short windows on the original timeline. Each channel contributes
-  onset candidates, refined to a local rise within 10 ms. The default 20 ms includes
-  up to 5 ms before the rise. Overlapping windows use the larger gain. Soft hits can
-  disappear and close hits can merge. Use `rhythm.onsets` for timestamps.
-- Side requires two channels and plays `(left - right) / 2` equally in both ears.
-  Identical channels yield silence. Keep the result stereo for comparison.
+| Operation | What you hear |
+| --- | --- |
+| `lowpass`, `highpass` | Two-pole Butterworth response, about −3 dB at the cutoff. |
+| `bandpass`, `notch` | Unity gain or rejection at the center. Higher Q narrows the band. |
+| `peak`, `low_shelf`, `high_shelf` | Gain in dB at the bell center or shelf plateau. Shelf gain at the midpoint is half the requested dB. |
+| `left`, `right`, `mid`, `side` | Stereo input required. Monitor L, R, (L+R)/2 or (L−R)/2 in both ears. |
+| `mono` | Mean across all channels, repeated in each channel. On stereo this equals mid. |
+| `difference` | Input minus reference. Match sample rate, start, gain and shape yourself. No automatic alignment or broadcasting. |
+| `reverse` | Reverse frame order, preserving channel order. |
+| `varispeed` | Read at a positive speed ratio with pitch following speed. Output length stays fixed. |
+
+All filters start from silence and can change phase. Frequencies must lie strictly
+between zero and Nyquist. Q must be positive and defaults to 1 for bandpass, notch
+and peak, and approximately 0.707 for shelves. A subtraction includes phase changes.
+Stereo side is a channel difference, not a guarantee that any instrument disappears.
+
+```python
+center = views.mid(stereo, sr)
+sides = views.side(stereo, sr)
+backwards = views.reverse(stereo, sr)
+slow = views.varispeed(stereo, sr, speed=0.5)
+```
+
+Time operations change which source frame you hear. Half speed plays the first half
+one octave down. Double speed leaves silence after the source ends. Rate 1 copies
+the input. Other rates use `dsp.varispeed` with float32 linear interpolation, which
+can alias at high speeds. For a different output length, supply a speed curve of
+the desired length to `dsp.varispeed` directly.
+
+### Moving estimates into a work
+
+For earlier preview callers of `views.percussive`, `views.harmonic` or `views.attacks`,
+copy [estimated_views.py](../skills/listen/examples/estimated_views.py) from the
+checkout or listen skill into your work. These editable examples have their own
+registry and are separate from the installed Python package.
+
+```python
+from estimated_views import estimates
+
+hits = estimates.render("percussive", audio, None, sr)
+pitched = estimates.render("harmonic", audio, None, sr)
+edges = estimates.render("attacks", audio, None, sr, duration_ms=20)
+```
+
+The first two recipes use complementary time/frequency masks. Plucks and consonants
+can leak into the percussive output. The last keeps short windows around estimated
+onsets and can miss or merge hits. For instrument isolation, supply actual tracks
+or use your chosen separation model in a custom view.
 
 ## Custom listening views
 
@@ -152,7 +190,7 @@ With aligned arrays `drums`, `bass` and `master` at sample rate `sr`:
 ```python
 tracks = {"drums": drums, "bass": bass}
 blend = custom.render("rhythm", None, tracks, sr, bass_db=-3)
-edges = views.attacks(blend, sr)
+low_blend = views.lowpass(blend, sr, cutoff_hz=150)
 low_drums = custom.render("kick", None, tracks, sr)
 highs = custom.render("air", master, None, sr)
 ```

@@ -1,5 +1,8 @@
 """Exercise listening views through the public namespace on known signals."""
 
+import runpy
+from pathlib import Path
+
 import numpy as np
 import pytest
 
@@ -18,7 +21,7 @@ def test_band_selectivity_and_composition():
     assert np.std(highs[1000:, 1]) > 0.67
     assert np.std(lows[1000:, 1]) < 0.001
     assert np.std(highs[1000:, 0]) < 0.001
-    assert views.lowpass(views.percussive(tones, RATE), RATE, cutoff_hz=150).shape == tones.shape
+    assert views.lowpass(views.mid(tones, RATE), RATE, cutoff_hz=150).shape == tones.shape
 
 
 def test_side_is_dual_mono_and_cancels_center_without_integer_overflow():
@@ -29,47 +32,74 @@ def test_side_is_dual_mono_and_cancels_center_without_integer_overflow():
             views.side(mono, RATE)
 
 
-def test_harmonic_and_percussive_separate_and_reconstruct_across_blocks():
+@pytest.fixture(scope="module")
+def estimates():
+    path = Path(__file__).parents[1] / "skills/listen/examples/estimated_views.py"
+    return runpy.run_path(str(path))["estimates"]
+
+
+def test_estimates_are_project_local(estimates):
+    assert estimates.names() == ("percussive", "harmonic", "attacks")
+    assert not any(hasattr(views, name) for name in estimates.names())
+    assert views.ViewRegistry().names() == ()
+    assert estimates.describe("attacks")["options"] == {"duration_ms": 20}
+
+
+def test_harmonic_and_percussive_separate_and_reconstruct_across_blocks(estimates):
     # Place an out-of-phase hit at a block boundary and leave an uneven final block.
     tone = 0.4 * np.sin(2 * np.pi * 500 * np.arange(131073) / RATE)
     x = np.column_stack((tone, tone))
     hits = [8000, 65536, 130000]
     x[hits] += [1.0, -1.0]
-    p = views.percussive(x, RATE)
-    h = views.harmonic(x, RATE)
+    p = estimates.render("percussive", x, None, RATE)
+    h = estimates.render("harmonic", x, None, RATE)
     np.testing.assert_allclose(p + h, x, atol=1e-12)
     assert np.max(np.abs(p[20000:50000])) < 0.01
     np.testing.assert_allclose(p[hits], np.tile([1, -1], (3, 1)), atol=0.08)
     np.testing.assert_allclose(h[hits, 0], tone[hits], atol=0.08)
     # Recompute the join as the interior of a hop-aligned shorter clip.
-    local = views.percussive(x[57344:73728], RATE)
+    local = estimates.render("percussive", x[57344:73728], None, RATE)
     np.testing.assert_allclose(p[64512:66560], local[7168:9216], atol=1e-12)
 
 
 @pytest.mark.parametrize("sr", [8000, 44100, 48000, 96000])
-def test_attacks_preserve_edges_and_off_grid_hits_in_opposite_channels(sr):
+def test_attacks_preserve_edges_and_off_grid_hits_in_opposite_channels(sr, estimates):
     x = np.zeros((sr, 2))
     x[[0, sr // 3 + 123, sr - 1]] = [1, -1]
-    np.testing.assert_array_equal(views.attacks(x, sr, duration_ms=5), x)
+    np.testing.assert_array_equal(estimates.render("attacks", x, None, sr, duration_ms=5), x)
 
 
-def test_attacks_limit_sustain_and_follow_duration():
+def test_attacks_limit_sustain_and_follow_duration(estimates):
     x = np.zeros(RATE)
     x[4000:12000] = 0.5
-    short = views.attacks(x, RATE, duration_ms=10)
-    long = views.attacks(x, RATE)
+    short = estimates.render("attacks", x, None, RATE, duration_ms=10)
+    long = estimates.render("attacks", x, None, RATE)
     assert short[4000] == long[4000] == 0.5
     assert short[4200] == 0 and long[4200] == 0.5
     assert not long[4600:11500].any()
 
 
 @pytest.mark.parametrize("frames", [0, 1, 333])
-@pytest.mark.parametrize("name", ["lowpass", "highpass", "percussive", "harmonic", "attacks", "side"])
+@pytest.mark.parametrize("name", [n for n in views.__all__ if n != "ViewRegistry"])
 def test_layout_silence_and_validation(name, frames):
     assert listen.views is views
     fn = getattr(views, name)
-    kw = {"cutoff_hz": 200} if name.endswith("pass") else {}
-    for shape in ([(frames, 2)] if name == "side" else [(frames,), (frames, 1), (frames, 2)]):
+    kw = {}
+    if name in ("lowpass", "highpass"):
+        kw["cutoff_hz"] = 200
+    if name in ("peak", "low_shelf", "high_shelf", "bandpass", "notch"):
+        kw["frequency_hz"] = 200
+    if name in ("peak", "low_shelf", "high_shelf"):
+        kw["gain_db"] = -3
+    if name == "varispeed":
+        kw["speed"] = 0.75
+    if name == "difference":
+        kw["reference"] = np.zeros((frames, 2))
+    for shape in (
+        [(frames, 2)]
+        if name in ("left", "right", "mid", "side", "difference")
+        else [(frames,), (frames, 1), (frames, 2)]
+    ):
         x = np.zeros(shape, dtype=np.float32)
         x.setflags(write=False)
         y = fn(x, RATE, **kw)
@@ -82,12 +112,88 @@ def test_layout_silence_and_validation(name, frames):
 
 
 @pytest.mark.parametrize("bad", [0, -1, np.inf, np.nan, True])
-def test_invalid_parameters(bad):
+def test_invalid_parameters(bad, estimates):
     x = np.zeros(512)
     with pytest.raises(ValueError):
-        views.attacks(x, RATE, duration_ms=bad)
+        estimates.render("attacks", x, None, RATE, duration_ms=bad)
+    with pytest.raises(ValueError):
+        views.varispeed(x, RATE, speed=bad)
     for fn in (views.lowpass, views.highpass):
         with pytest.raises(ValueError):
             fn(x, RATE, cutoff_hz=bad)
         with pytest.raises(ValueError):
             fn(x, RATE, cutoff_hz=RATE / 2)
+
+
+def test_channel_monitoring_and_nulls():
+    x = np.array([[1, 1], [1, -1], [1, 0], [0, 2]], dtype=float)
+    mid = views.mid(x, RATE)
+    side = views.side(x, RATE)
+    np.testing.assert_array_equal(mid, views.mono(x, RATE))
+    np.testing.assert_array_equal(mid + side, views.left(x, RATE))
+    np.testing.assert_array_equal(mid - side, views.right(x, RATE))
+    np.testing.assert_array_equal(views.left(x, RATE), x[:, [0, 0]])
+    np.testing.assert_array_equal(views.right(x, RATE), x[:, [1, 1]])
+    np.testing.assert_array_equal(views.mono([[1, 2, 6]], RATE), [[3, 3, 3]])
+    for fn in (views.mid, views.side, views.left, views.right):
+        with pytest.raises(ValueError, match="stereo"):
+            fn(np.ones(4), RATE)
+
+
+def test_subtraction_keeps_polarity_and_refuses_broadcasting():
+    x = np.array([[127, -128], [12, 44]], dtype=np.int8)
+    ref = x[::-1]
+    np.testing.assert_array_equal(
+        views.difference(x, RATE, reference=ref), [[115, -172], [-115, 172]]
+    )
+    np.testing.assert_array_equal(views.difference(x, RATE, reference=x), np.zeros_like(x))
+    for bad in (x[0], x[:1], x[:, :1], x * np.nan):
+        with pytest.raises(ValueError):
+            views.difference(x, RATE, reference=bad)
+
+
+def test_time_views_change_position_only():
+    x = np.arange(10).reshape(5, 2)
+    np.testing.assert_array_equal(views.reverse(x, RATE), x[::-1])
+    np.testing.assert_array_equal(views.varispeed(x, RATE, speed=1), x)
+    np.testing.assert_array_equal(
+        views.varispeed(x, RATE, speed=0.5), [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]
+    )
+    np.testing.assert_array_equal(
+        views.varispeed(x, RATE, speed=2), [[0, 1], [4, 5], [8, 9], [0, 0], [0, 0]]
+    )
+
+
+def test_eq_response_on_known_tones():
+    t = np.arange(RATE)[:, None] / RATE
+    x = np.sin(2 * np.pi * t * [50, 1000, 7000])
+
+    def ratio(fn, **kwargs):
+        y = fn(x, RATE, frequency_hz=1000, **kwargs)
+        return np.linalg.norm(y[4000:], axis=0) / np.linalg.norm(x[4000:], axis=0)
+
+    band = ratio(views.bandpass, q=3)
+    reject = ratio(views.notch, q=3)
+    assert band[1] == pytest.approx(1) and max(band[0], band[2]) < 0.03
+    assert reject[1] < 1e-10 and min(reject[0], reject[2]) > 0.99
+    for db in [-6, 6]:
+        factor = 10 ** (db / 20)
+        assert ratio(views.peak, gain_db=db)[1] == pytest.approx(factor)
+        np.testing.assert_allclose(
+            ratio(views.low_shelf, gain_db=db), [factor, np.sqrt(factor), 1], rtol=0.001
+        )
+        np.testing.assert_allclose(
+            ratio(views.high_shelf, gain_db=db), [1, np.sqrt(factor), factor], rtol=0.001
+        )
+
+
+@pytest.mark.parametrize(
+    "fn", [views.bandpass, views.notch, views.peak, views.low_shelf, views.high_shelf]
+)
+def test_eq_limits(fn):
+    x = np.zeros(100)
+    opts = {} if fn in (views.bandpass, views.notch) else {"gain_db": 1}
+    with pytest.raises(ValueError):
+        fn(x, RATE, frequency_hz=RATE / 2, **opts)
+    with pytest.raises(ValueError):
+        fn(x, RATE, frequency_hz=1000, q=0, **opts)
