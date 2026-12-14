@@ -64,7 +64,7 @@ def test_attacks_limit_sustain_and_follow_duration():
 
 
 @pytest.mark.parametrize("frames", [0, 1, 333])
-@pytest.mark.parametrize("name", views.__all__)
+@pytest.mark.parametrize("name", ["lowpass", "highpass", "percussive", "harmonic", "attacks", "side"])
 def test_layout_silence_and_validation(name, frames):
     assert listen.views is views
     fn = getattr(views, name)

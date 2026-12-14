@@ -2,7 +2,8 @@
 
 Return new float64 arrays with the input layout and frame count, without gain
 normalization. Audio is finite real (frames,) or (frames, channels). Sample rates
-are positive integers in Hz. Filters can change phase. No model or player required.
+are positive integers in Hz. Filters can change phase. ViewRegistry adds project-local recipes.
+Built-in views require no model or player.
 """
 
 import numpy as np
@@ -10,8 +11,9 @@ from scipy.ndimage import median_filter
 from scipy.signal import istft, stft
 
 from .. import dsp
+from ._view_registry import ViewRegistry
 
-__all__ = ["attacks", "harmonic", "highpass", "lowpass", "percussive", "side"]
+__all__ = ["ViewRegistry", "attacks", "harmonic", "highpass", "lowpass", "percussive", "side"]
 
 
 def lowpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.ndarray:

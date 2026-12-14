@@ -149,6 +149,10 @@ hits = views.percussive(audio, sr)
 low_hits = views.lowpass(hits, sr, cutoff_hz=150)
 ```
 
+For named mixes of your own stems, use a project-local
+[`views.ViewRegistry`](docs/analysis.md#custom-listening-views). Inspect a recipe's
+required inputs and default options before loading the audio.
+
 `tactus.listen.analysis` provides level, spectral, rhythm, pitch and join analyses.
 `pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against
 intended notes, and `pitch.pitch_class_fit` checks evidence for pitch-class sets.

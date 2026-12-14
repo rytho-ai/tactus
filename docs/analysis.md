@@ -11,6 +11,7 @@ Discover categories with `tactus listen --help`, then use category/command `--he
 available analyses, parameters and exact definitions in the installed version.
 
 - [Playable listening views](#playable-listening-views)
+- [Custom listening views](#custom-listening-views)
 - [One-shot note candidates](#one-shot-note-candidates)
 - [Data schema](#data-schema)
 - [Beat analysis](#beat-analysis)
@@ -115,6 +116,62 @@ difference = views.side(stereo, sr)
   disappear and close hits can merge. Use `rhythm.onsets` for timestamps.
 - Side requires two channels and plays `(left - right) / 2` equally in both ears.
   Identical channels yield silence. Keep the result stereo for comparison.
+
+## Custom listening views
+
+Put reusable listening recipes in a Python module in your work. Each registry keeps
+its own names. Import the module in another process to recreate its registry.
+Importing your module executes Python, so use trusted code.
+
+```python
+from tactus import dsp
+from tactus.listen import views
+
+custom = views.ViewRegistry()
+
+@custom.register("rhythm", stems=["drums", "bass"])
+def rhythm(audio, stems, sr, *, bass_db=-6):
+    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
+
+@custom.register("kick", stems=["drums"])
+def kick(audio, stems, sr):
+    return views.lowpass(stems["drums"], sr, cutoff_hz=150)
+
+@custom.register("air", original=True)
+def air(audio, stems, sr):
+    return views.highpass(audio, sr, cutoff_hz=6000)
+
+assert custom.names() == ("rhythm", "kick", "air")
+assert custom.describe("rhythm") == {
+    "stems": ("drums", "bass"), "original": False, "options": {"bass_db": -6}
+}
+```
+
+With aligned arrays `drums`, `bass` and `master` at sample rate `sr`:
+
+```python
+tracks = {"drums": drums, "bass": bass}
+blend = custom.render("rhythm", None, tracks, sr, bass_db=-3)
+edges = views.attacks(blend, sr)
+low_drums = custom.render("kick", None, tracks, sr)
+highs = custom.render("air", master, None, sr)
+```
+
+- Declare both `original=True` and `stems=[...]` to require the master alongside tracks.
+  A master can differ from a stem sum. No automatic substitution, resampling or alignment
+  takes place. Supply at least one source and use the same sample rate, frame count and
+  layout throughout. The caller owns timing and rate agreement.
+- A registered synchronous function receives the mix, the full stem mapping and the
+  integer sample rate positionally. An absent optional source is passed as `None`.
+  Declare adjustable options as keyword-only with copyable defaults. Discovery
+  inspects the signature without running the recipe. Each render copies the defaults.
+- Registration returns the original function. Call `render` to apply registry checks.
+  It supplies read-only float64 arrays and returns independent finite float64 audio
+  of the same shape without clipping or normalization. Make a copy for in-place DSP.
+  Direct calls bypass these checks.
+- Duplicate registrations, unknown names or options, missing required sources and
+  mismatched layouts raise errors. Built-in functions remain separate from the custom
+  name list. No global registration or automatic plugin loading is required.
 
 ## One-shot note candidates
 

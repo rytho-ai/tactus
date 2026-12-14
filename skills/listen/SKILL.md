@@ -28,6 +28,30 @@ difference = views.side(stereo, sr)           # (L-R)/2 in both ears, stereo onl
 Use `rhythm.onsets` for timestamps. Treat the harmonic and percussive views as
 listening aids with leakage. They do not isolate specific instruments.
 
+### Reuse a named view across songs
+
+Use a project-local `views.ViewRegistry()` when a listening recipe needs a name,
+discoverable settings or specific stems. Keep one-off processing as ordinary calls.
+
+```python
+from tactus import dsp
+from tactus.listen import views
+
+custom = views.ViewRegistry()
+
+@custom.register("rhythm", stems=["drums", "bass"])
+def rhythm(audio, stems, sr, *, bass_db=-6):
+    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
+
+requirements = custom.describe("rhythm")
+blend = custom.render("rhythm", None, tracks, sr, bass_db=-3)
+```
+
+Inspect `custom.names()` and `custom.describe(name)` before loading audio.
+Pass aligned arrays in `tracks`, keyed by stem name. Use `original=True` at registration
+to require a master. Pass the actual master as the second render argument for such
+views. Inputs are read-only and output must preserve the input layout and length.
+
 ## 1. Objective signal measurements (`tactus.listen.analysis`)
 
 ### Python usage (exact return keys)

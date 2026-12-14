@@ -41,7 +41,9 @@ Pedalboard 內建效果（reverb、chorus 等）以 `fx.process` 套用到完整
 `tactus.listen.views` 提供可直接試聽的音訊陣列，保留時間軸與聲道配置，方便與原曲或拍點疊聽。
 頻段沿用 biquad，打擊聲與持續音共用互補遮罩，起音視窗沿用各聲道的 onset 偵測，
 左右差訊號則用雙耳同播。這些處理不辨識樂器，也不負責播放或管理聆聽紀錄。
-詳見[試聽介面](analysis.md#playable-listening-views)。
+作品可建立自己的 `views.ViewRegistry`，用一般 Python 函式組合原始混音、對齊的分軌與內建處理。
+登記時宣告必要素材，讓呼叫端在讀取音訊前能查詢需求與參數。每份清單各自管理名稱，
+同一個 Python 行程可以同時比較多個作品。詳見[試聽介面](analysis.md#custom-listening-views)。
 
 `tactus.listen.analysis` 是 level、spectral、rhythm、join 與 pitch 的正式入口；
 舊 `tactus.analysis` 與 `analyze` CLI 仍可用。`pyin` 估計單音主頻，
