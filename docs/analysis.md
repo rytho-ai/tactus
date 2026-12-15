@@ -233,15 +233,15 @@ from tactus.listen.analysis import mix
 
 position = mix.panning(audio, sr)
 bands = mix.band_energy_ratio(audio, sr)
-# Use a reference recording at the same sample rate with energy in every band.
-target = mix.band_energy_ratio(reference_audio, sr)
-comparison = mix.tonal_balance(audio, sr, reference=target["shares"])
+# Both arrays use sr. Durations and channel counts may differ.
+comparison = mix.tonal_balance(audio, sr, reference_audio=reference_audio)
 bank = mix.gammatone_filterbank(audio, sr, bands=16)
 ```
 
 ```bash
 tactus listen mix panning mix.wav --brief
 tactus listen mix band_energy_ratio mix.wav --splits-hz '[100,500,4000]'
+tactus listen mix tonal_balance mix.wav --reference-audio target.wav
 tactus listen mix tonal_balance mix.wav --reference '[4,4,2]'
 tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
 ```
@@ -261,11 +261,18 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
   rectangular block spans one second or the whole input if shorter. The last
   partial block is zero-padded. Interior positive-frequency bins count twice
   to include the negative half. Short clips have coarse frequency resolution,
-  and off-bin tones can spread across bands.
+  and off-bin tones can spread across bands. Constant channels contribute only DC.
 - **Tonal balance.** `delta_db` is 10 log10 of each share divided by its
   normalized reference share. A positive value means more of the total energy
-  falls in that band than in the reference. A zero-energy band gives null.
-  Supply one finite positive weight per band on matching edges. With no reference,
+  falls in that band than in the reference. Each recording uses its own
+  total energy and the same frequency edges. Choose either `reference_audio`
+  at the input sample rate (the CLI checks this and records `reference_audio_sha256`)
+  or `reference` with one finite positive weight per band. If either share is
+  undefined or at most `min_share` (default 1e-24, −240 dB relative to total
+  power), only that band's difference is null. This suppresses floating-point
+  residue while preserving the measured shares. Set `min_share=0` to compare
+  all positive shares. Silence gives null shares for that recording.
+  With no reference,
   the weights are proportional to bandwidth (equal power per Hz). This baseline
   makes no assumption about musical style or preferred sound.
 - **Gammatone.** The `rms` matrix has one row per overlapping auditory filter
@@ -542,7 +549,7 @@ The declarations are checked against the computation and serialization in
 | `spectral.spectrum` | Series, linear FFT frequency coordinates; entire input | dB re full-scale sine; -inf becomes inline JSON null |
 | `mix.panning` | Pan, correlation and side power summaries | Unitless, null when undefined |
 | `mix.band_energy_ratio` | Frequency intervals on `edges_hz` | Energy fractions, null on silence |
-| `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or zero-power deviations |
+| `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or deviations at or below the share threshold |
 | `mix.gammatone_filterbank` | Frequency × time grid, `centers_hz` and `times_s` to `ends_s` | Linear RMS |
 | `spectral.band_levels` | Record series over frequency intervals | dB re full-scale sine and dB share; zero energy/empty bands -inf |
 | `spectral.peaks` | Record series of frequency/level pairs, descending level | dB re full-scale sine; empty list when no peaks |

@@ -78,7 +78,9 @@ For stereo balance and band energy, use `tactus listen mix --help`.
 Keep the category name distinct from your audio array, e.g.
 `from tactus.listen.analysis import mix as measurements`.
 Use `measurements.panning(mix, sr)["side_share"]` for the side power fraction.
-For tonal balance, compare shares on matching frequency edges and name the reference.
+Use `measurements.tonal_balance(mix, sr, reference_audio=target)["delta_db"]` for a
+recording at the same sample rate. Name the reference and leave missing or
+negligible bands as `None`. For explicit positive weights, use `reference=` instead.
 
 ### CLI usage & custom analyses
 

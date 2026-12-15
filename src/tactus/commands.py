@@ -141,7 +141,10 @@ def flag_help(parse: Any) -> str:
     return ""
 
 
-def add_flags(parser: argparse.ArgumentParser, fn: Callable, reserved: set[str]) -> list[str]:
+def add_flags(
+    parser: argparse.ArgumentParser, fn: Callable, reserved: set[str], *,
+    audio_files: tuple[str, ...] = (),
+) -> list[str]:
     try:
         hints = typing.get_type_hints(fn)
     except Exception as exc:
@@ -160,7 +163,9 @@ def add_flags(parser: argparse.ArgumentParser, fn: Callable, reserved: set[str])
         kwargs: dict[str, Any] = {
             "dest": name, "help": f"default: {param.default!r}".replace("%", "%%")
         }
-        if annotation is bool:
+        if name in audio_files:
+            kwargs.update(type=str, metavar="FILE", help="reference audio file at the input sample rate")
+        elif annotation is bool:
             kwargs["action"] = argparse.BooleanOptionalAction
         else:
             kwargs["type"] = flag_type(annotation)

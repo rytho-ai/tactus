@@ -181,3 +181,86 @@ def test_reference_from_another_mix_is_gain_invariant():
     np.testing.assert_allclose(
         mix.tonal_balance(-0.3 * x, SR, reference=ref)["delta_db"], 0, atol=1e-10
     )
+
+
+def test_direct_reference_matches_weights_with_custom_edges():
+    ref = tone(80) + 2 * tone(700) + 3 * tone(3000)
+    audio = np.column_stack((ref, -ref))
+    ref = np.tile(ref, 2)
+    frozen = ref.copy()
+    splits = [120, 1500]
+    result = mix.tonal_balance(audio, SR, splits_hz=splits, reference_audio=ref)
+    manual = mix.tonal_balance(audio, SR, splits_hz=splits, reference=[1, 4, 9])
+    np.testing.assert_allclose(result["reference_shares"], manual["reference_shares"])
+    np.testing.assert_allclose(result["delta_db"], 0, atol=1e-10)
+    np.testing.assert_array_equal(ref, frozen)
+    schema.validate(result)
+    with pytest.raises(ValueError, match="reference"):
+        mix.tonal_balance(audio, SR, reference=[1, 2, 3], reference_audio=ref)
+
+
+@pytest.mark.parametrize("length", [8192, 16000, 48000, 48017])
+def test_constant_reference_has_no_phantom_high_frequencies(length):
+    ref = np.ones(length)
+    assert mix.band_energy_ratio(ref, SR)["shares"] == [1.0, 0.0, 0.0]
+    result = mix.tonal_balance(tone(100) + tone(700), SR, reference_audio=ref)
+    assert result["delta_db"][0] == pytest.approx(10 * np.log10(0.5))
+    assert result["delta_db"][1:] == [None, None]
+
+
+def test_constant_channel_and_tone_keep_relative_power():
+    stereo = np.column_stack((np.ones(SR), tone(700)))
+    shares = mix.band_energy_ratio(stereo, SR)["shares"]
+    np.testing.assert_allclose(shares, [2 / 3, 1 / 3, 0], atol=1e-12)
+
+
+def test_near_zero_comparisons_keep_raw_power():
+    ref = tone(100) + 1e-14 * tone(500)
+    raw = mix.band_energy_ratio(ref, SR)["shares"]
+    assert 0 < raw[1] < 1e-24
+    for kw in ({"reference_audio": ref}, {"reference": raw}):
+        result = mix.tonal_balance(tone(500), SR, **kw)
+        assert result["delta_db"] == [None] * 3
+        assert result["reference_shares"][1] == pytest.approx(raw[1], abs=0)
+    assert mix.tonal_balance(ref, SR, reference_audio=ref, min_share=0)["delta_db"][
+        1
+    ] == pytest.approx(0)
+    assert mix.tonal_balance(tone(500), SR, reference_audio=1e-15 * tone(500))["delta_db"][
+        1
+    ] == pytest.approx(0)
+    silent = mix.tonal_balance(ref, SR, reference_audio=np.zeros(SR))
+    assert silent["reference_shares"] == silent["delta_db"] == [None] * 3
+
+
+@pytest.mark.parametrize("value", [-1, 1, True, np.nan, np.inf])
+def test_invalid_min_share(value):
+    with pytest.raises(ValueError, match="min_share"):
+        mix.tonal_balance(tone(100), SR, min_share=value)
+
+
+def test_reference_file_cli(tmp_path, capsys):
+    from tactus.inputs.pool import hash_file
+
+    source, ref = tmp_path / "source.wav", tmp_path / "ref.wav"
+    sf.write(source, tone(100) + tone(500), SR, subtype="DOUBLE")
+    args = [
+        "listen",
+        "mix",
+        "tonal_balance",
+        str(source),
+        "--reference-audio",
+        str(ref),
+        "--out",
+        str(tmp_path / "out"),
+    ]
+    for hz in [100, 500]:
+        sf.write(ref, tone(hz), SR, subtype="DOUBLE")
+        assert main(args) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert report["reference_audio_sha256"] == hash_file(ref)
+        assert report["params"]["reference_audio"] == str(ref)
+        assert report["result"]["delta_db"][int(hz == 500)] == pytest.approx(10 * np.log10(0.5))
+    assert len(list((tmp_path / "out").rglob("result.json"))) == 2
+    sf.write(ref, tone(500), 48000)
+    assert main(args) == 2
+    assert "sample rate" in capsys.readouterr().out

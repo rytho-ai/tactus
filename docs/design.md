@@ -443,7 +443,7 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 - `level`：`loudness`、`true_peak`、`sample_peak`、`rms`、`clipping`、`crest_factor`，以及 `momentary_loudness`、`short_term_loudness`、`loudness_range`、`rms_curve`、`peak_curve`、`crest_factor_curve`。
 - `spectral`：`spectrum`、`band_levels`、`centroid`、`peaks`、`stft`、`bandwidth`、`rolloff`、`flatness`、`mel`、`chroma`、`mfcc`、`cqt`、`vqt`、`tuning`、`note_candidates`。
 - `rhythm`：`beats`、`onset_strength`、`onsets`、`tempogram`。
-- `mix`：`panning`、`band_energy_ratio`、`tonal_balance`、`gammatone_filterbank`。先分聲道計算功率，避免反相相消。音色平衡相對於指定的參考分布，不表示混音品質。見[混音量測](analysis.md#mix-measurements)。
+- `mix`：`panning`、`band_energy_ratio`、`tonal_balance`、`gammatone_filterbank`。先分聲道計算功率，避免反相相消。音色平衡可對照同取樣率的參考音訊或指定的頻帶權重。任一側能量占比低於或等於門檻時，該頻帶不回報分貝差。見[混音量測](analysis.md#mix-measurements)。
 - `join`：`seams`、`fades`、`onset_phase`。
 - `pitch`：`pyin`、`note_check`、`pitch_class_fit`。
 
