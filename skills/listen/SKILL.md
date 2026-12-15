@@ -82,6 +82,13 @@ Use `measurements.tonal_balance(mix, sr, reference_audio=target)["delta_db"]` fo
 recording at the same sample rate. Name the reference and leave missing or
 negligible bands as `None`. For explicit positive weights, use `reference=` instead.
 
+For time-varying power use `measurements.band_power_curve(mix, sr, window_s=0.1)`.
+Each row starts at `starts_s` and columns follow `edges_hz`. In Python, import
+`power_ratio_db` and `event_reduce` from `tactus.listen.analysis` to compare
+linear powers and summarize intervals around events. For spectral bounds pass
+`mean_spectrum(stft, scale="power")` to `frequency_quantiles(freqs_hz, mass, q)`.
+State the chosen splits, thresholds and time offsets.
+
 ### CLI usage & custom analyses
 
 ```bash

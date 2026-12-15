@@ -428,7 +428,7 @@ def _mix(name, result, rate):
             ["times_s", "ends_s", "centers_hz"],
             ["window_samples"],
         )
-    if name not in {"band_energy_ratio", "tonal_balance"}:
+    if name not in {"band_energy_ratio", "tonal_balance", "band_power_curve"}:
         raise ValueError(f"no schema for mix.{name}")
     axis = schema.axis(
         "edges_hz",
@@ -440,6 +440,23 @@ def _mix(name, result, rate):
         at="start",
         interval="left_closed_right_open_except_last_closed",
     )
+    if name == "band_power_curve":
+        time = schema.axis(
+            "starts_s",
+            "time",
+            "s",
+            "linear",
+            origin="input_start",
+            at="start",
+            width=result["window_samples"] / rate,
+            hop=result["hop_samples"] / rate,
+            padding="none",
+            end_exclusive=True,
+        )
+        grid = schema.grid(
+            time, axis, schema.value("mean_square_power", "FS^2"), dimensions=("x", "y")
+        )
+        return {"power": grid}, ["starts_s", "edges_hz"], ["window_samples", "hop_samples"]
     fields = {
         "shares": schema.series(
             axis, schema.value("energy_share", "fraction", sentinel="null", meaning="silence")

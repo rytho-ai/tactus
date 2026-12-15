@@ -225,7 +225,7 @@ highs = custom.render("air", master, None, sr)
 
 Use `tactus.listen.analysis.mix` to measure one signal at a time. The input is a
 nonempty finite real array of frames or frames by channels at a positive integer
-sample rate. All four measurements preserve the input. There is no mix quality
+sample rate. All measurements preserve the input. There is no mix quality
 score or automatic adjustment.
 
 ```python
@@ -241,6 +241,7 @@ bank = mix.gammatone_filterbank(audio, sr, bands=16)
 ```bash
 tactus listen mix panning mix.wav --brief
 tactus listen mix band_energy_ratio mix.wav --splits-hz '[100,500,4000]'
+tactus listen mix band_power_curve mix.wav --window-s 0.1 --hop-s 0.05 --out curve
 tactus listen mix tonal_balance mix.wav --reference-audio target.wav
 tactus listen mix tonal_balance mix.wav --reference '[4,4,2]'
 tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
@@ -285,6 +286,42 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
   channels over consecutive windows (default 50 ms), including the actual
   final partial window. Very short clips may contain only filter startup.
   The CLI saves the matrix in an NPZ attachment with `--out`.
+
+### Composing measurements in Python
+
+```python
+import numpy as np
+from tactus.listen import analysis as a
+
+curve = a.band_power_curve(audio, sr, splits_hz=[150], window_s=0.1, hop_s=0.05)
+low, high = curve["power"].T
+contrast = a.power_ratio_db(low, high, floor=1e-12)
+peaks = a.event_reduce(curve["starts_s"], contrast, [0.5, 1.0],
+                       start_s=-0.1, end_s=0.2, reduce=np.max)
+
+stft = a.spectral.stft(audio, sr)
+mass = a.mean_spectrum(stft, scale="power", min_rms_ratio=0.01)
+bounds = a.frequency_quantiles(stft["freqs_hz"], mass, [0.05, 0.95])
+```
+
+- `band_power_curve` (also `mix.band_power_curve`) uses the energy splits above.
+  Each row sums to the window's mean square across samples and channels.
+  The default is one FFT over the whole clip. Choose a shorter window to limit
+  memory. The hop defaults to the window and cannot exceed it. Only complete
+  rectangular windows are included, so a short input can yield zero rows.
+- `power_ratio_db` broadcasts linear powers and returns 10 log10 of their ratio.
+  Nonfinite inputs and either power at or below the absolute floor (default zero)
+  yield NaN. Select a floor in the input units to exclude numerical residue.
+- `event_reduce` selects finite values by sorted timestamp in the half-open
+  interval [event + start_s, event + end_s), rounded to nanoseconds. Empty
+  intervals give NaN. Events retain their original order. Here we select by
+  window start, even if the window extends beyond the interval.
+- `mean_spectrum` averages STFT levels converted to linear `power` or `magnitude`.
+  It preserves the STFT reference. Optionally keep frames whose RMS across
+  magnitude bins exceeds a fraction of the peak frame RMS. No frames gives zeros.
+- `frequency_quantiles` finds the first bin reaching each requested cumulative
+  fraction in (0, 1] of nonnegative mass. Zero mass gives NaN. No interpolation
+  is applied. The four array operations are Python helpers.
 
 ## One-shot note candidates
 
@@ -436,7 +473,7 @@ can consume the plain JSON declaration without adopting the Python helpers.
 ### Structure and selectors
 
 `schema.version` is `1`, or `2` when a declaration uses a `slice` or an `end` selector
-(`rhythm.beats`, `mix.band_energy_ratio` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
+(`rhythm.beats`, `mix.band_energy_ratio`, `mix.band_power_curve` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
 Version 1 declarations cannot use those features, so a reader that knows only version 1
 refuses a version 2 result instead of misreading it. Consumers should check the schema
 version and treat omitted properties as undeclared. No guessing
@@ -549,6 +586,7 @@ The declarations are checked against the computation and serialization in
 | `spectral.spectrum` | Series, linear FFT frequency coordinates; entire input | dB re full-scale sine; -inf becomes inline JSON null |
 | `mix.panning` | Pan, correlation and side power summaries | Unitless, null when undefined |
 | `mix.band_energy_ratio` | Frequency intervals on `edges_hz` | Energy fractions, null on silence |
+| `mix.band_power_curve` | Time × band grid, `starts_s` and intervals on `edges_hz` | Channel-averaged mean square (FS²), zero on silence |
 | `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or deviations at or below the share threshold |
 | `mix.gammatone_filterbank` | Frequency × time grid, `centers_hz` and `times_s` to `ends_s` | Linear RMS |
 | `spectral.band_levels` | Record series over frequency intervals | dB re full-scale sine and dB share; zero energy/empty bands -inf |

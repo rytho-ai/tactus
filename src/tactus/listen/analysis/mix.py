@@ -12,6 +12,7 @@ import numpy as np
 from scipy import signal
 
 from ... import dsp
+from ._level import window_grid
 from ._revision import revision
 from ._schema import describe
 
@@ -60,14 +61,63 @@ def _vector(values, name):
     return x.astype(float)
 
 
-def _bands(audio, sample_rate, splits_hz):
-    x = _input(audio, sample_rate)
+def _band_edges(sample_rate, splits_hz):
     nyquist = sample_rate / 2
     if splits_hz is None:
         splits_hz = [hz for hz in (250, 2000) if hz < nyquist]
     edges = np.r_[0.0, _vector(splits_hz, "splits_hz"), nyquist]
     if np.any(np.diff(edges) <= 0):
         raise ValueError("splits_hz must increase strictly between zero and Nyquist")
+    return edges
+
+
+@revision(1)
+@describe
+def band_power_curve(
+    audio: np.ndarray,
+    sample_rate: int,
+    *,
+    splits_hz: list[float] | None = None,
+    window_s: float | None = None,
+    hop_s: float | None = None,
+) -> dict:
+    """Measure linear band power in complete rectangular windows.
+
+    starts_s (seconds) indexes rows of power (linear mean square), averaged
+    across channels. edges_hz (Hz) bounds columns as in band_energy_ratio.
+    Include DC and Nyquist, assigning split bins to the upper band.
+    window_samples (samples) defaults to the entire input and hop_samples
+    (samples) defaults to the window. No padding or partial windows.
+    """
+    x = _input(audio, sample_rate)
+    edges = _band_edges(sample_rate, splits_hz)
+    width = len(x) / sample_rate if window_s is None else window_s
+    starts, n, h = window_grid(len(x), sample_rate, width, width if hop_s is None else hop_s)
+    power = np.zeros((len(starts), len(edges) - 1))
+    if len(starts):
+        bins = np.arange(n // 2 + 1) * sample_rate / n
+        cuts = np.searchsorted(bins, edges[1:-1])
+        for row, start in zip(power, starts, strict=True):
+            block = x[start : start + n]
+            if np.all(block == block[0]):
+                row[0] = np.mean(block[0] ** 2)
+                continue
+            p = np.mean(abs(np.fft.rfft(block, axis=0) / n) ** 2, axis=1)
+            # Fold negative frequencies into positive bins except DC and Nyquist.
+            p[1 : (n + 1) // 2] *= 2
+            row[:] = [v.sum() for v in np.split(p, cuts)]
+    return {
+        "starts_s": starts / sample_rate,
+        "edges_hz": edges.tolist(),
+        "power": power,
+        "window_samples": n,
+        "hop_samples": h,
+    }
+
+
+def _bands(audio, sample_rate, splits_hz):
+    x = _input(audio, sample_rate)
+    edges = _band_edges(sample_rate, splits_hz)
     # Sum channel powers in bounded, non-overlapping blocks. The final partial
     # block is zero-padded to the same frequency grid, so Parseval weights match.
     n = min(len(x), int(sample_rate))
@@ -226,4 +276,4 @@ def gammatone_filterbank(
     }
 
 
-ANALYSES = (panning, band_energy_ratio, tonal_balance, gammatone_filterbank)
+ANALYSES = (panning, band_energy_ratio, band_power_curve, tonal_balance, gammatone_filterbank)
