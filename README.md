@@ -20,6 +20,7 @@ audio tools and traceable results; it does not require a shared Track/Bus/Sessio
 | Shape sound | Builtin DSP, time stretching, pitch shifting, bit/sample-rate reduction, custom NumPy/Numba code and local audio libraries |
 | Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |
 | Render and revise | Parameterized runs, pinned materials, source/environment receipts, saved takes, stage reuse, selective loading and excerpts |
+| Audition audio | [Listening views](docs/analysis.md#playable-listening-views) for filters, EQ, channels, playback speed, reversal and signal subtraction |
 | Measure audio | Loudness, true peak, spectra, rhythm, pitch, note checks and loop/join measurements, with numeric results and optional images |
 | Use audio models | Optional audio/text embeddings, classification, conditioned queries and time-local sound descriptions |
 | Work with DAWs | Native REAPER, Ableton Live and Bitwig bridges; audio/MIDI `.dawproject` exchange; handoff, live push and explicitly adopted edits |
@@ -138,6 +139,22 @@ original arrays for lossless export and reuse; their disk use can be substantial
 
 ## Listen with measurements and models
 
+Use `tactus.listen.views` to hear a passage from a different perspective. For example,
+listen to the low end shared by the left and right channels:
+
+```python
+from tactus.listen import views
+
+center = views.mid(stereo, sr)
+low_center = views.lowpass(center, sr, cutoff_hz=150)
+```
+
+For a one-off blend, combine aligned arrays directly. For reusable mixes that
+callers can discover by name, use an optional project-local
+[`views.ViewRegistry`](docs/analysis.md#custom-listening-views). Inspect a recipe's
+required inputs and default options before loading the audio. For content estimates
+such as attack detection, start with the [optional recipes](skills/listen/examples/estimated_views.py).
+
 `tactus.listen.analysis` provides level, spectral, rhythm, pitch and join analyses.
 `pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against
 intended notes, and `pitch.pitch_class_fit` checks evidence for pitch-class sets.
@@ -216,7 +233,7 @@ The Tactus plugin has six shared skills for Codex, Claude Code and Antigravity C
 | Skill | Purpose |
 |---|---|
 | [compose](skills/compose/SKILL.md) | Author and revise works, custom DSP, render candidates and preserve versions |
-| [listen](skills/listen/SKILL.md) | Measure audio and use optional semantic models |
+| [listen](skills/listen/SKILL.md) | Audition views, measure audio and use optional semantic models |
 | [daw](skills/daw/SKILL.md) | Native DAW operation, handoff and adopting edits |
 | [interactive](skills/interactive/SKILL.md) | Time maps, players, on-demand rendering and synced visuals |
 | [plugin](skills/plugin/SKILL.md) | Author, build and validate independent JUCE audio plugins |

@@ -10,13 +10,13 @@ separately installed Tactus Python runtime; native plugin projects build indepen
 | Skill | Responsibility |
 |---|---|
 | [compose](compose/SKILL.md) | Develop, organize, version, and revise Python/Numba works with default multi-part layout (`score`/`voices`/`mix`/`song`), `@stage` reuse, custom DSP, Git baseline/adoption, and A/B auditioning. |
-| [listen](listen/SKILL.md) | Measure objective audio metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam checks) and evaluate sounds semantically with audio-text models (CLAP, CLAP2, AudioSet, localization). |
+| [listen](listen/SKILL.md) | Audition filtered audio views, measure objective audio metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam checks) and evaluate sounds semantically with audio-text models (CLAP, CLAP2, AudioSet, localization). |
 | [daw](daw/SKILL.md) | Connect Tactus with REAPER, Ableton Live, and Bitwig Studio: bidirectional `.dawproject` I/O, full-project `handoff`, live API `push`, `adopt` auto-overrides, and scoped native host edits. |
 | [interactive](interactive/SKILL.md) | Drive players, on-demand `tactus serve`, browser UIs, synced video/visuals (`export curves`), subtitles (`export srt`), and runtime loop/switch continuity from a work's time map. |
 | [plugin](plugin/SKILL.md) | Author standalone native JUCE/C++ instruments and effects (VST3/AU/Standalone), build with CMake, validate with `pluginval`, and adopt pinned builds via `tool()`. |
 | [resources](resources/SKILL.md) | Acquire external audio samples/loops and reviewed free VSTs with license checks, full decode verification, provenance records, and `tactus material add`. |
 
-Compose owns song authoring, custom Python/Numba DSP, and Git versioning; listen owns offline signal measurement and semantic models; daw bridges REAPER/Live/Bitwig and `.dawproject`; interactive connects time maps to players and visuals; plugin builds native C++ plugins; resources acquires and verifies external audio and VSTs. All six are independently usable. Builtin functions,
+Compose owns song authoring, custom Python/Numba DSP, and Git versioning; listen owns offline audio views, signal measurement and semantic models; daw bridges REAPER/Live/Bitwig and `.dawproject`; interactive connects time maps to players and visuals; plugin builds native C++ plugins; resources acquires and verifies external audio and VSTs. All six are independently usable. Builtin functions,
 Pedalboard and local Python
 are ordinary options. The skills
 provide working methods and adaptable examples; musical form and aesthetics remain yours.

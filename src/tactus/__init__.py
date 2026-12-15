@@ -2,7 +2,7 @@
 
 Where things live: `timing` (musical time and placement), `synth` (sound sources),
 `dsp` (array processing), `fx` (hosted plugins), `devices` (notes and samples),
-`listen` (measurements and optional models), `dawproject` (project exchange) and
+`listen` (audition views, measurements and optional models), `dawproject` (project exchange) and
 `daw` (handoff, live push and retained edits).
 
 `listen.analysis` owns level, spectral, rhythm, join and pitch observations.

@@ -10,6 +10,8 @@ Python functions for arrays; the author decides how the results affect the work.
 Discover categories with `tactus listen --help`, then use category/command `--help` for
 available analyses, parameters and exact definitions in the installed version.
 
+- [Playable listening views](#playable-listening-views)
+- [Custom listening views](#custom-listening-views)
 - [One-shot note candidates](#one-shot-note-candidates)
 - [Data schema](#data-schema)
 - [Beat analysis](#beat-analysis)
@@ -83,6 +85,140 @@ acoustic boundary guarantees. See the [WSTAG example](../examples/audio-models/R
 The checkout binds Torch, TorchAudio and its explicit TorchVision dependency to CPU
 wheels on Linux/Windows. Individual works own their uv source/index configuration.
 New works remain plain Tactus unless models are explicitly requested.
+
+## Playable listening views
+
+Built-ins apply defined operations to samples. Each returns a new float64 array with
+the same frame count, sample rate and layout, without normalization. Pass finite real
+`(frames,)` or `(frames, channels)` arrays and a positive integer rate in Hz.
+No trained models or content detection are involved.
+
+```python
+from tactus.listen import views
+
+lows = views.lowpass(audio, sr, cutoff_hz=150)
+highs = views.highpass(audio, sr, cutoff_hz=6000)
+band = views.bandpass(audio, sr, frequency_hz=1000, q=2)
+filtered = views.notch(audio, sr, frequency_hz=60, q=12)
+presence = views.peak(audio, sr, frequency_hz=3000, gain_db=3, q=1)
+warmth = views.low_shelf(audio, sr, frequency_hz=150, gain_db=3)
+darker = views.high_shelf(audio, sr, frequency_hz=6000, gain_db=-4)
+residual = views.difference(audio, sr, reference=filtered)
+```
+
+| Operation | What you hear |
+| --- | --- |
+| `lowpass`, `highpass` | Two-pole Butterworth response, about −3 dB at the cutoff. |
+| `bandpass`, `notch` | Unity gain or rejection at the center. Higher Q narrows the band. |
+| `peak`, `low_shelf`, `high_shelf` | Gain in dB at the bell center or shelf plateau. Shelf gain at the midpoint is half the requested dB. |
+| `left`, `right`, `mid`, `side` | Stereo input required. Monitor L, R, (L+R)/2 or (L−R)/2 in both ears. |
+| `mono` | Mean across all channels, repeated in each channel. On stereo this equals mid. |
+| `difference` | Input minus reference. Match sample rate, start, gain and shape yourself. No automatic alignment or broadcasting. |
+| `reverse` | Reverse frame order, preserving channel order. |
+| `varispeed` | Read at a positive speed ratio with pitch following speed. Output length stays fixed. |
+
+All filters start from silence and can change phase. Frequencies must lie strictly
+between zero and Nyquist. Q must be positive and defaults to 1 for bandpass, notch
+and peak, and approximately 0.707 for shelves. A subtraction includes phase changes.
+Stereo side is a channel difference, not a guarantee that any instrument disappears.
+
+```python
+center = views.mid(stereo, sr)
+sides = views.side(stereo, sr)
+backwards = views.reverse(stereo, sr)
+slow = views.varispeed(stereo, sr, speed=0.5)
+```
+
+Time operations change which source frame you hear. Half speed plays the first half
+one octave down. Double speed leaves silence after the source ends. Rate 1 copies
+the input. Other rates use `dsp.varispeed` with float32 linear interpolation, which
+can alias at high speeds. For a different output length, supply a speed curve of
+the desired length to `dsp.varispeed` directly.
+
+### Moving estimates into a work
+
+For earlier preview callers of `views.percussive`, `views.harmonic` or `views.attacks`,
+copy [estimated_views.py](../skills/listen/examples/estimated_views.py) from the
+checkout or listen skill into your work. These editable examples have their own
+registry and are separate from the installed Python package.
+
+```python
+from estimated_views import estimates
+
+hits = estimates.render("percussive", audio, None, sr)
+pitched = estimates.render("harmonic", audio, None, sr)
+edges = estimates.render("attacks", audio, None, sr, duration_ms=20)
+```
+
+The first two recipes use complementary time/frequency masks. Plucks and consonants
+can leak into the percussive output. The last keeps short windows around estimated
+onsets and can miss or merge hits. For instrument isolation, supply actual tracks
+or use your chosen separation model in a custom view.
+
+## Custom listening views
+
+For a one-off blend, use ordinary Python with aligned arrays:
+
+```python
+from tactus import dsp
+
+blend = drums + dsp.gain(bass, -3)
+```
+
+Use a project-local registry when callers need to choose a recipe by name or
+inspect its inputs and defaults before loading audio. Each registry keeps
+its own names. Put the definitions in a Python module and import it in each process.
+Importing your module executes Python, so use trusted code.
+
+```python
+from tactus import dsp
+from tactus.listen import views
+
+custom = views.ViewRegistry()
+
+@custom.register("rhythm", stems=["drums", "bass"])
+def rhythm(audio, stems, sr, *, bass_db=-6):
+    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
+
+@custom.register("kick", stems=["drums"])
+def kick(audio, stems, sr):
+    return views.lowpass(stems["drums"], sr, cutoff_hz=150)
+
+@custom.register("air", original=True)
+def air(audio, stems, sr):
+    return views.highpass(audio, sr, cutoff_hz=6000)
+
+assert custom.names() == ("rhythm", "kick", "air")
+assert custom.describe("rhythm") == {
+    "stems": ("drums", "bass"), "original": False, "options": {"bass_db": -6}
+}
+```
+
+With aligned arrays `drums`, `bass` and `master` at sample rate `sr`:
+
+```python
+tracks = {"drums": drums, "bass": bass}
+blend = custom.render("rhythm", None, tracks, sr, bass_db=-3)
+low_blend = views.lowpass(blend, sr, cutoff_hz=150)
+low_drums = custom.render("kick", None, tracks, sr)
+highs = custom.render("air", master, None, sr)
+```
+
+- Declare both `original=True` and `stems=[...]` to require the master alongside tracks.
+  A master can differ from a stem sum. No automatic substitution, resampling or alignment
+  takes place. Supply at least one source and use the same sample rate, frame count and
+  layout throughout. The caller owns timing and rate agreement.
+- A registered synchronous function receives the mix, the full stem mapping and the
+  integer sample rate positionally. An absent optional source is passed as `None`.
+  Declare adjustable options as keyword-only with copyable defaults. Discovery
+  inspects the signature without running the recipe. Each render copies the defaults.
+- Registration returns the original function. Call `render` to apply registry checks.
+  It supplies read-only float64 arrays and returns independent finite float64 audio
+  of the same shape without clipping or normalization. Make a copy for in-place DSP.
+  Direct calls bypass these checks.
+- Duplicate registrations, unknown names or options, missing required sources and
+  mismatched layouts raise errors. Built-in functions remain separate from the custom
+  name list. No global registration or automatic plugin loading is required.
 
 ## One-shot note candidates
 

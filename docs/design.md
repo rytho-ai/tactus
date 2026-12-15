@@ -38,6 +38,14 @@ Pedalboard 內建效果（reverb、chorus 等）以 `fx.process` 套用到完整
 
 ## 觀察聲音與可選模型
 
+`tactus.listen.views` 內建的監聽操作有明確的訊號定義，結果可用已知音訊驗證。
+濾波與 EQ 沿用 biquad 和 SVF，聲道監聽與差值直接運算取樣值。所有操作保留長度與聲道配置，
+倒放和變速則會改變各時間點聽到的內容。估算打擊聲、持續音和起音會受素材與演算法影響，
+因此放在[可替換的自訂範例](../skills/listen/examples/estimated_views.py)。
+作品可建立自己的 `views.ViewRegistry`，用一般 Python 函式組合原始混音、對齊的分軌與內建處理。
+登記時宣告必要素材，讓呼叫端在讀取音訊前能查詢需求與參數。每份清單各自管理名稱，
+同一個 Python 行程可以同時比較多個作品。詳見[試聽介面](analysis.md#custom-listening-views)。
+
 `tactus.listen.analysis` 是 level、spectral、rhythm、join 與 pitch 的正式入口；
 舊 `tactus.analysis` 與 `analyze` CLI 仍可用。`pyin` 估計單音主頻，
 `note_check` 和 `pitch_class_fit` 對照已知音符／音級；弱基頻、八度混淆與多音限制
@@ -333,7 +341,7 @@ Reuse 的價值主要是讓候選比較公平，而非速度：每次 render 都
 **Agent 指引與 plugin：**指引由單一 [`tactus` plugin](../skills/README.md) 提供，manifest 放在 repo 根目錄的 `.claude-plugin/`、`.codex-plugin/` 與 `.antigravity-plugin/`，兩個 marketplace 都指向根目錄。共用 skills 放在 `skills/`，共用契約由 `skills/references/` 維護，小型合成音源範例放在 `skills/examples/`；整個 skills 目錄的相對引用可獨立使用，runtime 另行安裝。
 
 - `compose` 整合 functional Python 作品、custom DSP、stage reuse 與 Git 候選保存／恢復。
-- `listen` 整合客觀分析、自訂分析註冊與可選音訊模型；數值是證據，不是音樂品質判決。
+- `listen` 整合音訊試聽、客觀分析、自訂分析註冊與可選音訊模型；數值是證據，不是音樂品質判決。
 - `daw` 處理原生 host 操作、工程交換與修改採用。
 - `interactive` 處理時間圖、播放器、按需渲染與同步視覺。
 - `plugin` 製作與驗證獨立原生聲音工具；`resources` 取得、驗證與固定外部素材。
