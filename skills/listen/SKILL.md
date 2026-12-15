@@ -74,6 +74,12 @@ seams = join.seams(mix, sr, at_s=[4.0], wrap=True)         # discontinuity/step/
 beats = rhythm.beats(mix, sr)                              # estimated beat times
 ```
 
+For stereo balance and band energy, use `tactus listen mix --help`.
+Keep the category name distinct from your audio array, e.g.
+`from tactus.listen.analysis import mix as measurements`.
+Use `measurements.panning(mix, sr)["side_share"]` for the side power fraction.
+For tonal balance, compare shares on matching frequency edges and name the reference.
+
 ### CLI usage & custom analyses
 
 ```bash

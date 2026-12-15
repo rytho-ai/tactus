@@ -13,6 +13,7 @@ available analyses, parameters and exact definitions in the installed version.
 - [Playable listening views](#playable-listening-views)
 - [Custom listening views](#custom-listening-views)
 - [One-shot note candidates](#one-shot-note-candidates)
+- [Mix measurements](#mix-measurements)
 - [Data schema](#data-schema)
 - [Beat analysis](#beat-analysis)
 - [Level curves and loudness range](#level-curves-and-loudness-range)
@@ -220,6 +221,64 @@ highs = custom.render("air", master, None, sr)
   mismatched layouts raise errors. Built-in functions remain separate from the custom
   name list. No global registration or automatic plugin loading is required.
 
+## Mix measurements
+
+Use `tactus.listen.analysis.mix` to measure one signal at a time. The input is a
+nonempty finite real array of frames or frames by channels at a positive integer
+sample rate. All four measurements preserve the input. There is no mix quality
+score or automatic adjustment.
+
+```python
+from tactus.listen.analysis import mix
+
+position = mix.panning(audio, sr)
+bands = mix.band_energy_ratio(audio, sr)
+# Use a reference recording at the same sample rate with energy in every band.
+target = mix.band_energy_ratio(reference_audio, sr)
+comparison = mix.tonal_balance(audio, sr, reference=target["shares"])
+bank = mix.gammatone_filterbank(audio, sr, bands=16)
+```
+
+```bash
+tactus listen mix panning mix.wav --brief
+tactus listen mix band_energy_ratio mix.wav --splits-hz '[100,500,4000]'
+tactus listen mix tonal_balance mix.wav --reference '[4,4,2]'
+tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
+```
+
+- **Panning.** Whole-clip `pan` is the right minus left RMS divided by their sum.
+  Hard left gives −1, equal levels 0 and hard right +1. It cannot locate an
+  individual instrument. `correlation` uses the normalized dot product with no
+  mean subtraction. `side_share` is the power fraction of (L−R)/2 in mid plus
+  side. Identical channels give 0 and inverted copies give 1. Mono counts as
+  dual mono. More than two channels raises. Silence yields nulls, and with just
+  one active channel correlation is undefined.
+- **Energy.** `shares` partitions the full spectrum at `splits_hz` (default 250 and
+  2000 Hz where below Nyquist). Supply strictly increasing interior frequencies.
+  Each band includes its lower edge. The last includes Nyquist. Silent inputs
+  yield null shares. Unlike `spectral.band_levels`, this sums powers across
+  channels independently, so antiphase energy survives. Each non-overlapping
+  rectangular block spans one second or the whole input if shorter. The last
+  partial block is zero-padded. Interior positive-frequency bins count twice
+  to include the negative half. Short clips have coarse frequency resolution,
+  and off-bin tones can spread across bands.
+- **Tonal balance.** `delta_db` is 10 log10 of each share divided by its
+  normalized reference share. A positive value means more of the total energy
+  falls in that band than in the reference. A zero-energy band gives null.
+  Supply one finite positive weight per band on matching edges. With no reference,
+  the weights are proportional to bandwidth (equal power per Hz). This baseline
+  makes no assumption about musical style or preferred sound.
+- **Gammatone.** The `rms` matrix has one row per overlapping auditory filter
+  and one column per time window. These overlapping powers do not partition
+  total energy. The 2–256 center frequencies are equally spaced on the ERB-rate
+  scale, with default endpoints 80 Hz and the smaller of 8000 Hz or 45% of
+  sample rate. Choose positive ordered endpoints below Nyquist. Fourth-order
+  80 ms FIR filters have unit gain at their centers and start at rest. Filter
+  delay remains, and the tail beyond the recording is discarded. RMS pools
+  channels over consecutive windows (default 50 ms), including the actual
+  final partial window. Very short clips may contain only filter startup.
+  The CLI saves the matrix in an NPZ attachment with `--out`.
+
 ## One-shot note candidates
 
 Use `spectral note_candidates` to inspect a steady region of a single-note recording
@@ -370,7 +429,7 @@ can consume the plain JSON declaration without adopting the Python helpers.
 ### Structure and selectors
 
 `schema.version` is `1`, or `2` when a declaration uses a `slice` or an `end` selector
-(today only `rhythm.beats`); it is independent of the analysis's numeric `revision`.
+(`rhythm.beats`, `mix.band_energy_ratio` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
 Version 1 declarations cannot use those features, so a reader that knows only version 1
 refuses a version 2 result instead of misreading it. Consumers should check the schema
 version and treat omitted properties as undeclared. No guessing
@@ -481,6 +540,10 @@ The declarations are checked against the computation and serialization in
 | `level.loudness_range` | Summaries, no curve axis | LU/LUFS plus block count, original duration and provisional flag; unavailable levels null |
 | `level.clipping` | Event spans with sample-to-second selectors, plus count/length summaries | Per-channel flat-top runs; no waveform or audible-clipping verdict |
 | `spectral.spectrum` | Series, linear FFT frequency coordinates; entire input | dB re full-scale sine; -inf becomes inline JSON null |
+| `mix.panning` | Pan, correlation and side power summaries | Unitless, null when undefined |
+| `mix.band_energy_ratio` | Frequency intervals on `edges_hz` | Energy fractions, null on silence |
+| `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or zero-power deviations |
+| `mix.gammatone_filterbank` | Frequency × time grid, `centers_hz` and `times_s` to `ends_s` | Linear RMS |
 | `spectral.band_levels` | Record series over frequency intervals | dB re full-scale sine and dB share; zero energy/empty bands -inf |
 | `spectral.peaks` | Record series of frequency/level pairs, descending level | dB re full-scale sine; empty list when no peaks |
 | `spectral.centroid` | Series, centered legacy STFT; separate threshold-crossing summary | Hz; zero power NaN becomes JSON null; crossing absent null |
