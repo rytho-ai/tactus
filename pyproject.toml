@@ -1,6 +1,6 @@
 [project]
 name = "tactus"
-version = "0.1.0"
+version = "0.2.0"
 description = "Produce music with code. Built for agents."
 readme = "README.md"
 authors = [{ name = "Paul", email = "bernie40916@gmail.com" }]

@@ -134,7 +134,7 @@ def _app_version() -> str:
     try:
         return version("tactus")
     except PackageNotFoundError:
-        return "0.1.0"
+        return "0.2.0"
 
 
 def _safe_filename(name: str, used: set[str]) -> str:

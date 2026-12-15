@@ -81,7 +81,7 @@ def test_doctor_reports_environment(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["doctor"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["package"] == "tactus"
-    assert report["version"] == "0.1.0"
+    assert report["version"] == "0.2.0"
     assert report["status"] == "ok"
     assert report["python"]
 
@@ -90,7 +90,7 @@ def test_version_uses_distribution_metadata(capsys: pytest.CaptureFixture[str]) 
     with pytest.raises(SystemExit) as result:
         main(["--version"])
     assert result.value.code == 0
-    assert capsys.readouterr().out.strip() == "tactus 0.1.0"
+    assert capsys.readouterr().out.strip() == "tactus 0.2.0"
 
 
 def test_functional_cli_keeps_python_and_native_logs_off_stdout(tmp_path):

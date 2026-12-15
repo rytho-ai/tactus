@@ -134,8 +134,9 @@ for current mechanisms. This repository is the active Tactus product, formerly `
 
 ## Installation choices
 
-The README installs from public `main` without `--editable` until a release tag is
-available. In a development checkout, `uv run` uses the current source;
+The README installs from public `main` without `--editable`. For a tagged release,
+replace `@main` with the release tag (for example, `@v0.2.0`).
+In a development checkout, `uv run` uses the current source;
 `uv tool install --python 3.12 --editable .` deliberately
 follows later edits. Keep development and release checkouts separate so the global CLI
 does not silently move with unfinished work. For a portable work with a pinned Git

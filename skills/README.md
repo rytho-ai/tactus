@@ -84,7 +84,7 @@ skills/
 References and small synthetic examples stay with the skills, so their relative links
 work in installed copies. Installing the plugin does not install the Python runtime.
 This follows the [Codex local marketplace format](https://developers.openai.com/plugins/build/plugins).
-The three host manifests share the runtime's version (`0.1.0`); update all three when versioning a
+The three host manifests share the runtime's version (`0.2.0`); update all three when versioning a
 release, including the Claude marketplace entry. `pyproject.toml` owns the package name,
 version and description; `tests/test_plugin.py` checks their consistency across manifests
 and catalogs, marketplace names and root source paths, shared skills and installed-copy
