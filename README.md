@@ -149,7 +149,8 @@ center = views.mid(stereo, sr)
 low_center = views.lowpass(center, sr, cutoff_hz=150)
 ```
 
-For named mixes of your own stems, use a project-local
+For a one-off blend, combine aligned arrays directly. For reusable mixes that
+callers can discover by name, use an optional project-local
 [`views.ViewRegistry`](docs/analysis.md#custom-listening-views). Inspect a recipe's
 required inputs and default options before loading the audio. For content estimates
 such as attack detection, start with the [optional recipes](skills/listen/examples/estimated_views.py).

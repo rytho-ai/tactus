@@ -157,8 +157,17 @@ or use your chosen separation model in a custom view.
 
 ## Custom listening views
 
-Put reusable listening recipes in a Python module in your work. Each registry keeps
-its own names. Import the module in another process to recreate its registry.
+For a one-off blend, use ordinary Python with aligned arrays:
+
+```python
+from tactus import dsp
+
+blend = drums + dsp.gain(bass, -3)
+```
+
+Use a project-local registry when callers need to choose a recipe by name or
+inspect its inputs and defaults before loading audio. Each registry keeps
+its own names. Put the definitions in a Python module and import it in each process.
 Importing your module executes Python, so use trusted code.
 
 ```python

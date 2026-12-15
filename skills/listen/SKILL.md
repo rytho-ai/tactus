@@ -49,6 +49,9 @@ def rhythm(audio, stems, sr, *, bass_db=-6):
     return stems["drums"] + dsp.gain(stems["bass"], bass_db)
 
 requirements = custom.describe("rhythm")
+assert requirements["stems"] == ("drums", "bass")
+assert requirements["original"] is False
+assert requirements["options"] == {"bass_db": -6}
 blend = custom.render("rhythm", None, tracks, sr, bass_db=-3)
 ```
 

@@ -85,7 +85,12 @@ class ViewRegistry:
         return tuple(self._entries)
 
     def describe(self, name: str) -> dict:
-        """Return required stems, original mix flag and option defaults without audio."""
+        """Inspect a recipe without loading audio or calling its function.
+
+        Return a dict with "stems" (tuple of required stem names), "original"
+        (bool indicating whether the master is required) and "options"
+        (a deep copy of the keyword defaults keyed by option name).
+        """
         view = self._entries[name]
         return {"stems": view.stems, "original": view.original, "options": deepcopy(view.options)}
 
