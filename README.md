@@ -155,7 +155,9 @@ callers can discover by name, use an optional project-local
 required inputs and default options before loading the audio. For content estimates
 such as attack detection, start with the [optional recipes](skills/listen/examples/estimated_views.py).
 
-`tactus.listen.analysis` provides level, spectral, rhythm, pitch and join analyses.
+`tactus.listen.analysis` provides level, spectral, rhythm, pitch, join and
+[mix measurements](docs/analysis.md#mix-measurements). Use `tactus listen mix panning mix.wav`
+for stereo balance and `tactus listen mix band_energy_ratio mix.wav` for energy shares.
 `pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against
 intended notes, and `pitch.pitch_class_fit` checks evidence for pitch-class sets.
 Analysis results declare shapes, axes, units and missing values in a versioned schema.
