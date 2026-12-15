@@ -76,16 +76,22 @@ def _bands(audio, sample_rate, splits_hz):
     power = np.zeros(len(bins))
     peak = np.max(np.abs(x))
     if peak:
-        for start in range(0, len(x), n):
-            spectrum = np.fft.rfft(x[start : start + n] / peak, n=n, axis=0)
-            power += (np.abs(spectrum) ** 2).sum(axis=1)
+        # A constant channel contributes only DC. Account for its full energy
+        # analytically so neither FFT roundoff nor padding adds spurious bands.
+        constant = x.min(axis=0) == x.max(axis=0)
+        power[0] = n * len(x) * np.sum((x[0, constant] / peak) ** 2)
+        if not constant.all():
+            for start in range(0, len(x), n):
+                block = x[start : start + n, ~constant]
+                spectrum = np.fft.rfft(block / peak, n=n, axis=0)
+                power += (np.abs(spectrum) ** 2).sum(axis=1)
         power[1 : (n + 1) // 2] *= 2
     total = power.sum()
     shares = [float(v.sum() / total) if total else None for v in np.split(power, cuts)]
     return {"edges_hz": edges.tolist(), "shares": shares}
 
 
-@revision(1)
+@revision(2)
 @describe
 def band_energy_ratio(
     audio: np.ndarray,
@@ -96,13 +102,13 @@ def band_energy_ratio(
     """Partition whole-clip energy across channels by frequency.
 
     edges_hz (Hz) includes zero, splits_hz (default 250, 2000 below Nyquist)
-    and Nyquist. shares (fractions) sum to one, or are null for silence.
+    and Nyquist. shares (list of fractions) sum to one, with None entries on silence.
     A bin at a split goes to the upper band. Includes DC and Nyquist.
     """
     return _bands(audio, sample_rate, splits_hz)
 
 
-@revision(1)
+@revision(2)
 @describe
 def tonal_balance(
     audio: np.ndarray,
@@ -110,27 +116,49 @@ def tonal_balance(
     *,
     splits_hz: list[float] | None = None,
     reference: list[float] | None = None,
+    reference_audio: np.ndarray | None = None,
+    min_share: float = 1e-24,
 ) -> dict:
-    """Compare band energy shares with positive reference weights on the same bands.
+    """Compare band energy with a recording or positive band weights.
+
+    Pass reference_audio at the same sample rate (CLI: an audio file path),
+    or reference as one positive weight per band. Omit both for equal power
+    per Hz. Each recording uses its own total energy and the same splits.
 
     edges_hz (Hz) and shares (fractions) follow band_energy_ratio.
-    reference_shares (fractions) are normalized weights, defaulting to band
-    widths for equal power per Hz. delta_db (dB) is 10 log10(share/reference),
-    null on silence or zero band energy. Positive means above this reference.
+    reference_shares (fractions) are the normalized target. A silent recording
+    has None entries in its own share list. delta_db (dB) is a list of
+    10 log10(share/reference) values, with None where either share is undefined
+    or at most min_share (fraction). Set min_share=0 to compare all positive shares.
     """
+    if reference is not None and reference_audio is not None:
+        raise ValueError("choose either reference or reference_audio")
+    if (
+        isinstance(min_share, (bool, np.bool_))
+        or not isinstance(min_share, (float, int, np.floating, np.integer))
+        or not 0 <= min_share < 1
+    ):
+        raise ValueError("min_share must be a fraction in [0, 1)")
     result = _bands(audio, sample_rate, splits_hz)
-    widths = np.diff(result["edges_hz"])
-    weights = widths if reference is None else _vector(reference, "reference")
-    if weights.shape != widths.shape or np.any(weights <= 0):
-        raise ValueError("reference must have one positive weight per band")
-    weights /= weights.max()
-    weights /= weights.sum()
-    if not np.all(weights > 0):
-        raise ValueError("reference weights are too far apart to normalize")
-    result["reference_shares"] = weights.tolist()
+    if reference_audio is not None:
+        target = _bands(reference_audio, sample_rate, splits_hz)["shares"]
+    else:
+        widths = np.diff(result["edges_hz"])
+        weights = widths if reference is None else _vector(reference, "reference")
+        if weights.shape != widths.shape or np.any(weights <= 0):
+            raise ValueError("reference must have one positive weight per band")
+        weights /= weights.max()
+        weights /= weights.sum()
+        if not np.all(weights > 0):
+            raise ValueError("reference weights are too far apart to normalize")
+        target = weights.tolist()
+    result["reference_shares"] = target
+    result["min_share"] = float(min_share)
     result["delta_db"] = [
-        10 * (math.log10(s) - math.log10(r)) if s else None
-        for s, r in zip(result["shares"], weights, strict=True)
+        10 * (math.log10(s) - math.log10(r))
+        if s is not None and r is not None and min(s, r) > min_share
+        else None
+        for s, r in zip(result["shares"], target, strict=True)
     ]
     return result
 

@@ -447,11 +447,18 @@ def _mix(name, result, rate):
     }
     if name == "tonal_balance":
         fields["reference_shares"] = schema.series(
-            axis, schema.value("reference_share", "fraction")
+            axis,
+            schema.value(
+                "reference_share", "fraction", sentinel="null", meaning="silent_reference"
+            ),
         )
         fields["delta_db"] = schema.series(
-            axis, schema.value("relative_power", "dB", sentinel="null", meaning="zero_energy")
+            axis,
+            schema.value(
+                "relative_power", "dB", sentinel="null", meaning="undefined_or_at_most_min_share"
+            ),
         )
+        return fields, ["edges_hz"], ["min_share"]
     return fields, ["edges_hz"], []
 
 

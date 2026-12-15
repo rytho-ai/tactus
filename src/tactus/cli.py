@@ -253,7 +253,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
     analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
         # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
-        from .analyze import measure
+        from .analyze import audio_files, measure
         from .listen import analysis
         from .listen.analysis._image import SUPPORTED as IMAGE_ANALYSES
 
@@ -324,6 +324,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
                     fn,
                     {"paths", "out", "brief", "json", "help", "command", "category", "name"}
                     | image_flags,
+                    audio_files=audio_files(command),
                 )
                 name_parser.set_defaults(callable_command=command, param_names=names)
     export_command = commands.add_parser(
