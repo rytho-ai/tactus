@@ -38,6 +38,8 @@ from __future__ import annotations
 
 from . import join, level, mix, pitch, rhythm, schema, spectral
 from ._image import image
+from ._operations import event_reduce, frequency_quantiles, mean_spectrum, power_ratio_db
+from .mix import band_power_curve
 
 CATEGORIES = {
     "level": level,
@@ -48,4 +50,19 @@ CATEGORIES = {
     "pitch": pitch,
 }
 
-__all__ = ["CATEGORIES", "image", "join", "level", "mix", "pitch", "rhythm", "schema", "spectral"]
+__all__ = [
+    "CATEGORIES",
+    "band_power_curve",
+    "event_reduce",
+    "frequency_quantiles",
+    "image",
+    "join",
+    "level",
+    "mean_spectrum",
+    "mix",
+    "pitch",
+    "power_ratio_db",
+    "rhythm",
+    "schema",
+    "spectral",
+]

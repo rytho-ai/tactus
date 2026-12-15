@@ -1,0 +1,112 @@
+"""Composable array operations on listening results."""
+
+from collections.abc import Callable, Mapping
+from typing import Literal
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+
+def _finite(value: float) -> bool:
+    return (
+        isinstance(value, (int, float, np.integer, np.floating))
+        and not isinstance(value, (bool, np.bool_))
+        and np.isfinite(value)
+    )
+
+
+def power_ratio_db(power: ArrayLike, reference: ArrayLike, *, floor: float = 0.0) -> np.ndarray:
+    """Broadcast linear powers. Return 10 log10(power/reference), NaN for missing or either <=floor."""
+    if not _finite(floor) or floor < 0:
+        raise ValueError("floor must be finite and nonnegative")
+    a, b = np.broadcast_arrays(np.asarray(power, float), np.asarray(reference, float))
+    valid = (a > floor) & (b > floor) & np.isfinite(a) & np.isfinite(b)
+    out = np.full(a.shape, np.nan)
+    out[valid] = 10 * (np.log10(a[valid]) - np.log10(b[valid]))
+    return out
+
+
+def event_reduce(
+    times_s: ArrayLike,
+    values: ArrayLike,
+    events_s: ArrayLike,
+    *,
+    start_s: float,
+    end_s: float,
+    reduce: Callable[[np.ndarray], float],
+) -> np.ndarray:
+    """Reduce finite values in [event + start_s, event + end_s) in seconds.
+
+    Supply sorted times and a scalar reducer. Compare times at nanosecond
+    precision. Preserve event order, with NaN for empty intervals.
+    """
+    if not _finite(start_s) or not _finite(end_s) or not callable(reduce):
+        raise ValueError("supply finite offsets and a callable reducer")
+    t = np.asarray(times_s, float)
+    y = np.asarray(values, float)
+    e = np.asarray(events_s, float)
+    if t.ndim != 1 or t.shape != y.shape or e.ndim != 1 or not start_s < end_s:
+        raise ValueError("invalid intervals or series")
+    if not np.isfinite(t).all() or not np.isfinite(e).all() or (np.diff(t) < 0).any():
+        raise ValueError("use sorted, finite times and finite events")
+    lo, hi = np.searchsorted(np.rint(t * 1e9), np.rint((e + np.array([[start_s], [end_s]])) * 1e9))
+    result = np.full(len(e), np.nan)
+    for i, (a, b) in enumerate(zip(lo, hi, strict=True)):
+        part = y[a:b]
+        part = part[np.isfinite(part)]
+        if part.size:
+            result[i] = reduce(part)
+    return result
+
+
+def mean_spectrum(
+    result: Mapping[str, ArrayLike],
+    *,
+    scale: Literal["magnitude", "power"],
+    min_rms_ratio: float | None = None,
+) -> np.ndarray:
+    """Average spectral.stft frames in linear magnitude or power per bin.
+
+    Optionally keep only frames whose spectral RMS exceeds min_rms_ratio
+    times the peak spectral RMS. No selected frames gives zeros.
+    """
+    if scale not in ("magnitude", "power"):
+        raise ValueError("invalid scale")
+    if min_rms_ratio is not None and (not _finite(min_rms_ratio) or not 0 <= min_rms_ratio <= 1):
+        raise ValueError("min_rms_ratio must be in [0, 1]")
+    db = np.asarray(result.get("level_db"), float)
+    if db.ndim != 2 or not db.shape[0] or np.isnan(db).any() or np.isposinf(db).any():
+        raise ValueError("expected level_db[frequency, frame] with finite levels or -inf")
+    if not db.shape[1]:
+        return np.zeros(len(db))
+    power = 10.0 ** (db / 10)
+    if min_rms_ratio is not None:
+        rms = np.sqrt(power.mean(axis=0))
+        power = power[:, rms > min_rms_ratio * rms.max()]
+    if not power.shape[1]:
+        return np.zeros(len(power))
+    if scale == "magnitude":
+        np.sqrt(power, out=power)
+    return power.mean(axis=1)
+
+
+def frequency_quantiles(freqs_hz: ArrayLike, mass: ArrayLike, q: ArrayLike) -> np.ndarray:
+    """Return the first Hz bin reaching each cumulative fraction in (0, 1].
+
+    Supply increasing frequencies and nonnegative linear mass per bin.
+    The result has the shape of q, with NaN for zero total mass.
+    """
+    f, p = np.asarray(freqs_hz, float), np.asarray(mass, float)
+    if f.ndim != 1 or not f.size or f.shape != p.shape or np.any(np.diff(f) <= 0):
+        raise ValueError("need matching, ordered bins")
+    if not np.isfinite(f).all() or not np.isfinite(p).all() or np.any(p < 0):
+        raise ValueError("invalid frequency or mass")
+    v = np.asarray(q, float)
+    if not np.all((v > 0) & (v <= 1)):
+        raise ValueError("invalid fraction")
+    if p.max() >= np.finfo(float).max / len(p):
+        p = p / p.max()
+    s = p.cumsum()
+    if not s[-1]:
+        return np.full(v.shape, np.nan)
+    return np.asarray(f[np.searchsorted(s, s[-1] * v)])
