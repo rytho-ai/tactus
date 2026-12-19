@@ -15,7 +15,7 @@ structure:
     spectral.centroid(mix, rate, threshold_hz=2000.0)   # -> dict
     help(spectral)                                       # -> category summary + analyses
 
-See `level.py`, `spectral.py`, `rhythm.py`, `join.py` and `pitch.py` for the shipped categories, and each analysis's own
+See `level.py`, `mix.py`, `spectral.py`, `rhythm.py`, `join.py` and `pitch.py` for the shipped categories, and each analysis's own
 docstring for its parameters, result fields, units and definitions.
 Every builtin result also includes a finite-JSON schema describing data shapes,
 coordinates, timestamp positions, units and special-value encodings. Existing
@@ -31,20 +31,21 @@ They are imported explicitly, not registered as builtin CATEGORIES or loaded dur
 ordinary analysis discovery. Editable project recipes may combine them with these
 measurements and register through the existing ``tactus listen`` mechanism.
 
-Reads: level · spectral · rhythm · join · pitch · schema · _image
+Reads: level · mix · spectral · rhythm · join · pitch · schema · _image
 """
 
 from __future__ import annotations
 
-from . import join, level, pitch, rhythm, schema, spectral
+from . import join, level, mix, pitch, rhythm, schema, spectral
 from ._image import image
 
 CATEGORIES = {
     "level": level,
+    "mix": mix,
     "spectral": spectral,
     "rhythm": rhythm,
     "join": join,
     "pitch": pitch,
 }
 
-__all__ = ["CATEGORIES", "image", "join", "level", "pitch", "rhythm", "schema", "spectral"]
+__all__ = ["CATEGORIES", "image", "join", "level", "mix", "pitch", "rhythm", "schema", "spectral"]

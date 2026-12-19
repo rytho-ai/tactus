@@ -399,6 +399,62 @@ def _pitch(name, result, rate, params):
     return fields, coordinates, parameters
 
 
+def _mix(name, result, rate):
+    if name == "panning":
+        fields = {
+            key: schema.summary(
+                key,
+                unit,
+                sentinel="null",
+                meaning="silent_channel" if key == "correlation" else "silence",
+            )
+            for key, unit in (
+                ("pan", "ratio"),
+                ("correlation", "ratio"),
+                ("side_share", "fraction"),
+            )
+        }
+        return fields, [], []
+    if name == "gammatone_filterbank":
+        width = result["window_samples"] / rate
+        return (
+            {
+                "rms": schema.grid(
+                    _time(at="start", hop=width, end_key="ends_s"),
+                    schema.axis("centers_hz", "frequency", "Hz", "nonuniform"),
+                    schema.value("root_mean_square", "linear amplitude"),
+                )
+            },
+            ["times_s", "ends_s", "centers_hz"],
+            ["window_samples"],
+        )
+    if name not in {"band_energy_ratio", "tonal_balance"}:
+        raise ValueError(f"no schema for mix.{name}")
+    axis = schema.axis(
+        "edges_hz",
+        "frequency",
+        "Hz",
+        "nonuniform",
+        slice=[0, -1],
+        end={"key": "edges_hz", "slice": [1, None]},
+        at="start",
+        interval="left_closed_right_open_except_last_closed",
+    )
+    fields = {
+        "shares": schema.series(
+            axis, schema.value("energy_share", "fraction", sentinel="null", meaning="silence")
+        )
+    }
+    if name == "tonal_balance":
+        fields["reference_shares"] = schema.series(
+            axis, schema.value("reference_share", "fraction")
+        )
+        fields["delta_db"] = schema.series(
+            axis, schema.value("relative_power", "dB", sentinel="null", meaning="zero_energy")
+        )
+    return fields, ["edges_hz"], []
+
+
 def describe(fn):
     """Attach a fresh data schema after a builtin succeeds; preserve signature/revision."""
     signature = inspect.signature(fn)
@@ -416,6 +472,8 @@ def describe(fn):
             fields, coordinates, parameters = _spectral(
                 fn.__name__, result, rate, arguments, frames
             )
+        elif category == "mix":
+            fields, coordinates, parameters = _mix(fn.__name__, result, rate)
         elif category == "level":
             fields, coordinates, parameters = _level(fn.__name__, result, rate, arguments)
         elif category == "pitch":
