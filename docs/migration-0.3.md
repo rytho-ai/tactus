@@ -1,0 +1,56 @@
+# Upgrading Python works to Tactus 0.3.0
+
+Keep a copy of the work and its lockfile. Update imports and the pinned Tactus
+version together, regenerate the lockfile, then render to a fresh directory.
+Compare the output names, shapes and audio with a known run. Update any local
+scripts, saved recipes and Python strings that generate modules.
+
+## Choose a public module
+
+| In 0.2 | In 0.3 | Purpose |
+|---|---|---|
+| Root `material`, `load_audio`, `load_take`, `load_render` | `sources` | Resolve and load audio |
+| `timing`, `devices.steps`, `timemap` | `timing`, `timing.steps`, `timing.timemap` | Schedule events and interpret maps |
+| `synth` except piano | `synth` | Generate signals |
+| `devices.sampler`, `devices.multisample`, `devices.pads`, `synth.piano` | `instruments` | Play notes and samples |
+| `dsp`, `fx.fit_rms`, `fx.varispeed` | `process` | Transform arrays |
+| Other `fx` functions | `plugin` | Host external effects and instruments |
+| `analysis`, `listen.analysis`, `embeddings` | `listen`, with models in `listen.models` | Measure, audition and compare |
+| Root `run`, `stage`, `tool`, `excerpt` | `runtime` | Execute works and track dependencies |
+| `export`, `dawproject` | `export` | Write files and read or write DAWproject archives |
+| `daw` and direct bridge access | `daw` with `reaper`, `ableton`, `bitwig` | Exchange edits and call native operations |
+
+Import `AudioRef`, `LoadedRender` and `MaterialError` from `tactus.sources`.
+Import `InvalidParameters`, `RenderResult`, `RunError` and `ToolError` from
+`tactus.runtime`. The ten entries in `tactus.__all__` are the supported
+starting points. Internal modules and bridge support packages can change.
+
+## Migrate a work
+
+A work that used root-level `load_audio`, `dsp.gain` and
+`listen.analysis.level.sample_peak` can now use these modules.
+
+```python
+from tactus import listen, process, sources
+
+def check(path):
+    rate = 48_000
+    audio = sources.load_audio(path, rate)
+    quieter = process.gain(audio, db=-3)
+    return listen.level.sample_peak(quieter, rate)
+```
+
+Use `from tactus.timing import steps` for step patterns and
+`from tactus.daw import reaper` for native operations. Plugin processing keeps
+its chain-first signature, for example `plugin.process(chain, audio, rate)`.
+Monitoring filters live under `listen.views`. Use `process` to change a mix.
+
+## CLI and saved data
+
+Keep existing CLI commands, including `tactus listen` and its alias
+`tactus analyze`. Keep the `[tool.tactus.analysis]` registration table.
+Change Python module paths inside custom registrations if they refer to moved
+functions. Built-in callable identities now use the shorter module paths.
+Previously saved receipts keep their original paths. Audio layout, excerpt
+manifest identifiers, model cache keys and measurement schemas are unchanged
+by the namespace move. New renders may recompute source-dependent caches.

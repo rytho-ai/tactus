@@ -12,6 +12,8 @@ an interactive player or visuals that follow its musical time.
 The author chooses the notes, sounds, arrangement and mix. Tactus provides execution,
 audio tools and traceable results; it does not require a shared Track/Bus/Session model.
 
+**Upgrading to 0.3.0?** See the [Python migration guide](docs/migration-0.3.md) for the ten public modules and replacements for old imports.
+
 ## What you can do
 
 | Work | Tools |
@@ -77,7 +79,7 @@ Save this as `song.py`:
 
 ```python
 import numpy as np
-from tactus import dsp
+from tactus import process
 from tactus.timing import Clock
 
 
@@ -87,7 +89,7 @@ def render(*, gain=0.2):
     frames = clock.frame(2)  # one bar at 120 BPM
     t = np.arange(frames) / sample_rate
     tone = gain * np.sin(2 * np.pi * 220 * t)
-    audio = dsp.fade(tone, sample_rate, in_s=0.01, out_s=0.1)
+    audio = process.fade(tone, sample_rate, in_s=0.01, out_s=0.1)
     return {
         "sample_rate": sample_rate,
         "outputs": {"mix": audio},
@@ -155,7 +157,7 @@ callers can discover by name, use an optional project-local
 required inputs and default options before loading the audio. For content estimates
 such as attack detection, start with the [optional recipes](skills/listen/examples/estimated_views.py).
 
-`tactus.listen.analysis` provides level, spectral, rhythm, pitch, join and
+`tactus.listen` provides level, spectral, rhythm, pitch, join and
 [mix measurements](docs/analysis.md#mix-measurements). Use `tactus listen mix panning mix.wav`
 for stereo balance and `tactus listen mix band_energy_ratio mix.wav` for energy shares.
 `pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against

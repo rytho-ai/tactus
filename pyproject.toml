@@ -1,6 +1,6 @@
 [project]
 name = "tactus"
-version = "0.2.0"
+version = "0.3.0"
 description = "Produce music with code. Built for agents."
 readme = "README.md"
 authors = [{ name = "Paul", email = "bernie40916@gmail.com" }]
@@ -87,7 +87,7 @@ packages = ["src/tactus"]
 only-include = [
     "src", "tests", "examples", "skills", "design",
     ".claude-plugin", ".codex-plugin", ".antigravity-plugin", ".agents/plugins",
-    "docs/analysis.md", "docs/daw-bridge.md", "docs/design.md", "docs/development.md", "docs/project-commands.md",
+    "docs/migration-0.3.md", "docs/analysis.md", "docs/daw-bridge.md", "docs/design.md", "docs/development.md", "docs/project-commands.md",
     "docs/positioning.md", "README.md", "AGENTS.md", "CLAUDE.md",
     "pyproject.toml", "uv.lock", ".python-version",
 ]
