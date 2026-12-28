@@ -1,6 +1,6 @@
 # Builtin DSP
 
-`analysis` reports observations; `dsp` transforms audio. Both are optional: ordinary Python,
+`listen` reports observations and `process` transforms audio. Both are optional: ordinary Python,
 custom analysis commands and VST effects remain supported. Built-in calculations use
 NumPy/SciPy, with cached Numba kernels for the sequential duck, both delays, the
 automated lowpass/svf loop and the ladder; beat tracking and time stretching retain pyqmdsp and pytimestretch.
@@ -8,20 +8,20 @@ See [DSP regression tests](https://github.com/rytho-ai/tactus/blob/main/tests/te
 
 ```python
 import numpy as np
-from tactus import dsp
+from tactus import process
 
 # mono is a one-dimensional audio array; sr is its integer sample rate.
-x = dsp.gain(mono, -6)  # scalar or per-frame dB
-x = dsp.fade(x, sr, in_s=0.01, out_s=0.1)  # linear fades on a complete clip
-stereo = dsp.pan(x, np.linspace(-1, 1, len(x)))
-filtered, state = dsp.biquad(
+x = process.gain(mono, -6)  # scalar or per-frame dB
+x = process.fade(x, sr, in_s=0.01, out_s=0.1)  # linear fades on a complete clip
+stereo = process.pan(x, np.linspace(-1, 1, len(x)))
+filtered, state = process.biquad(
     stereo,
     sr,
     kind="lowpass",
     frequency_hz=3000,
 )
 # Continue the same filter on another block; state is an explicit (2, channels) array.
-next_filtered, state = dsp.biquad(
+next_filtered, state = process.biquad(
     next_stereo_block,
     sr,
     kind="lowpass",
@@ -47,8 +47,7 @@ next_filtered, state = dsp.biquad(
   longer a scaled copy. Call it in `render` when the work wants it: `run` and `export` never
   normalize. To keep stems summing to the mix, apply the same gain to them
   (`np.abs(fitted).max() / np.abs(mix).max()`), which holds only without limiting.
-- `varispeed` and `fit_rms` are implemented in `dsp`; existing `tactus.fx` imports
-  resolve to those same functions. Their float32 behavior and signatures are preserved.
+- `varispeed` and `fit_rms` are available in `tactus.process`. Their float32 behavior and signatures are preserved.
 
 Reusable whole-clip effects also use ordinary arrays:
 
@@ -134,7 +133,7 @@ The [band processing and delay comparison](https://github.com/rytho-ai/tactus/tr
 
 For sound sources (oscillators, noise, envelopes, resonators, plucked strings, grains)
 see [Synthesis building blocks](synth.md). Tactus has no reverb or chorus of its own: use
-Pedalboard's through `fx.process(pedalboard.Reverb(...), audio, rate, tail_seconds=2.0)`.
+Pedalboard's through `plugin.process(pedalboard.Reverb(...), audio, rate, tail_seconds=2.0)`.
 
 Numba acceleration is automatic and keeps the same public API. The first call for a
 new kernel signature compiles code; later processes can load its on-disk cache. First

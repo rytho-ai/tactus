@@ -10,9 +10,9 @@ not a checklist to put into every work. Select, combine, simplify, or replace th
 | Change timing or make a texture from a phrase | `pytimestretch.time_stretch`, `time_warp`; NumPy slicing | Frozen event positions → source/output frame pairs; envelope → playback or effect controls |
 | Turn measured movement into musical movement | `tactus listen --help`, Python analysis, custom analysis | Level, spectral or rhythm observations → authored choice of range, interpolation and destination |
 | Build an effect with a particular character | [builtin DSP](dsp.md) and its installed source, Pedalboard, SciPy | Audio → local function → more audio; exposed control curve → another voice or processor |
-| Work in frequency bands | `dsp.crossover`, filters, SciPy STFT | Different treatment per band; LR4 branches sum with changed phase |
-| Make repetition move | `dsp.delay`, `dsp.crossfade_delay`, authored taps | Moving delay changes pitch; head crossfades trade that glide for a transition that can interfere |
-| Connect notes, instruments and audio | `mido`, `fx.render_instrument`, custom synthesis | Notes → instrument audio → exactly the same processing paths as recorded audio |
+| Work in frequency bands | `process.crossover`, filters, SciPy STFT | Different treatment per band; LR4 branches sum with changed phase |
+| Make repetition move | `process.delay`, `process.crossfade_delay`, authored taps | Moving delay changes pitch; head crossfades trade that glide for a transition that can interfere |
+| Connect notes, instruments and audio | `mido`, `plugin.render_instrument`, custom synthesis | Notes → instrument audio → exactly the same processing paths as recorded audio |
 | Revisit an arrangement | NumPy, optional `tactus.timing`, ordinary Python structures | Clips, gestures, sections, voices or procedural rules; choose what makes the intended revision clear |
 
 Read a callable's docstring for the exact API and [runtime reference](runtime.md) for
@@ -34,7 +34,7 @@ output, generate that control in output time instead. Both are valid artistic ch
 
 Read each result's `schema` for its coordinates: `rms_curve` uses window-end timestamps;
 spectral features may use frame centers; onsets are estimates. Use
-`tactus.listen.analysis.schema.coordinates` to read declared positions (see
+`tactus.listen.schema.coordinates` to read declared positions (see
 [analysis coordinates](runtime.md#analysis-coordinates-and-images)), then explicitly choose interpolation, edge behavior,
 and a meaning for missing/silent values. Features are not already sample-rate automation.
 

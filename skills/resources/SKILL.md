@@ -30,7 +30,7 @@ Turn a musical need into verified local audio or a tested VST bundle with explic
 5. **Pin into the Tactus work:**
    ```bash
    tactus material add path/to/kick01.wav
-   # returns sha256:<hex> — keep this ref in song.py and load via tactus.load_audio(ref, sample_rate=48000)
+   # returns sha256:<hex> — keep this ref in song.py and load via tactus.sources.load_audio(ref, sample_rate=48000)
    ```
    See [Inputs](../references/runtime.md#inputs) for file vs folder (`tree:sha256:...`) refs.
 
@@ -41,15 +41,16 @@ Turn a musical need into verified local audio or a tested VST bundle with explic
    ```python
    from mido import Message
    from pedalboard import load_plugin
-   from tactus import fx, tool
+   from tactus import plugin
+   from tactus.runtime import tool
 
    inst = load_plugin(str(tool("/absolute/path/to/Synth.vst3")))
-   print(fx.format_table(fx.describe(inst)))
+   print(plugin.format_table(effect.describe(inst)))
    messages = [Message("note_on", note=60, velocity=100, time=0.0),
                Message("note_off", note=60, velocity=0, time=1.0)]
-   audio = fx.render_instrument(inst, messages, duration=2.0, sample_rate=48_000)
+   audio = plugin.render_instrument(inst, messages, duration=2.0, sample_rate=48_000)
    ```
    Message times are absolute seconds; this API takes MIDI messages, not sampler
    `(start_s, pitch, duration_s, velocity)` note tuples.
-   See [Plugin helpers](../references/runtime.md#helpers-from-tactus-import-fx).
+   See [Plugin helpers](../references/runtime.md#helpers-from-tactus-import-plugin).
 3. **Report scope honestly:** Label OS, architecture, format, and checks actually run (a Linux VST3 pass does not certify macOS AU). Keep audio and VST catalogs maintained separately in `references/audio-sources.md` and `references/vst-sources.md`.

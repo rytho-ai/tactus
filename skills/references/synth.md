@@ -13,20 +13,20 @@ the work as your own function.
 
 ```python
 import numpy as np
-from tactus import dsp, synth
+from tactus import process, synth
 
 sr, n = 48000, 48000
 pitch = 220 * 2 ** (synth.envelope(-2, [(0.08, 0, -4)], sr, frames=n) / 12)   # scoop
 tone = synth.saw(pitch, sr, frames=n) + 0.3 * synth.pulse(pitch / 2, sr, frames=n, width=0.3)
 cutoff = synth.envelope(800, [(0.02, 8000, 3), (0.9, 1500, -2)], sr, frames=n)
-voice = dsp.svf(tone, sr, mode="lowpass", cutoff_hz=cutoff, q=2.5)
+voice = process.svf(tone, sr, mode="lowpass", cutoff_hz=cutoff, q=2.5)
 bell = synth.sine(440, sr, frames=n, phase_mod=0.3 * synth.sine(1540, sr, frames=n))  # FM, β≈1.9
 hit = synth.resonators(synth.noise(4800, seed=3), sr, freqs_hz=[310, 854, 1675], decays_s=[1.2, 0.7, 0.4])
 ```
 
 ## Conventions
 
-- Generators return mono float64 `(frames,)`; pan with `dsp.pan` and mix with NumPy.
+- Generators return mono float64 `(frames,)`; pan with `process.pan` and mix with NumPy.
   `piano` and `grains` with per-grain `pan` return stereo `(frames, 2)`.
 - Frequency, width and `phase_mod` accept a scalar or one value per frame.
 - Phase is in cycles everywhere (`phase()` output, `phase=`, `phase_mod=`), never radians.

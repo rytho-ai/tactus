@@ -1,14 +1,10 @@
-# Devices
+# Sample instruments and step patterns
 
-`tactus.devices` offers familiar ways of making music as plain functions: a **sampler**, a
-**multisample**, **pads** and a **step sequencer**. They are music devices, not audio hardware, and using
-them is a choice. Import one, or copy its file into your work and change it: each module is
-self-contained, needs only NumPy and public Tactus modules, and works on ordinary arrays,
-tuples and dicts. A device has no sound of its own; the material and settings you pass make
-the sound, and the **patch** you build from them is yours.
+Use `tactus.instruments` for sampler, multisample and pads. Use `tactus.timing.steps` to generate note and pad events. These four modules can be copied individually into a work.
 
 ```python
-from tactus.devices import pads, sampler, steps
+from tactus.instruments import pads, sampler
+from tactus.timing import steps
 
 notes = steps.notes("x..x ..x. x... x.x.", [57, 60, 64, 62], bpm=96, gate=2.5)
 melody = sampler.play(note_audio, sr, notes, frames=n, root=57, loop=(0.30, 0.50))
@@ -18,13 +14,13 @@ hits = steps.hits("x.x. x..x", "a", bpm=96) + steps.hits("..x. ..x.", "c", bpm=9
 drums = pads.play(hits, kit, sr, frames=n, choke={"a": 1, "c": 1})
 ```
 
-To copy one: `uv run python -c "import tactus.devices.sampler as m; print(m.__file__)"`, then copy
+To copy one: `uv run python -c "import tactus.instruments.sampler as m; print(m.__file__)"`, then copy
 that file beside your work and import it under your own name.
 
 ## Where a device ends
 
 - A **device** works with note events: it plays them (sampler, pads) or makes them (steps).
-- [`tactus.dsp`](dsp.md) processes audio and knows nothing about notes.
+- [`tactus.process`](dsp.md) processes audio and knows nothing about notes.
 - [`tactus.synth`](synth.md) generates sound from parameters and knows nothing about notes.
 - Sounds you design from synth blocks are placed by your own code, for example with
   `timing.add_at`.
@@ -95,7 +91,7 @@ Times are absolute seconds from the start of the output.
   slice cuts the previous one).
 - **tune** maps pad names to semitones. `per_pad=True` returns one stem per pad.
 - `choke` and `tune` also take one value for the whole kit: `choke=1, tune=-4`.
-- The output is mono when every pad is mono. `dsp.pan(part, position)` places it in stereo.
+- The output is mono when every pad is mono. `process.pan(part, position)` places it in stereo.
 - **Chopping a record to a new tempo.** Repitching by `12 * log2(bpm / source_bpm)` semitones
   makes a source beat last one beat of the work, and moves the key by the same amount.
   Old recordings drift, so cut one slice per beat with a small `tail_s`, put the whole kit

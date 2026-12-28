@@ -431,8 +431,7 @@ Official music-model sources: [MERT](https://huggingface.co/m-a-p/MERT-v1-95M), 
 
 ## Import and install compatibility
 
-New code uses `tactus.listen.models` and `tactus[models]` (`tactus[muq]` for MuQ). The former public
-`tactus.embeddings` import re-exports the same classes, and `tactus[embeddings]`
+New code uses `tactus.listen.models` and `tactus[models]` (`tactus[muq]` for MuQ). `tactus[embeddings]`
 remains an installation alias. Private old submodule paths are not preserved.
 
 The direct-use API returns one vector per input. Callers of the former
@@ -519,8 +518,7 @@ depends on the base audio encoder and whether concept inversion is already cache
 previous external benchmark timings are not Tactus performance guarantees.
 
 
-Compatibility: `tactus.analysis.models` and `tactus.embeddings` forward to the same
-model classes. `tactus analyze` remains a CLI alias for `tactus listen`; keep existing
+`tactus analyze` remains a CLI alias for `tactus listen`; keep existing
 `[tool.tactus.analysis]` registrations. The new namespace changes no model spaces,
 weights, feature-cache identities or saved numerical/schema formats.
 

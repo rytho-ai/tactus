@@ -1,6 +1,6 @@
 # REAPER bridge
 
-Use `tactus.bridges.reaper` to call REAPER's native ReaScript Lua from Python,
+Use `tactus.daw.reaper` to call REAPER's native ReaScript Lua from Python,
 co-work in a live project, or hand completed audio to a native project. REAPER runs
 separately; the bridge has no MCP dependency. Python remains the work's source, and ordinary Lua owns
 DAW-specific decisions. Tested on REAPER 7.83. The [ReaScript API](https://www.reaper.fm/sdk/reascript/reascripthelp.html)
@@ -44,7 +44,7 @@ uv run python -c 'from tactus.bridges.reaper import script; print(script())'
 ```
 
 ```python
-from tactus.bridges import reaper
+from tactus.daw import reaper
 
 resource = "/your/REAPER/resource-directory"
 info = reaper.execute("return {version=reaper.GetAppVersion(), tracks=reaper.CountTracks(0)}",
@@ -389,7 +389,7 @@ Register the library function in the work:
 
 ```toml
 [tool.tactus.export]
-reaper = "tactus.bridges.reaper:export_project"
+reaper = "tactus.daw.reaper:export_project"
 ```
 
 ```bash

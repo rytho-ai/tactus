@@ -10,17 +10,19 @@ Installed with the current Tactus runtime:
 
 | Tool | Useful for | Read before connecting it |
 |---|---|---|
-| `tactus.dsp` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
-| `tactus.fx` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-fx) and the MIDI/plugin notes below. |
+| `tactus.sources` | Read materials, takes and rendered audio | [Runtime](runtime.md) |
+| `tactus.runtime` | Run a work, reuse stages, track external tools and make excerpts | [Runtime](runtime.md) |
+| `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
+| `tactus.plugin` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-plugin) and the MIDI/plugin notes below. |
 | `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
-| `tactus.listen.analysis` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [measure](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
-| `tactus.synth`, `tactus.devices` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](synth.md) and [Devices](devices.md). |
-| `tactus.bridges.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](reaper.md): setup, explicit live state, completion and handoff. |
-| `tactus.bridges.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](ableton.md): setup, explicit data, completion and native API limits. |
-| `tactus.bridges.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
+| `tactus.listen` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [measure](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
+| `tactus.synth`, `tactus.instruments` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](synth.md) and [Devices](devices.md). |
+| `tactus.daw.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](reaper.md): setup, explicit live state, completion and handoff. |
+| `tactus.daw.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](ableton.md): setup, explicit data, completion and native API limits. |
+| `tactus.daw.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
 | `tactus.daw` | Shared handoff/push/adopt boundaries and explicit retained-edit overrides | [DAW workflow](../daw/SKILL.md): host-specific limits and opting into override resolution in the work. |
-| `tactus.dawproject` | Audio/MIDI file exchange with constant tempo/meter and markers | [DAWproject exchange](../daw/SKILL.md#2-unified-cross-daw-workflow-tactusdaw--tactusdawproject): supported data, embedded audio and conversion limits. |
-| `tactus.timemap` | Checking and converting a render's time map | [The time map](runtime.md#the-time-map-optional): frames of an output, validated at `run`. |
+| `tactus.export` | Audio/MIDI file exchange with constant tempo/meter and markers | [DAWproject exchange](../daw/SKILL.md#2-unified-cross-daw-workflow-tactusdaw--tactusexport): supported data, embedded audio and conversion limits. |
+| `tactus.timing.timemap` | Checking and converting a render's time map | [The time map](runtime.md#the-time-map-optional): frames of an output, validated at `run`. |
 | NumPy | Audio arrays, synthesis, slicing, mixing, modulation and event data | Views can alias their source; preserve caller arrays. Align a per-frame curve with stereo as `curve[:, None]`. |
 | SciPy | Filters, resampling, FFT/STFT, interpolation and numerical algorithms | Set the time axis explicitly for frames-first audio. Carry filter state for continuity; zero-phase filtering has different timing from a causal filter. |
 | SoundFile (`soundfile`) | Read/write audio files | `sf.read` returns audio and rate, normally mono 1-D or frames-first multichannel; `always_2d=True` makes mono a column. Choose dtype/subtype deliberately; changing metadata alone does not resample. |
@@ -68,24 +70,24 @@ themselves. Source builds require the native prerequisites described in
 - **Layout:** Pedalboard audio effects accept frames-first arrays as used by Tactus, and can
   infer channels-first layout. Pass Tactus audio as it is; transposing it is unnecessary.
   For a whole clip through a built-in effect (Reverb, Chorus, Delay, Compressor) use
-  `fx.process(chain, audio, rate, tail_seconds=...)`, which keeps the layout, resets the
+  `plugin.process(chain, audio, rate, tail_seconds=...)`, which keeps the layout, resets the
   plugin and keeps the tail. Check the returned shape with very short blocks. A direct MIDI instrument call returns channels-first;
-  `fx.render_instrument` returns frames-first. Avoid applying one blanket transpose rule to both.
+  `plugin.render_instrument` returns frames-first. Avoid applying one blanket transpose rule to both.
 - **State and tails:** create/reset instances for independent candidates. For continuous
   processing, reset explicitly before the stream and use `reset=False` on every audio block;
   `reset=True` makes Pedalboard flush that call as a complete input. Feed silence for the
-  tail you want. `fx.process(..., automation=...)` sends full NumPy curves to the native
+  tail you want. `plugin.process(..., automation=...)` sends full NumPy curves to the native
   scheduler and holds their last values through an explicit tail. The older
-  [fx.process_automated](runtime.md#helpers-from-tactus-import-fx) callback loop remains
+  [plugin.process_automated](runtime.md#helpers-from-tactus-import-plugin) callback loop remains
   available for code that mutates settings at block boundaries.
-- **Parameters:** use `fx.describe`/`format_table` before setting a plugin parameter and
-  `fx.set_param` for units and supported values. A plugin's 0–100 range is not 0–1. Record
+- **Parameters:** use `plugin.describe`/`format_table` before setting a plugin parameter and
+  `plugin.set_param` for units and supported values. A plugin's 0–100 range is not 0–1. Record
   the value actually set. VST hosting still depends on the particular installed plugin.
-- **Performance timing:** read [Helpers](runtime.md#helpers-from-tactus-import-fx) for
+- **Performance timing:** read [Helpers](runtime.md#helpers-from-tactus-import-plugin) for
   `render_instrument` warmup and its small block size; pitch bend/CC can take effect at
   block boundaries. `compensate_latency=True` aligns a fixed reported instrument delay;
   it does not remove a musical attack. Check the actual instrument when timing matters.
-- **Buses and clock:** `fx.process_buses` converts each frames-first port explicitly,
+- **Buses and clock:** `plugin.process_buses` converts each frames-first port explicitly,
   retains raw latency and forwards MIDI/curves/per-call project transport. Inspect native
   bus metadata first; choose routing, path compensation and looped source content yourself.
 - **Persistence:** use `pedalboard.configuration` directly for static save/load and explicit
@@ -100,7 +102,7 @@ themselves. Source builds require the native prerequisites described in
 ### Native effect curves
 
 Use the pinned fork's array API when a work already knows its targets. Keep the legacy
-`fx.process_automated` callback for incremental block decisions, rather than reducing its
+`plugin.process_automated` callback for incremental block decisions, rather than reducing its
 block size to one sample to send a known curve. Existing works may still have the registry
 package: upgrade the work's Tactus dependency and lock deliberately, then run
 `tactus doctor` in that work ([environment selection](project-commands.md#selecting-a-works-environment)).
@@ -112,7 +114,7 @@ work's audio and author the curves for its intended sound:
 ```python
 import numpy as np
 from pedalboard import Gain, LowpassFilter, Pedalboard
-from tactus import fx
+from tactus import plugin
 
 rate = 48000
 t = np.arange(rate) / rate
@@ -124,7 +126,7 @@ curves = {
     gain: {"gain_db": np.linspace(-12.0, 0.0, len(dry))},
     lowpass: {"cutoff_frequency_hz": np.geomspace(300.0, 6000.0, len(dry))},
 }
-wet = fx.process(chain, dry, rate, automation=curves, tail_seconds=0.25)
+wet = plugin.process(chain, dry, rate, automation=curves, tail_seconds=0.25)
 ```
 
 Each lane is a one-dimensional NumPy array with exactly one target per source frame,
@@ -133,7 +135,7 @@ A single effect uses `automation={"gain_db": curve}` without the outer node map.
 `tail_seconds` appends silence and holds the final targets; it does not continue a curve
 past the source. Build longer source audio/lanes explicitly if the tail must keep changing.
 
-For VST3/AU effects, inspect `fx.describe(plugin)` and the plugin's parameter descriptions
+For VST3/AU effects, inspect `plugin.describe(effect)` and the plugin's parameter descriptions
 before building lanes. Use numeric native display units (dB, Hz, etc.), or supported discrete
 labels; do not assume a normalized 0–1 scale or put unit strings into numeric arrays.
 Plugin smoothing remains active, so a target at sample N need not produce an immediate
@@ -146,16 +148,16 @@ and interpolation explicit when controls come from analysis or stretched audio.
 
 Load the actual installed plugin with `pedalboard.load_plugin(str(tool(plugin_path)))`
 inside a work, declaring the bundle as a tool. Inspect `plugin.audio_buses` and
-`fx.describe(plugin)` before choosing ports and controls. Port numbers below are an example
+`plugin.describe(effect)` before choosing ports and controls. Port numbers below are an example
 for a plugin with stereo main input/output bus 0 and stereo sidechain input bus 1; they are
 not universal. Do not concatenate the key onto the main channels and expect bus routing.
 
 ```python
-from tactus import fx
+from tactus import plugin
 
 
 def keyed_effect(plugin, main, key, rate, *, messages=()):
-    return fx.process_buses(
+    return plugin.process_buses(
         plugin,
         {0: main, 1: key},
         rate,
@@ -173,18 +175,18 @@ outputs are frames-first 2-D. Supply only the MIDI/clock information the plugin 
 count. Transport is project metadata, not a command to generate or loop audio/MIDI. For
 continuous calls, set `reset=False` after the initial reset and advance project anchors;
 keep layout/rate/API fixed. The helper does not add tails, mix outputs or compensate raw
-bus latency. Align branches explicitly. See the [complete helper contract](runtime.md#helpers-from-tactus-import-fx)
+bus latency. Align branches explicitly. See the [complete helper contract](runtime.md#helpers-from-tactus-import-plugin)
 for curves, MIDI output and input-free instruments.
 
 For a standalone instrument that should line up with its MIDI positions, use its fixed
 reported-latency compensation rather than manually reading a delay and cropping audio:
 
 ```python
-from tactus import fx
+from tactus import plugin
 
 
 def render_notes(plugin, messages, *, duration, rate):
-    return fx.render_instrument(
+    return plugin.render_instrument(
         plugin, messages, duration=duration, sample_rate=rate,
         compensate_latency=True,
     )
@@ -206,7 +208,7 @@ from pedalboard import configuration
 
 configuration.save(chain, "chain.json", sample_rate=rate, num_channels=2)
 restored = configuration.load("chain.json")
-# This dependency API takes channel-first audio, unlike Tactus fx helpers.
+# This dependency API takes channel-first audio, unlike Tactus plugin helpers.
 check = configuration.verify(chain, restored, dry.T, sample_rate=rate)
 print(check.exact, check.max_abs_error, check.rms_error)
 ```
@@ -237,7 +239,7 @@ explicit endpoints. Its last source coordinate is `len(audio)`, the exclusive en
 last sample's index. Observations in seconds must be converted to frames at the correct rate.
 Read [Creative connections](connections.md#analysis-can-become-a-control-signal) when a
 source-time envelope must travel through the warp. For tape-like coupled speed/pitch motion,
-consider `fx.varispeed` or a local resampler instead of pitch-preserving stretching.
+consider `process.varispeed` or a local resampler instead of pitch-preserving stretching.
 
 `extreme_stretch` creates a spectral texture: output length is approximate and phase is
 randomized. The installed implementation requires at least 81,920 input frames and emits
@@ -250,7 +252,7 @@ saved take when the exact waveform matters, rather than depending on that implem
 Mido message `time` has a context-dependent meaning. In a MIDI track it is a delta in ticks;
 converting a file requires its tempo events and `ticks_per_beat`. Iterating a `MidiFile`
 produces delta seconds, which still need accumulation for absolute event positions.
-`fx.render_instrument` expects messages or `(bytes, seconds)` tuples at **absolute seconds**
+`plugin.render_instrument` expects messages or `(bytes, seconds)` tuples at **absolute seconds**
 from this render's start. Choose note ends, pedal release and render duration to include the
 performance and release you intend; the helper returns the requested length. Use `mido` to
 serialize events for an external SFZ renderer when that is the chosen instrument path.

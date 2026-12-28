@@ -38,7 +38,7 @@ pluginval --strictness-level 5 --validate build/MyPlugin_artefacts/Release/VST3/
 
 ## 4. Freeze & adopt in a Tactus music work
 
-Copy the verified release bundle into an immutable release folder (with its source commit & build info), pin it as a tree material, and load it through `tool()` + `fx`:
+Copy the verified release bundle into an immutable release folder (with its source commit & build info), pin it as a tree material, and load it through `tool()` + `tactus.plugin`:
 
 ```bash
 tactus material add releases/MyPlugin-0.1.0/
@@ -47,12 +47,14 @@ tactus material add releases/MyPlugin-0.1.0/
 
 ```python
 from pedalboard import load_plugin
-from tactus import fx, material, tool
+from tactus import plugin
+from tactus.sources import material
+from tactus.runtime import tool
 
 bundle = material("tree:sha256:<hex>") / "MyPlugin.vst3"
-plugin = load_plugin(str(tool(str(bundle))))
-fx.set_param(plugin, "gain_db", -3.0)
-wet = fx.process(plugin, audio, sample_rate=48_000, tail_seconds=0.5)
+effect = load_plugin(str(tool(str(bundle))))
+plugin.set_param(effect, "gain_db", -3.0)
+wet = plugin.process(effect, audio, sample_rate=48_000, tail_seconds=0.5)
 ```
 
 Keep native build deliverables separate from the music work's audio/receipts ([compose](../compose/SKILL.md)).

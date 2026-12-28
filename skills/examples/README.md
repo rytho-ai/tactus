@@ -43,7 +43,7 @@ Git history. It contains refs generated in your pool, so these examples carry no
 
 - [route.py](route.py): a walk through three rooms rendered from a route given as a JSON
   performance (`--param-file route=walk.json`). It rejects an invalid route with
-  `tactus.InvalidParameters`, and returns a map: bar lines, the route as spans, and each
+  `tactus.runtime.InvalidParameters`, and returns a map: bar lines, the route as spans, and each
   room's loop as a segment a player may leave at any bar line. Deliver it with
   `tactus export web`; see the [interactive skill](../interactive/SKILL.md).
 
@@ -59,7 +59,7 @@ waveform, ratio, decay and grain choice is the example's own; rewrite them freel
 - [physical.py](physical.py): struck metal from noise bursts through a free-bar modal
   bank, and a plucked-string line with filtered-noise excitation.
 - [textures.py](textures.py): a granular pad from a synthesized chord using a seeded grain
-  list, and a riser from a `dsp.spectral` freeze with upward frequency drift.
+  list, and a riser from a `process.spectral` freeze with upward frequency drift.
 
 Run them like the others, for example `tactus run voices.py --out runs/voices`.
 

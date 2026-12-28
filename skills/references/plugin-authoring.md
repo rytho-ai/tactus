@@ -181,11 +181,13 @@ work, save that returned ref as source, then resolve and declare the bundle:
 
 ```python
 from pedalboard import load_plugin
-from tactus.inputs import material, tool
+from tactus import plugin
+from tactus.sources import material
+from tactus.runtime import tool
 
 # RELEASE_REF and BUNDLE_NAME are the work's chosen literal ref and relative filename.
 release = material(RELEASE_REF)
-plugin = load_plugin(str(tool(str(release / BUNDLE_NAME))))
+effect = load_plugin(str(tool(str(release / BUNDLE_NAME))))
 ```
 
 `tool()` takes a string, records the actual bundle hash and returns its path; it does
@@ -195,16 +197,16 @@ host; plugin state can refer to additional external assets. Never silently choos
 different release when the specified one is absent.
 
 Read [packages](packages.md#pedalboard-and-instrument-hosts) and inspect the loaded
-plugin with `fx.describe` before configuring it. `fx.set_param` uses host-exposed units
+plugin with `plugin.describe` before configuring it. `plugin.set_param` uses host-exposed units
 and values; verify actual readback. Use its inspected Python key (a `Level` parameter
 with dB units can appear as `level_db`), not a name guessed from the GUI. Copy host
 wrapper values to plain scalars when saving JSON observations. If an owned plugin exposes normalized values only,
 record the explicit mapping in the work or improve its metadata, without pretending the
 host exposes physical units. Delayed host display strings may require a separate read.
 
-- Effects: `fx.process(plugin, audio, rate, tail_seconds=...)` resets independent clips
-  and preserves Tactus layout; `fx.process_automated` supports authored block controls.
-- MIDI instruments: `fx.render_instrument(plugin, messages, duration=..., sample_rate=...)`
+- Effects: `plugin.process(effect, audio, rate, tail_seconds=...)` resets independent clips
+  and preserves Tactus layout; `plugin.process_automated` supports authored block controls.
+- MIDI instruments: `plugin.render_instrument(effect, messages, duration=..., sample_rate=...)`
   takes absolute-second MIDI events and returns frames-first audio. Choose warm-up and
   buffer size for the actual instrument; declared warm-up does not replace note-tail tests.
 - DAW use: load the same chosen native build through that DAW and retain its project/

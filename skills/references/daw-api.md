@@ -37,7 +37,7 @@ With the established connection from the [REAPER reference](reaper.md), run this
 read-only query. It checks availability without invoking the requested function:
 
 ```python
-from tactus.bridges import reaper
+from tactus.daw import reaper
 
 info = reaper.execute("""
 return {version=reaper.GetAppVersion(),
@@ -61,7 +61,7 @@ Script specification. For native Python, use the established connection from the
 `__doc__` (its built-in help text). This query does not create a track:
 
 ```python
-from tactus.bridges import ableton
+from tactus.daw import ableton
 
 info = ableton.execute("""
 import sys

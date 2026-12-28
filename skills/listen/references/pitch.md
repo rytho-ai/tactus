@@ -10,8 +10,8 @@ or a sub-octave layer is louder than the fundamental. Use `note_check` on the in
 to see which octave actually sounds. Nothing is graded; the numbers say where to listen.
 
 ```python
-from tactus import timemap
-from tactus.listen.analysis import pitch
+from tactus.timing import timemap
+from tactus.listen import pitch
 ```
 
 ## From the command line

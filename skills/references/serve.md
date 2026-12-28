@@ -86,7 +86,7 @@ A page served with `--static` fetches `/v1/render`, then `bundle` and each outpu
 it and gives it no meaning.
 
 Errors use the run envelope `{"status": "error", "error": {"code", "phase", "message"}}`:
-`invalid_request` and `invalid_parameters` (the work raised `tactus.InvalidParameters`; the
+`invalid_request` and `invalid_parameters` (the work raised `tactus.runtime.InvalidParameters`; the
 message is the work's) are HTTP 400, `not_found` 404, `superseded` and `cancelled` 409,
 others 500 (`execution_failed`, `load_failed` after an edit broke the work, …). A failed
 request leaves no directory; the worker keeps serving.

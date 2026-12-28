@@ -5,9 +5,11 @@ description: Audition filtered audio, measure signals and evaluate sounds semant
 
 # Listen: Audition, Measure & Semantically Evaluate Audio
 
-Use `tactus.listen` to gather both **objective signal measurements** (`tactus.listen.analysis`) and **semantic audio-model evidence** (`tactus.listen.models`). Models and metrics report observations; listening and the author decide musical quality.
+Use `tactus.listen` to gather both **objective signal measurements** (`tactus.listen`) and **semantic audio-model evidence** (`tactus.listen.models`). Models and metrics report observations; listening and the author decide musical quality.
 
 *Boundary:* `listen` owns offline audio-buffer inspection (loudness, pitch, spectral peaks, loop/seam click checks, model scoring). Runtime playback, time maps, and live segment switching belong to [interactive](../interactive/SKILL.md).
+
+When audio is available, listen to the relevant passage first. Use measurements to verify a specific observation. Keep measured values distinct from judgments about the music.
 
 ## Audition a passage (`tactus.listen.views`)
 
@@ -39,14 +41,14 @@ Use a project-local `views.ViewRegistry()` when a listening recipe needs a name,
 discoverable settings or specific stems. Keep one-off processing as ordinary calls.
 
 ```python
-from tactus import dsp
+from tactus import process
 from tactus.listen import views
 
 custom = views.ViewRegistry()
 
 @custom.register("rhythm", stems=["drums", "bass"])
 def rhythm(audio, stems, sr, *, bass_db=-6):
-    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
+    return stems["drums"] + process.gain(stems["bass"], bass_db)
 
 requirements = custom.describe("rhythm")
 assert requirements["stems"] == ("drums", "bass")
@@ -60,12 +62,12 @@ Pass aligned arrays in `tracks`, keyed by stem name. Use `original=True` at regi
 to require a master. Pass the actual master as the second render argument for such
 views. Inputs are read-only and output must preserve the input layout and length.
 
-## 1. Objective signal measurements (`tactus.listen.analysis`)
+## 1. Objective signal measurements (`tactus.listen`)
 
 ### Python usage (exact return keys)
 
 ```python
-from tactus.listen.analysis import join, level, pitch, rhythm, spectral
+from tactus.listen import join, level, pitch, rhythm, spectral
 
 lufs = level.loudness(mix, sr)["integrated_lufs"]          # float | None (BS.1770)
 dbtp = level.true_peak(mix, sr)["true_peak_dbtp"]          # float (dBTP)
@@ -76,7 +78,7 @@ beats = rhythm.beats(mix, sr)                              # estimated beat time
 
 For stereo balance and band energy, use `tactus listen mix --help`.
 Keep the category name distinct from your audio array, e.g.
-`from tactus.listen.analysis import mix as measurements`.
+`from tactus.listen import mix as measurements`.
 Use `measurements.panning(mix, sr)["side_share"]` for the side power fraction.
 Use `measurements.tonal_balance(mix, sr, reference_audio=target)["delta_db"]` for a
 recording at the same sample rate. Name the reference and leave missing or
@@ -84,7 +86,7 @@ negligible bands as `None`. For explicit positive weights, use `reference=` inst
 
 For time-varying power use `measurements.band_power_curve(mix, sr, window_s=0.1)`.
 Each row starts at `starts_s` and columns follow `edges_hz`. In Python, import
-`power_ratio_db` and `event_reduce` from `tactus.listen.analysis` to compare
+`power_ratio_db` and `event_reduce` from `tactus.listen` to compare
 linear powers and summarize intervals around events. For spectral bounds pass
 `mean_spectrum(stft, scale="power")` to `frequency_quantiles(freqs_hz, mass, q)`.
 State the chosen splits, thresholds and time offsets.
@@ -100,7 +102,7 @@ uv run --locked python /path/to/listen/scripts/inspect_segment.py runs/a SEGMENT
 
 - **Joins & loop wraps:** Compare declared `at_s` / `wrap=True` seams against ordinary bar lines (`reference_s`). See [Join and loop checks](references/joins.md).
 - **Pitch & chords:** Prefer known-answer `pitch.note_check` / `pitch.pitch_class_fit` over blind `pitch.pyin` (which can silently jump octaves). See [Pitch checks](references/pitch.md).
-- **Custom `tactus listen` command:** Write `def my_metric(audio, sample_rate, *, ...) -> dict:` (attach declared coordinates via `tactus.listen.analysis.schema.attach`) and register in the work's `pyproject.toml`:
+- **Custom `tactus listen` command:** Write `def my_metric(audio, sample_rate, *, ...) -> dict:` (attach declared coordinates via `tactus.listen.schema.attach`) and register in the work's `pyproject.toml`:
   ```toml
   [tool.tactus.analysis]
   "spectral.tilt" = "my_analysis:spectral_tilt"

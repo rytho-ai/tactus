@@ -43,7 +43,7 @@ rerun `tactus connect` and restart Live. Differing installed files are backed up
 ## Ordinary Python
 
 ```python
-from tactus.bridges import ableton
+from tactus.daw import ableton
 
 selected = ableton.execute(
     "result = {'name': song.view.selected_track.name, 'tempo': song.tempo}",

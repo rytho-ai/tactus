@@ -12,7 +12,7 @@ cover Git baseline, adoption and recovery.
 - [Excerpts](#listening-to-part-of-a-run), [keeping candidates](#keeping-a-candidate) and [saved takes](#saved-takes)
 - [Inputs](#inputs) and [stage reuse](#reusing-unchanged-stages)
 - [Reuse saved render outputs](#reuse-saved-render-outputs)
-- [Plugin helpers](#helpers-from-tactus-import-fx) and [musical time](#musical-time-optional)
+- [Plugin helpers](#helpers-from-tactus-import-plugin) and [musical time](#musical-time-optional)
 - [Measurements](#measuring-audio) and [project commands/export](#project-commands-and-export)
 - [Library behavior](#library-behavior-that-affects-tactus-results) and [run results](#run-results)
 - Rendering on request while a piece plays: [`tactus serve`](serve.md)
@@ -21,7 +21,8 @@ cover Git baseline, adoption and recovery.
 
 ```python
 import soundfile as sf
-from tactus import RenderResult, material
+from tactus.runtime import RenderResult
+from tactus.sources import material
 
 KICK = "sha256:…"  # printed by `tactus material add kick.wav`
 
@@ -52,7 +53,7 @@ def render(*, bass_gain_db: float = -5.0) -> RenderResult:
   given both in `--params` and as a file is `invalid_request`. The run keeps the exact bytes as
   `parameters/tape.json`, so `--param-file tape=RUN/parameters/tape.json` renders it again.
   Tactus defines no performance format. To reject a value before the expensive part, raise
-  `tactus.InvalidParameters("why")` in `render`: the run fails with `invalid_parameters`
+  `tactus.runtime.InvalidParameters("why")` in `render`: the run fails with `invalid_parameters`
   (phase `bind`, exit 2) instead of `execution_failed`.
 
 ### The time map (optional)
@@ -103,7 +104,7 @@ return {"sample_rate": 48000, "outputs": {"loop": loop, "mix": mix}, "map": {
   the work's own data (or a `label`/`tags` convention), as 《門》 does with `<space>_<stem>`.
 - `clock_hint` is any JSON, informational only. Unknown keys are rejected; every error names
   the field, e.g. `map.outputs.mix.grid.bars[3]: frames must not decrease`. The run fails
-  with `invalid_output`. `tactus.timemap.validate(map, outputs)` is the same check for a
+  with `invalid_output`. `tactus.timing.timemap.validate(map, outputs)` is the same check for a
   work's tests; `timemap.to_seconds(map, rate)` converts every position to seconds, and
   `timemap.from_seconds(map, rate)` is its inverse for timing that arrives in seconds (subtitles,
   editor labels, onsets, cues): the same fields become frames by `frame_of`, other fields are kept,
@@ -216,7 +217,7 @@ and generation provenance. Playback uses the saved audio; it never calls the gen
    against the completed manifest, imports it into the material pool and prints `ref`.
    Saving does not edit source or imply listener approval. Save before deleting the run.
 3. **Adopt explicitly in source.** Keep the printed `tree:sha256:…` ref as a constant, load it
-   with `from tactus import load_take; raw = load_take(PAD_TAKE, sample_rate=44100)`, then
+   with `from tactus.sources import load_take; raw = load_take(PAD_TAKE, sample_rate=44100)`, then
    apply gain/effects/placement. This returns the exact saved dtype and mono/stereo shape.
    A rate mismatch fails; explicit resampling is a source decision. Generator `tool()` calls
    belong only on the generation path, so playback works without the instrument installed.
@@ -261,7 +262,7 @@ the material checked on every run (a cache hit otherwise replays its earlier inp
   path and SHA-256. `tool("/abs/path/Some.vst3")` on a folder (a plugin bundle) hashes the whole
   tree in place and returns that folder as a `Path`; `load_plugin` needs a string:
   `pedalboard.load_plugin(str(tool(...)))`. A missing tool fails the run with `tool_unavailable`.
-- `tactus.load_audio(ref_or_path, sample_rate, channels=2, trim_db=None)` reads a material into
+- `tactus.sources.load_audio(ref_or_path, sample_rate, channels=2, trim_db=None)` reads a material into
   `(frames, channels)` float32: mono duplicates to stereo, stereo mixes to mono by mean, other
   combinations raise; resampling is exact (`resample_poly`); `trim_db` drops leading silence
   before the first sample reaching `peak * 10**(trim_db/20)`. Takes a `"sha256:…"` ref (recorded
@@ -281,7 +282,7 @@ tactus material add runs/accepted
 Pin the returned `tree:sha256:…` ref in the new source and select the outputs you need:
 
 ```python
-from tactus import load_render
+from tactus.sources import load_render
 
 ACCEPTED = "tree:sha256:…"  # replace with the printed ref
 
@@ -366,16 +367,16 @@ The key also sees arguments, dependencies and the tools a stage resolved: a stag
 any other file directly (not through `material()`) or an environment variable keeps its old
 result when that input changes, so read inputs through `material()`.
 
-## Helpers (`from tactus import fx`)
+## Helpers (`from tactus import plugin`)
 
-- `fx.describe(plugin, contains=None)` and `fx.format_table(rows)`: each parameter's current
+- `plugin.describe(effect, contains=None)` and `plugin.format_table(rows)`: each parameter's current
   value, units, range and labels. Look before setting parameters: many plugins report no
   units, so read the range for the scale (on 0–100, `1.0` means 1%), and the current values
   show a plugin that starts with no usable sound.
-- `fx.set_param(plugin, name, value, unit=None)` snaps a value with a unit (`"ms"`, `"s"`,
+- `plugin.set_param(effect, name, value, unit=None)` snaps a value with a unit (`"ms"`, `"s"`,
   `"Hz"`, `"kHz"`, `"cents"`, `"dB"`, `"%"`, or the labels' own unit) to a valid value,
   range-checks it, and returns the value actually set; record that one.
-- `fx.render_instrument(plugin, messages, duration=seconds, sample_rate=rate)` renders a VST3
+- `plugin.render_instrument(effect, messages, duration=seconds, sample_rate=rate)` renders a VST3
   instrument from `mido` messages or `(bytes, seconds)` tuples in absolute seconds, after a
   silent warm-up render that removes a start transient; returns `(frames, channels)`. It renders
   in 64-frame blocks (`buffer_size`) because plugins apply pitch bend and CC at block starts.
@@ -386,7 +387,7 @@ result when that input changes, so read inputs through `material()`.
   crops the silent pre-roll; this keeps warmup without undoing native reset/initialization.
   Warmup holds the first curve values. Negative MIDI and events at/after duration are excluded
   before shifting. Musical release still belongs inside the requested duration.
-- `fx.process(chain, audio, rate, tail_seconds=0.0)` runs a Pedalboard plugin or chain once
+- `plugin.process(chain, audio, rate, tail_seconds=0.0)` runs a Pedalboard plugin or chain once
   over a complete clip in Tactus layout: no transpose, plugin reset first, float32 out.
   `tail_seconds` appends silence so reverb and delay tails are kept; without it the tail is cut.
   Pass `automation={"gain_db": curve}` for per-source-frame native targets, or
@@ -396,7 +397,7 @@ result when that input changes, so read inputs through `material()`.
   and internal smoothers remain owned by Pedalboard/the plugin; no Python callback runs
   for each sample. `-inf` gain endpoints remain available where the native parameter
   supports them.
-- `fx.process_buses(plugin, inputs, rate, output_buses={0: 2}, ...)` connects native ports
+- `plugin.process_buses(effect, inputs, rate, output_buses={0: 2}, ...)` connects native ports
   after inspecting `plugin.audio_buses`. Inputs map indices to mono `(frames,)` or
   frames-first `(frames, channels)` float arrays; outputs are always frames-first 2-D,
   including mono. Supply `num_frames` for input-free instruments. Optional `midi_messages`,
@@ -407,20 +408,20 @@ result when that input changes, so read inputs through `material()`.
   latency, with no implicit tail, path compensation or audio/note looping. `return_midi=True`
   returns `(output_dict, [(bytes, seconds), ...])`. VST3 and AU bus enabling differ; follow
   the [upstream hosting contract](https://github.com/openmirlab/pedalboard/blob/0ed536d038a8d270b61779db1242e3c0c301415c/docs/source/hosting.rst).
-- `fx.process_automated(chain, audio, rate, update, block_seconds=0.02, tail_seconds=…)`
+- `plugin.process_automated(chain, audio, rate, update, block_seconds=0.02, tail_seconds=…)`
   processes in blocks, calling `update(t)` with each block's start time so you can set
   parameters over time. It settles external-plugin latency on silence, resets once, streams
   all production blocks continuously and flushes buffered output at the end. Keep lookahead,
   oversampling and other latency-changing settings fixed during the call; a changed report
   raises ValueError. Plugin compatibility still requires testing the actual plugin.
-  This legacy callback path remains available; prefer `fx.process(..., automation=...)`
+  This legacy callback path remains available; prefer `plugin.process(..., automation=...)`
   when the curves can be supplied as arrays.
-- `fx.varispeed(audio, rate, speed)` plays audio at a per-output-frame speed (pitch follows
+- `process.varispeed(audio, rate, speed)` plays audio at a per-output-frame speed (pitch follows
   speed; `0.0` holds, negative is not supported).
-- `fx.fit_rms(audio, rate, target_dbfs, ceiling_dbfs=-1.0)` returns audio at a target
+- `process.fit_rms(audio, rate, target_dbfs, ceiling_dbfs=-1.0)` returns audio at a target
   whole-signal RMS with no sample above the ceiling, measured on what it returns; it limits
   with a smooth gain envelope instead of clipping, and raises if the target is unreachable.
-  For a target integrated loudness use `dsp.fit_loudness` ([Builtin DSP](dsp.md)).
+  For a target integrated loudness use `process.fit_loudness` ([Builtin DSP](dsp.md)).
 
 For adaptable curve, routing, instrument and persistence examples, read
 [Pedalboard workflows](packages.md#native-effect-curves).
@@ -446,7 +447,7 @@ with `path`, `analysis`, `revision`, `params` and a `result` object holding the 
 run/excerpt outputs also have `output`. Add `--brief` to print only `path`, `output`,
 `analysis` and `result`. For example, read beat times at `.result.beats_s`.
 The library returns the measurements directly and mirrors the CLI:
-`from tactus.listen.analysis import spectral; spectral.centroid(audio, rate, threshold_hz=2000.0)`.
+`from tactus.listen import spectral; spectral.centroid(audio, rate, threshold_hz=2000.0)`.
 Every analysis reports values, never a verdict — apply your own thresholds.
 
 For beat times and tempo, use `tactus listen rhythm beats FILE > beats.json` outside
@@ -502,7 +503,7 @@ For example, `level.rms_curve(...)` describes `schema.fields.rms_dbfs.x` with
 `at: "end"`: a value at time `t` measures `[t - width, t)`. Read the resolved width;
 the requested duration can round to a different number of samples.
 
-In Python, `from tactus.listen.analysis import schema; x = schema.coordinates(result, field)`
+In Python, `from tactus.listen import schema; x = schema.coordinates(result, field)`
 resolves declared root/record/column/inline selectors and explicit factors; grids also
 accept `axis="y"`. It returns a separate array without inferring origins or converting
 units beyond the declared factor. Use `schema.validate(result)` to check structural
@@ -518,7 +519,7 @@ frames rather than re-rounding requested seconds. A bare array establishes no li
 
 For supported matrices, `tactus listen spectral stft PATH --out NEW_DIR --image`
 writes an SVG alongside the numerical result and NPZ arrays. In Python,
-`from tactus.listen.analysis import image; svg = image(result)` renders the direct result.
+`from tactus.listen import image; svg = image(result)` renders the direct result.
 The same entry point supports Mel, chroma, MFCC, CQT, VQT and tempogram. A narrowed
 excerpt can reveal features hidden in an overview. Read axis labels and the full
 numerical coordinates: image downsampling does not provide sample-accurate positions.

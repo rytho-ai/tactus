@@ -5,7 +5,7 @@ description: Connect Tactus with REAPER, Ableton Live, and Bitwig Studio. Use fo
 
 # Work with a DAW
 
-Use `tactus.daw` and `tactus.dawproject` for the unified cross-DAW workflow (**handoff**, **push**, **adopt**, and **auto-overrides**), and use each host's native bridge for deeper host-specific edits (devices, routing, VSTs, Max for Live).
+Use `tactus.daw` and `tactus.export` for the unified cross-DAW workflow (**handoff**, **push**, **adopt**, and **auto-overrides**), and use each host's native bridge for deeper host-specific edits (devices, routing, VSTs, Max for Live).
 
 ## 1. Setup & connection
 
@@ -17,12 +17,12 @@ tactus export dawproject runs/a --out exports/song
 
 For live target discovery, project IDs, and diagnosis, read [Find the live edit target](references/first-read.md).
 
-## 2. Unified cross-DAW workflow (`tactus.daw` & `tactus.dawproject`)
+## 2. Unified cross-DAW workflow (`tactus.daw` & `tactus.export`)
 
 ### Bidirectional `.dawproject` I/O (Bitwig Studio, Audiorective, Cubase, Studio One)
 
 ```python
-from tactus.dawproject import read_dawproject, write_dawproject
+from tactus.export import read_dawproject, write_dawproject
 
 # Write multi-track audio + MIDI (flat `notes` shorthand or multi-clip `clips`)
 write_dawproject(

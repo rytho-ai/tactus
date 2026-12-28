@@ -4,7 +4,7 @@ The Python example below uses NumPy and the existing join analysis:
 
 ```python
 import numpy as np
-from tactus.listen.analysis import join
+from tactus.listen import join
 ```
 
 Where the work says audio is joined, measure the joined signal at the declared positions

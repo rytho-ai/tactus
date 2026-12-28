@@ -35,7 +35,7 @@ restart Bitwig Studio.
 
 ```python
 from pathlib import Path
-from tactus.bridges import bitwig
+from tactus.daw import bitwig
 
 bridge = Path.home() / "Bitwig Studio" / "Controller Scripts" / "TactusMCP"
 conns = bitwig.connections(bridge_path=bridge)
@@ -65,7 +65,7 @@ out = bitwig.execute(
   - `write_notes(notes, bridge_path=..., clip="launcher", key_origin=60, clear=False)` — validates coordinates and waits for readback.
 - **Real-time audio capture (`bitwig_support.audio`)**:
   - `capture_master(bridge_path=..., duration_s=4.0, launch_slot=0, out_path=...)` — starts `MasterRecorder` and transport, stops both in `finally`, locates the newly written WAV in `master-recordings/`, and returns WAV metadata. Includes transport start/stop latency; align before adopting.
-- **Unified cross-DAW workflow (`tactus.daw` & `tactus.dawproject`)**:
+- **Unified cross-DAW workflow (`tactus.daw` & `tactus.export`)**:
   - **Full project handoff**: `tactus export dawproject <run_dir> --out <out_dir>` or `tactus.daw.handoff(to="bitwig", ...)` writes a minimal self-contained `.dawproject` archive readable by Bitwig Studio and Audiorective.
   - **Hot-inject into open Bitwig**: `tactus.daw.push(to="bitwig", path=bridge, audio_tracks=..., midi_tracks=...)` adds tracks, inserts WAV files, and writes Launcher MIDI clips.
   - **Adopt back with auto-override**: `tactus.daw.adopt(from_daw="bitwig", path=bridge, kind="midi" | "audio", track_key=..., work_dir=...)` saves human edits under `.tactus/daw-overrides/`; `tactus.daw.resolve_midi` / `resolve_audio` automatically preserve them on future runs.

@@ -44,7 +44,7 @@ WAVs. See [export and project commands](../../docs/project-commands.md).
 The Python equivalent is:
 
 ```python
-from tactus import run
+from tactus.runtime import run
 
 candidate = run(
     "examples/functional/song.py", out="/tmp/tactus-python-candidate", params={"bass_gain": 0.4}

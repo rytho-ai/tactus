@@ -166,4 +166,4 @@ TACTUS_JUCE_SOURCE=/path/to/JUCE uv run pytest tests/test_plugin_authoring.py
 The former `dsp` and `version` skills are covered by `compose` and its signal,
 acceleration and candidate references. `measure` is now `listen`; `visual` is covered
 by `interactive`. Update explicit slash-command invocations after refreshing the
-plugin. Runtime `tactus.analysis` imports and the `analyze` CLI alias remain available.
+plugin. Use `tactus.listen` for Python measurements. The CLI still accepts `analyze`.

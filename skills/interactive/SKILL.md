@@ -13,7 +13,8 @@ A work that drives a player, game, browser page, or video exposes **one source o
 
 ```python
 import numpy as np
-from tactus import RenderResult, timemap
+from tactus.runtime import RenderResult
+from tactus.timing import timemap
 from tactus.timing import Clock
 
 

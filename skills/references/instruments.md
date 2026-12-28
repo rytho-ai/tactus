@@ -1,16 +1,16 @@
 # Piano synthesis
 
-Use `tactus.synth.piano` for an acoustic piano part. It uses Python/NumPy/SciPy/Numba code adapted
+Use `tactus.instruments.piano` for an acoustic piano part. It uses Python/NumPy/SciPy/Numba code adapted
 from DAWG under MIT, with no samples, weights, VST or JavaScript installation.
 It returns fresh float64 arrays, retains headroom and does not normalize or add room
 reverb. Choose gain, arrangement and further DSP in the work. An explicit seed is
 required; locked dependencies and saved renders remain the reproducibility boundary.
 
 ```python
-from tactus import synth
+from tactus import instruments
 
 sr = 44100
-piano = synth.piano(
+piano = instruments.piano(
     [(0, 60, 0.4, 0.6), (0.5, 67, 0.4, 0.8)], sr,
     frames=3 * sr, seed="piano-a", family="felt",
     pedal=[(0, "down"), (1.8, "up")],

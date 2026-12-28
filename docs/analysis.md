@@ -1,7 +1,7 @@
 # Listening and audio analysis
 
-`tactus.listen.analysis` owns DSP measurements; `tactus listen` is the CLI entry.
-Legacy `tactus.analysis` and `tactus analyze` remain compatible forwards. Project registrations still use
+`tactus.listen` owns DSP measurements; `tactus listen` is the CLI entry.
+The CLI accepts `tactus analyze` as an alias for `tactus listen`. Project registrations still use
 `[tool.tactus.analysis]`; numerical/schema formats remain unchanged.
 New callable provenance names the canonical module, while old imports still resolve.
 
@@ -132,9 +132,9 @@ slow = views.varispeed(stereo, sr, speed=0.5)
 
 Time operations change which source frame you hear. Half speed plays the first half
 one octave down. Double speed leaves silence after the source ends. Rate 1 copies
-the input. Other rates use `dsp.varispeed` with float32 linear interpolation, which
+the input. Other rates use `process.varispeed` with float32 linear interpolation, which
 can alias at high speeds. For a different output length, supply a speed curve of
-the desired length to `dsp.varispeed` directly.
+the desired length to `process.varispeed` directly.
 
 ### Moving estimates into a work
 
@@ -161,9 +161,9 @@ or use your chosen separation model in a custom view.
 For a one-off blend, use ordinary Python with aligned arrays:
 
 ```python
-from tactus import dsp
+from tactus import process
 
-blend = drums + dsp.gain(bass, -3)
+blend = drums + process.gain(bass, -3)
 ```
 
 Use a project-local registry when callers need to choose a recipe by name or
@@ -172,14 +172,14 @@ its own names. Put the definitions in a Python module and import it in each proc
 Importing your module executes Python, so use trusted code.
 
 ```python
-from tactus import dsp
+from tactus import process
 from tactus.listen import views
 
 custom = views.ViewRegistry()
 
 @custom.register("rhythm", stems=["drums", "bass"])
 def rhythm(audio, stems, sr, *, bass_db=-6):
-    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
+    return stems["drums"] + process.gain(stems["bass"], bass_db)
 
 @custom.register("kick", stems=["drums"])
 def kick(audio, stems, sr):
@@ -223,13 +223,13 @@ highs = custom.render("air", master, None, sr)
 
 ## Mix measurements
 
-Use `tactus.listen.analysis.mix` to measure one signal at a time. The input is a
+Use `tactus.listen.mix` to measure one signal at a time. The input is a
 nonempty finite real array of frames or frames by channels at a positive integer
 sample rate. All measurements preserve the input. There is no mix quality
 score or automatic adjustment.
 
 ```python
-from tactus.listen.analysis import mix
+from tactus.listen import mix
 
 position = mix.panning(audio, sr)
 bands = mix.band_energy_ratio(audio, sr)
@@ -291,7 +291,7 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
 
 ```python
 import numpy as np
-from tactus.listen import analysis as a
+from tactus import listen as a
 
 curve = a.band_power_curve(audio, sr, splits_hz=[150], window_s=0.1, hop_s=0.05)
 low, high = curve["power"].T
@@ -350,7 +350,7 @@ measured cents. Channels are summed, so antiphase content can cancel.
 Python uses the same function:
 
 ```python
-from tactus.listen.analysis import spectral
+from tactus.listen import spectral
 
 result = spectral.note_candidates(audio, sample_rate, start_s=0.08, end_s=0.5)
 # After confirming which spectral candidate is the recording's root:
@@ -377,7 +377,7 @@ automatically: absent declarations are unknown.
 For example:
 
 ```python
-from tactus.listen.analysis import level
+from tactus.listen import level
 
 result = level.rms_curve(audio, sample_rate, window_s=0.02)
 field = result["schema"]["fields"]["rms_dbfs"]
@@ -406,13 +406,13 @@ At 48 kHz the field description is:
 
 ### Declare and consume custom data
 
-`from tactus.listen.analysis import schema` provides the same constructors used by builtins.
+`from tactus.listen import schema` provides the same constructors used by builtins.
 Field names and quantities belong to the analysis, with no builtin-name registry or
 dependency on a downstream tool. For example, a work-local waveform analysis:
 
 ```python
 import numpy as np
-from tactus.listen.analysis import schema
+from tactus.listen import schema
 
 def waveform(audio, sample_rate):
     # Explicit channel policy: average channels for this particular observation.
@@ -615,7 +615,7 @@ tactus material add beats.json
 ```
 
 Each stdout line is one JSON object; its `result` contains `beats_s` (seconds), `bpm` (median tempo), and `tempo_curve`
-(BPM between consecutive beats). Python: `from tactus.listen.analysis import rhythm`, then
+(BPM between consecutive beats). Python: `from tactus.listen import rhythm`, then
 `rhythm.beats(audio, sample_rate)` with `(frames,)` or `(frames, channels)` audio.
 Channels are averaged to mono. Freeze accepted results as source constants or a pinned
 material before using them for slicing or alignment inside `render`.
@@ -650,7 +650,7 @@ uv run tactus listen level rms_curve mix.wav --window-s 0.1 --hop-s 0.02
 uv run tactus listen level peak_curve mix.wav
 ```
 
-Python: `from tactus.listen.analysis import level`, then `level.short_term_loudness(audio, sample_rate)`.
+Python: `from tactus.listen import level`, then `level.short_term_loudness(audio, sample_rate)`.
 Curves return JSON-ready `times_s` plus `loudness_lufs`, `rms_dbfs` or `sample_peak_dbfs`.
 Timestamps mark **window ends**. Only complete windows are measured; short inputs yield
 empty curves, zero-energy windows yield null. LUFS sums weighted channel powers, RMS averages
@@ -693,7 +693,7 @@ Load it with `np.load(descriptor["file"])[descriptor["key"]]`. The adjacent `res
 records parameters, provenance and artifact hashes. Python receives arrays directly:
 
 ```python
-from tactus.listen.analysis import rhythm, spectral
+from tactus.listen import rhythm, spectral
 
 features = spectral.chroma(audio, sample_rate)
 matrix = features["chroma"]  # (12, time_frames), usable directly in your code
@@ -777,7 +777,7 @@ chroma and MFCC analyses. It needs no plotting package. Python can use either vi
 
 ```python
 from pathlib import Path
-from tactus.listen.analysis import image, spectral
+from tactus.listen import image, spectral
 
 result = spectral.cqt(audio, sample_rate)
 matrix = result["magnitude"]  # (frequency_bins, time_frames)
@@ -855,7 +855,7 @@ uv run tactus listen spectral rolloff mix.wav --roll-percent 0.95
 uv run tactus listen spectral flatness mix.wav --n-fft 4096 --hop 512
 ```
 
-Use the same names through `tactus.listen.analysis.level` or `tactus.listen.analysis.spectral` in Python.
+Use the same names through `tactus.listen.level` or `tactus.listen.spectral` in Python.
 These one-dimensional curves return JSON lists; they do not require an NPZ attachment.
 
 Crest factor uses the maximum **sample peak across channels** and RMS averaged across all

@@ -162,7 +162,7 @@ work's existing pyproject.toml; keep its generated dependency source and lock:
 
 ```toml
 [tool.tactus.export]
-reaper = "tactus.bridges.reaper:export_project"
+reaper = "tactus.daw.reaper:export_project"
 ```
 
 The example pyproject.toml uses a checkout-relative dependency and is not a

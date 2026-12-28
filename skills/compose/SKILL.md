@@ -17,7 +17,7 @@ my_song/
 ├── materials.py             # Pinned sha256 refs + tool() paths (single source of external inputs)
 ├── score.py (or score/)     # Clock, sections, time_map, pure note/pattern data (no audio math)
 ├── voices.py (or voices/)   # One @stage function per part -> stereo (frames, 2) float32/float64
-├── mix.py                   # Stem gains, bus FX / ducking, master loudness (dsp.fit_loudness)
+├── mix.py                   # Stem gains, bus FX / ducking, master loudness (process.fit_loudness)
 ├── .tactus/daw-overrides/   # Auto-managed DAW overrides (tactus.daw)
 └── runs/ · exports/ · auditions/ · analyses/ · materials/   # [gitignore] uniform output/input dirs
 ```
@@ -26,9 +26,10 @@ my_song/
 
 ```python
 from pathlib import Path
-from tactus import RenderResult, load_audio, stage
+from tactus.runtime import RenderResult, stage
+from tactus.sources import load_audio
 from tactus.daw import resolve_audio, resolve_midi
-from tactus.dsp import fit_loudness, gain
+from tactus.process import fit_loudness, gain
 from tactus.timing import Clock
 
 
@@ -68,7 +69,7 @@ def render(*, bpm: float = 120.0, lead_db: float = 0.0) -> RenderResult:
    tactus run song.py --out runs/baseline
    ```
    Keep `runs/`, exports, caches, and audio pools out of Git. Check `tactus --project . doctor` if the environment is unclear. See [Adopt a candidate](references/adopt-a-candidate.md) and [Recover a work](references/recover-a-work.md) for branching, adoption, and detached-worktree recovery.
-2. **Pin & measure external inputs before slicing:** Use [resources](../resources/SKILL.md) to find and verify samples/VSTs, pin them with `tactus material add FILE_OR_DIR`, and declare external binaries/plugins with `tool()`. **Before chopping any loop/stem or writing bass/chords around it**, measure its real tempo/downbeat (`rhythm.beats` + `timing.fit_tempo`) and pitch content (`pitch.pitch_class_fit`) via [listen](../listen/SKILL.md) — then varispeed (`dsp.varispeed`) or time-warp to lock to the piece's BPM instead of slicing raw off-tempo chunks.
+2. **Pin & measure external inputs before slicing:** Use [resources](../resources/SKILL.md) to find and verify samples/VSTs, pin them with `tactus material add FILE_OR_DIR`, and declare external binaries/plugins with `tool()`. **Before chopping any loop/stem or writing bass/chords around it**, measure its real tempo/downbeat (`rhythm.beats` + `timing.fit_tempo`) and pitch content (`pitch.pitch_class_fit`) via [listen](../listen/SKILL.md) — then varispeed (`process.varispeed`) or time-warp to lock to the piece's BPM instead of slicing raw off-tempo chunks.
 3. **Iterate & audition:** Render each candidate into a fresh directory (`tactus run song.py --out runs/v2 --params '{"lead_db": -2.0}'`). Compare the same musical span and outputs with explicitly matched listening gain. Save the run identities, gain and feedback coordinates with the chosen candidate. For excerpts from a full run, use `tactus excerpt runs/a --range 8:16 --out runs/a_cut`; the ordinary audio/web exporters can deliver the excerpt.
 4. **Check the candidate before presenting:** Before handing a candidate to a listener, run [listen](../listen/SKILL.md) for (a) **timing/groove alignment** (`rhythm.beats` + `timing.fit_tempo` and `join.onset_phase`), (b) **levels & seams** (`level.loudness`, `level.true_peak`, `join.seams`), and (c) optional model evidence for literal intended and avoided descriptions. If `tactus[models]` is not installed or audio was not actually heard by a human, state that gap explicitly.
 
@@ -78,16 +79,16 @@ Custom voices and effects are plain Python functions in `voices.py` or a local m
 
 ```python
 import numpy as np
-from tactus import dsp, fx, synth
+from tactus import plugin, process, synth
 
 # Pure whole-clip processor contract: explicit shape, tail, units, no input mutation
 def stereo_echo(audio: np.ndarray, sample_rate: int, *, delay_s: float = 0.25, tail_s: float = 1.0) -> np.ndarray:
-    wet = dsp.delay(audio, sample_rate, delay_seconds=delay_s, feedback=0.35, tail_seconds=tail_s)
+    wet = process.delay(audio, sample_rate, delay_seconds=delay_s, feedback=0.35, tail_seconds=tail_s)
     padded = np.pad(audio, ((0, len(wet) - len(audio)), (0, 0))) if audio.ndim == 2 else np.pad(audio, (0, len(wet) - len(audio)))
     return padded + 0.35 * wet
 ```
 
 - **Builtin building blocks:** [Builtin DSP](../references/dsp.md), [Synthesis](../references/synth.md) (`saw`, `envelope`, `piano`, `pluck`, `resonators`, `grains`), [Devices](../references/devices.md) (`steps`, `pads`, `sampler`, `multisample`), [Techniques](../references/techniques.md).
-- **VST/Pedalboard FX:** Use `fx.process(chain, audio, sr, tail_seconds=1.0, automation=...)`, `fx.describe(plugin)`, `fx.set_param(plugin, name, val)`, `fx.render_instrument(...)`. See [Packages](../references/packages.md).
+- **VST/Pedalboard FX:** Use `plugin.process(chain, audio, sr, tail_seconds=1.0, automation=...)`, `plugin.describe(effect)`, `plugin.set_param(effect, name, val)`, `plugin.render_instrument(...)`. See [Packages](../references/packages.md).
 - **Signal checks & acceleration:** Verify custom processors on an impulse or known tone ([Signal checks](references/signal-checks.md)). Benchmark before optimizing; compile hot sample loops with `@njit(cache=True)` ([Acceleration](../references/acceleration.md)).
 - **Other workflows:** [listen](../listen/SKILL.md) for audio inspection, [daw](../daw/SKILL.md) for REAPER/Live/Bitwig & `.dawproject`, [interactive](../interactive/SKILL.md) for time maps/web players/video, [plugin](../plugin/SKILL.md) for native JUCE C++ plugins, [resources](../resources/SKILL.md) for sourcing samples/VSTs.

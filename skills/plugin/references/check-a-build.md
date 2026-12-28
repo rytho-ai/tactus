@@ -20,13 +20,13 @@ import sys
 
 import numpy as np
 from pedalboard import load_plugin
-from tactus import fx
+from tactus import plugin
 
 rate = 48_000
 signal = np.zeros((4_800, 2), dtype=np.float32)
 signal[:, 0] = 0.2 * np.sin(np.arange(len(signal)) * (2 * np.pi * 440 / rate))
 effect = load_plugin(sys.argv[1])
-result = fx.process(effect, signal, rate, buffer_size=257)
+result = plugin.process(effect, signal, rate, buffer_size=257)
 np.testing.assert_array_equal(result, signal)
 print("Stereo pass-through is sample-exact.")
 PY

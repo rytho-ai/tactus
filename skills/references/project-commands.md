@@ -274,7 +274,7 @@ Type parsing does not replace validation inside your function.
 ## Listen
 
 `tactus listen` is the canonical command; `tactus analyze` remains a compatible
-alias. Python uses `tactus.listen.analysis` for DSP and `tactus.listen.models` for
+alias. Python uses `tactus.listen` for DSP and `tactus.listen.models` for
 ML. Work registrations still use `[tool.tactus.analysis]`.
 
 ```python
@@ -333,12 +333,12 @@ Custom functions own their returned metadata; the runtime does not infer or atta
 schema for them. If reusing a builtin result while changing its values or coordinates,
 update its declarations to describe the new result.
 
-Use `from tactus.listen.analysis import schema` to declare custom data with the same public
+Use `from tactus.listen import schema` to declare custom data with the same public
 helpers as builtins. For example, a signed mono waveform observation (channels averaged):
 
 ```python
 import numpy as np
-from tactus.listen.analysis import schema
+from tactus.listen import schema
 
 def waveform(audio, sample_rate):
     samples = audio if audio.ndim == 1 else audio.mean(axis=1)

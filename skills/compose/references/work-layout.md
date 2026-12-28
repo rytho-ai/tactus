@@ -47,7 +47,8 @@ opaque state prevent precise attribution; see [stage reuse](../../references/run
 Keep all pinned material hashes and external tool declarations in one place rather than scattering `"sha256:..."` literals across voice files:
 
 ```python
-from tactus import load_audio, tool
+from tactus.sources import load_audio
+from tactus.runtime import tool
 
 KICK_REF = "sha256:..."
 BASS_REF = "sha256:..."
