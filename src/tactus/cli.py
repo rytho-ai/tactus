@@ -253,13 +253,13 @@ def _main(argv: Sequence[str] | None = None) -> int:
     analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
         # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
-        from . import listen as analysis
         from .analyze import audio_files, measure
+        from .listen import CATEGORIES
         from .listen._image import SUPPORTED as IMAGE_ANALYSES
 
         builtin_analysis = {
             f"{category}.{fn.__name__}": fn
-            for category, module in analysis.CATEGORIES.items()
+            for category, module in CATEGORIES.items()
             for fn in module.ANALYSES
         }
     else:
@@ -267,10 +267,10 @@ def _main(argv: Sequence[str] | None = None) -> int:
     # Registrations for the other command family do not affect this invocation.
     analyses = registry(project if analyzing else None, "analysis", builtin_analysis)
     exporters = registry(project if arguments[:1] == ["export"] else None, "export", EXPORTERS)
-    analyze_command = commands.add_parser("listen", aliases=["analyze"], help="Observe audio with built-in and project analyses")
+    analyze_command = commands.add_parser("listen", aliases=["analyze"], help="Measure audio with built-in and project analyses")
     category_commands = analyze_command.add_subparsers(dest="category", required=True)
     for category in sorted({name.split(".")[0] for name in analyses} if analyzing else ()):
-        module = analysis.CATEGORIES.get(category)
+        module = CATEGORIES.get(category)
         description = module.__doc__ if module else f"Project analyses: {category}"
         cat_parser = category_commands.add_parser(
             category, help=description.splitlines()[0].replace("%", "%%"), description=description
@@ -286,6 +286,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
                 name,
                 help=command.summary.replace("%", "%%"),
                 description=inspect.getdoc(fn) if fn else command.summary,
+                epilog=f"Python API: tactus.listen.{key}" if key in builtin_analysis else None,
                 formatter_class=argparse.RawDescriptionHelpFormatter,
             )
             name_parser.add_argument(

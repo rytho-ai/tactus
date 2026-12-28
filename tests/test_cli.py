@@ -401,6 +401,7 @@ def test_analyze_help_renders_at_all_three_levels(capsys):
     assert exc.value.code == 0
     detail = capsys.readouterr().out
     assert "integrated_lufs" in detail and "LUFS" in detail
+    assert "tactus.listen.level.loudness" in detail
 
 
 def test_analyze_spectral_passes_a_custom_flag_through_to_params(tmp_path, capsys):
