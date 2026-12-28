@@ -9,7 +9,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.listen.analysis import spectral
+from tactus.listen import spectral
 
 SR = 48000
 

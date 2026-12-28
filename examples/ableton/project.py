@@ -9,8 +9,6 @@ import tempfile
 import time
 from pathlib import Path
 
-from tactus import tool
-from tactus.bridges import ableton
 from tactus.bridges.ableton_support.project import (
     capture,
     export_project,
@@ -18,6 +16,8 @@ from tactus.bridges.ableton_support.project import (
     native,
     rebuild,
 )
+from tactus.daw import ableton
+from tactus.runtime import tool
 
 __all__ = ['capture', 'export_project', 'inspect', 'rebuild', 'render_project']
 

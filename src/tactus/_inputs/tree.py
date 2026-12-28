@@ -13,7 +13,7 @@ folder is scanned, so a tree digest always describes plain file bytes reachable 
 relative path. `pool.py` stays bytes-only; this module is the one place that knows what
 a folder material is.
 
-Reads: tactus/inputs/pool.py
+Reads: tactus/_inputs/pool.py
 """
 
 from __future__ import annotations

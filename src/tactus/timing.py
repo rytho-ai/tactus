@@ -26,7 +26,7 @@ module; a work may keep its own time maths, or mix it with this one.
     clock.beat_of(20.0), clock.bpm_at(40.0)
     for bar in clock.bars(1, 12): ...     # .number .start_beat .beats .start_frame .end_frame
     clock.span(17, 25)                    # frame range of bars 17..24
-    clock.grid(1, 8)                      # bar frames for a render map (tactus.timemap)
+    clock.grid(1, 8)                      # bar frames for a render map (tactus.timing.timemap)
     frame_of(3.3, 48000)                  # free time: plain seconds, no clock needed
     quantize(1.61, grid=0.25, strength=0.75)         # a performed beat moved toward its 16th
     note_seconds(clock, 0.0, 0.75)                   # a dotted eighth's seconds at that tempo
@@ -68,6 +68,8 @@ from itertools import pairwise
 from typing import NamedTuple, Union
 
 import numpy as np
+
+from . import _steps as steps
 
 _SHAPES = ("ramp", "ramp-time", "smooth")
 
@@ -290,7 +292,7 @@ class Clock:
         return self.frame(first_bar), self.frame(end_bar)
 
     def grid(self, first: int = 1, last: int | None = None, *, offset: int = 0) -> dict:
-        """The `grid` of a render map (see `tactus.timemap`) for bars first..last inclusive.
+        """The `grid` of a render map (see `tactus.timing.timemap`) for bars first..last inclusive.
 
         `bars` are `self.frame(n)` for each bar and `end` is `self.frame(last + 1)`, all
         shifted by `offset` frames (where this clock's frame 0 sits in the output, e.g. a
@@ -414,7 +416,7 @@ def add_at(buffer: np.ndarray, clip: np.ndarray, frame: int, gain: float = 1.0) 
 
     A clip starting before frame 0 has its head (the part before 0) dropped; a clip running
     past the end of `buffer` has its tail dropped. Never wraps around either end. For step
-    patterns, slices and repitched notes, `tactus.devices` builds and plays the events.
+    patterns, slices and repitched notes, `tactus.instruments` builds and plays the events.
     """
     n = len(buffer)
     dst_start = frame
@@ -850,6 +852,12 @@ __all__ = [
     "punch",
     "quantize",
     "segment",
+    "steps",
     "swing",
+    "timemap",
     "warp_markers",
 ]
+
+
+# timemap imports frame_of, so load it after the timing primitives.
+from . import _timemap as timemap

@@ -19,7 +19,7 @@ import time
 import uuid
 from pathlib import Path
 
-from ..inputs import tool
+from .._inputs import tool
 from ._instances import available, select
 
 __all__ = ["BridgeError", "BridgeTimeout", "connections", "execute", "export_project", "script"]

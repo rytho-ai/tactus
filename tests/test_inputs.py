@@ -13,8 +13,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import run
-from tactus.inputs import MaterialError, ToolError, load_audio, material, pool, tool
+from tactus._inputs import pool
+from tactus.runtime import ToolError, run, tool
+from tactus.sources import MaterialError, load_audio, material
 
 
 @pytest.fixture(autouse=True)
@@ -128,7 +129,7 @@ def test_tool_records_kind_file_for_a_resolved_file(tmp_path):
     script.write_text("#!/bin/sh\necho hi\n")
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
     tool(str(script))
-    from tactus.inputs import _tools
+    from tactus._inputs import _tools
 
     assert _tools[str(script)]["kind"] == "file"
 
@@ -140,8 +141,8 @@ def test_tool_on_a_folder_hashes_the_tree_and_returns_the_folder(tmp_path):
     resolved = tool(str(bundle))
     assert resolved == bundle.resolve()
 
-    from tactus.inputs import _tools
-    from tactus.inputs.tree import digest_of_tree
+    from tactus._inputs import _tools
+    from tactus._inputs.tree import digest_of_tree
 
     expected_digest, _ = digest_of_tree(bundle)
     entry = _tools[str(bundle)]
@@ -154,7 +155,7 @@ def test_tool_on_a_folder_digest_is_stable_across_calls(tmp_path):
     bundle = tmp_path / "Some.vst3"
     (bundle / "Contents").mkdir(parents=True)
     (bundle / "Contents" / "plugin.so").write_bytes(b"fake plugin bytes")
-    from tactus.inputs import _tools
+    from tactus._inputs import _tools
 
     tool(str(bundle))
     first = _tools[str(bundle)]["sha256"]
@@ -164,7 +165,7 @@ def test_tool_on_a_folder_digest_is_stable_across_calls(tmp_path):
 
 
 def test_material_resolves_a_tree_ref_to_a_materialized_folder(tmp_path):
-    from tactus.inputs import tree
+    from tactus._inputs import tree
 
     root = tmp_path / "instrument"
     (root / "samples").mkdir(parents=True)
@@ -281,7 +282,7 @@ def test_load_audio_ref_is_recorded_in_a_run_receipt(tmp_path, scratch_pool):
     entry.parent.mkdir()
     entry.write_text(
         f"""\
-from tactus import load_audio
+from tactus.sources import load_audio
 
 KICK = "sha256:{digest}"
 

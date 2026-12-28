@@ -20,8 +20,8 @@ import numpy as np
 import soundfile as sf
 
 from ._contracts import RunError, write_json
+from ._inputs.pool import hash_file
 from .commands import Command
-from .inputs.pool import hash_file
 from .provenance import begin, finish
 from .render_store import read_published
 
@@ -107,7 +107,7 @@ def _measure(path, output, audio, rate, command, params, out, input_hash, visual
         if not isinstance(result, dict):
             raise TypeError("analysis must return a dict")
         if visualization is not None:
-            from .listen.analysis import image
+            from .listen import image
 
             if directory is None:
                 raise ValueError("image output requires --out DIR")

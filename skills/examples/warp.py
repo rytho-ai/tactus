@@ -11,7 +11,8 @@ import pytimestretch as pts
 import soundfile as sf
 from decisions import DECISION, SOURCE
 
-from tactus import dsp, material
+from tactus import process
+from tactus.sources import material
 
 
 def output_envelope(report, output_frames):
@@ -38,5 +39,5 @@ def render(*, brightness=1.0):
     envelope = output_envelope(report, len(warped))
     normalized = envelope / max(float(envelope.max()), 1e-12)
     cutoff = 450 + 2800 * brightness * normalized
-    shaped = dsp.lowpass(warped, rate, cutoff_hz=cutoff)
+    shaped = process.lowpass(warped, rate, cutoff_hz=cutoff)
     return {"sample_rate": rate, "outputs": {"source": audio, "warped": warped, "mix": shaped}}

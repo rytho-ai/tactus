@@ -9,8 +9,7 @@ import numpy as np
 from scipy.ndimage import median_filter
 from scipy.signal import istft, stft
 
-from tactus.listen import views
-from tactus.listen.analysis import rhythm
+from tactus.listen import rhythm, views
 
 estimates = views.ViewRegistry()
 

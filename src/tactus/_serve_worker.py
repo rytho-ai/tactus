@@ -20,7 +20,7 @@ import traceback
 from pathlib import Path
 
 from ._contracts import RunError, json_copy
-from .run import _load, _render
+from ._run import _load, _render
 
 
 def _send(channel, message: dict) -> None:

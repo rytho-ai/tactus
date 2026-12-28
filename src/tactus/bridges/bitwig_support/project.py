@@ -2,6 +2,6 @@
 
 from __future__ import annotations
 
-from ...dawproject import dawproject, read_dawproject, write_dawproject
+from ..._dawproject import dawproject, read_dawproject, write_dawproject
 
 __all__ = ["dawproject", "read_dawproject", "write_dawproject"]

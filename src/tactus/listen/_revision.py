@@ -1,4 +1,4 @@
-"""Shared decorator for `tactus.listen.analysis` category modules: attaches a `revision` int.
+"""Shared decorator for `tactus.listen` category modules: attaches a `revision` int.
 
 One owner for the "how is an analysis function marked with a revision" decision, so `level.py`
 and `spectral.py` (and any category added later) don't each encode it separately.

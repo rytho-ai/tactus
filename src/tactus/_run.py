@@ -34,7 +34,9 @@ from typing import Any, NotRequired, TypedDict
 import numpy as np
 
 from . import _source as source_info
-from . import render_store, revision, stage, takes, timemap
+from . import _stage as stage
+from . import _timemap as timemap
+from . import render_store, revision, takes
 from ._contracts import (
     InvalidParameters,
     RunError,
@@ -44,8 +46,8 @@ from ._contracts import (
     validate_audio_mapping,
     write_json,
 )
-from .inputs import MaterialError, ToolError, _record_snapshot, _replay, _reset_record
-from .inputs.pool import hash_file
+from ._inputs import MaterialError, ToolError, _record_snapshot, _replay, _reset_record
+from ._inputs.pool import hash_file
 from .store import OutputStore
 
 __all__ = ["InvalidParameters", "RenderResult", "RunError", "parse_params", "run"]
@@ -107,7 +109,7 @@ def run(
     the file's path, sha256 and size under `parameter_files`; the exact bytes are copied to
     `parameters/NAME.json` in the run, so the performance can be rendered again from there.
     A name given both inline and as a file is `invalid_request`. A work rejecting a value
-    raises `tactus.InvalidParameters`, reported as `invalid_parameters`.
+    raises `tactus.runtime.InvalidParameters`, reported as `invalid_parameters`.
     """
     try:
         source = Path(source).resolve()

@@ -7,7 +7,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.listen.analysis import mix, schema
+from tactus.listen import mix, schema
 
 SR = 16000
 
@@ -239,7 +239,7 @@ def test_invalid_min_share(value):
 
 
 def test_reference_file_cli(tmp_path, capsys):
-    from tactus.inputs.pool import hash_file
+    from tactus._inputs.pool import hash_file
 
     source, ref = tmp_path / "source.wav", tmp_path / "ref.wav"
     sf.write(source, tone(100) + tone(500), SR, subtype="DOUBLE")

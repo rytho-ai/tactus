@@ -6,9 +6,10 @@ import argparse
 import json
 from pathlib import Path
 
-from tactus import RunError, timemap
-from tactus.listen.analysis import join
+from tactus.listen import join
 from tactus.render_store import read_published
+from tactus.runtime import RunError
+from tactus.timing import timemap
 
 
 def seam_arguments(time_map: dict, rate: int, segment: str) -> tuple[str, dict]:

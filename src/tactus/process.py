@@ -877,7 +877,7 @@ def fit_loudness(
     short or too quiet for a gated measurement (under about 0.4 s, or below -70 LUFS) raises
     `ValueError`. Sample peaks are held, not true peaks. Returns float32 like `fit_rms`.
     """
-    from .listen.analysis.level import loudness
+    from .listen.level import loudness
 
     x = np.asarray(audio, dtype=np.float32)
     if x.size == 0 or not np.any(x):

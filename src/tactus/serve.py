@@ -49,7 +49,7 @@ from typing import Any, Self
 
 from . import _source as source_info
 from ._contracts import RunError, json_copy
-from .run import _clean_failed, _parameter_files, _stop
+from ._run import _clean_failed, _parameter_files, _stop
 
 __all__ = ["Service"]
 
@@ -756,7 +756,7 @@ class Service:
             for key in ("run", "outputs", "manifest", "receipt", "render", "map", "bundle")
             if key in answer
         }
-        from . import timemap
+        from . import _timemap as timemap
 
         return {
             "status": "ok",

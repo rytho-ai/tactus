@@ -6,7 +6,7 @@ the declared body; it owns a copy. These are work-local patterns, not a Tactus s
 
 import numpy as np
 
-from tactus import dsp, timing
+from tactus import process, timing
 
 
 def phrase(
@@ -36,11 +36,11 @@ def render(*, master_gain_db: float = -3.0) -> dict:
         [phrase(source, body_end=body_end, starts=windows, frames=phrase_frames, index=i)
          for i in range(8)]
     )
-    left = dsp.fade(loop, sample_rate, in_s=0.01, out_s=0.05)
+    left = process.fade(loop, sample_rate, in_s=0.01, out_s=0.05)
     channel_a = np.column_stack((left, 0.7 * left))
-    channel_b = dsp.gain(np.column_stack((0.7 * left, left)), -6.0)
+    channel_b = process.gain(np.column_stack((0.7 * left, left)), -6.0)
     pre_master = channel_a + channel_b
-    mix = dsp.gain(pre_master, master_gain_db)
+    mix = process.gain(pre_master, master_gain_db)
     return {
         "sample_rate": sample_rate,
         "outputs": {

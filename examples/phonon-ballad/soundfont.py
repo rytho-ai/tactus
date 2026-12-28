@@ -2,7 +2,7 @@
 
 FluidR3 is provided by the host's ``fluid-soundfont-gm`` package (MIT license).
 Only rendered audio is exported; the soundfont itself is not redistributed here.
-libfluidsynth is declared with ``tactus.tool`` using the path of the shared object
+libfluidsynth is declared with ``tactus.runtime.tool`` using the path of the shared object
 Linux actually mapped into this process (scanned from ``/proc/self/maps``), so the
 receipt names the binary that was used, not just the ``ctypes.CDLL`` search name.
 This resolution is Linux-only; a different platform needs its own equivalent.
@@ -16,7 +16,7 @@ from typing import Self
 
 import numpy as np
 
-from tactus import tool
+from tactus.runtime import tool
 
 
 def _loaded_library_path(soname_fragment: str) -> str:

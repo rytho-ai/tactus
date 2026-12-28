@@ -1,6 +1,6 @@
 """Declare known generated-device binaries/JS; transient command/status files stay live."""
 
-from ... import tool
+from ...runtime import tool
 
 
 def declare_device(config):

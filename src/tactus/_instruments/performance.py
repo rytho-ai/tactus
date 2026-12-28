@@ -8,7 +8,7 @@ import math
 
 import numpy as np
 
-from ..dsp import _scalar
+from ..process import _scalar
 from ..timing import frame_of
 from .piano import PianoVoice, params_for
 from .piano_dsp import body_eq

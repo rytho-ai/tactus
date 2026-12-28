@@ -45,7 +45,7 @@ def test_material_add_imports_a_folder_and_prints_a_tree_ref(tmp_path, monkeypat
     ref = report["materials"][str(folder)]
     assert ref.startswith("tree:sha256:")
 
-    from tactus.inputs import material
+    from tactus.sources import material
 
     resolved = material(ref)
     assert (resolved / "piano.sfz").read_text() == "<region> sample=samples/note.wav\n"

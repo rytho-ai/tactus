@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.signal import butter, lfilter
 
-from tactus import dsp
+from tactus import process as dsp
 from tactus.cli import main
 
 
@@ -318,7 +318,7 @@ def test_effect_parameter_boundaries():
 def test_reusable_effects_in_runtime(tmp_path, capsys):
     source = tmp_path / "song.py"
     source.write_text("""import numpy as np
-from tactus import dsp
+from tactus import process as dsp
 def render():
     sr = 16000
     t = np.arange(1600) / sr
@@ -425,7 +425,7 @@ def test_ladder_layouts_controls_and_validation():
 
 
 def test_fit_loudness_plain_gain_reaches_target_and_keeps_shape():
-    from tactus.listen.analysis.level import loudness
+    from tactus.listen.level import loudness
 
     rng = np.random.default_rng(0)
     x = (rng.standard_normal((48000 * 3, 2)) * 0.02).astype(np.float32)
@@ -436,7 +436,7 @@ def test_fit_loudness_plain_gain_reaches_target_and_keeps_shape():
 
 
 def test_fit_loudness_limits_when_the_ceiling_is_in_the_way():
-    from tactus.listen.analysis.level import loudness
+    from tactus.listen.level import loudness
 
     rng = np.random.default_rng(1)
     x = (rng.standard_normal(48000 * 3) * 0.05).astype(np.float32)

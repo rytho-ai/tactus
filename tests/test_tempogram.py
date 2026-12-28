@@ -3,8 +3,8 @@
 import numpy as np
 import pytest
 
-from tactus.listen.analysis import rhythm
-from tactus.listen.analysis._tempogram import autocorrelation
+from tactus.listen import rhythm
+from tactus.listen._tempogram import autocorrelation
 
 
 def direct(envelope, window, lags):

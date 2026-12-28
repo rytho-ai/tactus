@@ -16,15 +16,15 @@ from pathlib import Path
 from typing import Any
 
 from ._contracts import RunError, parse_params
+from ._excerpt import excerpt, parse_beats, parse_outputs, parse_range
+from ._inputs import pool, tree
+from ._run import run
 from ._source import environment, package_sources
 from .commands import add_flags, registry
-from .excerpt import excerpt, parse_beats, parse_outputs, parse_range
 from .export import BUILTINS as EXPORTERS
 from .export import deliver, flag_view
 from .init import init
-from .inputs import pool, tree
 from .project import environment_root, selected_project
-from .run import run
 from .takes import export_take, save_take
 
 
@@ -253,9 +253,9 @@ def _main(argv: Sequence[str] | None = None) -> int:
     analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
         # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
+        from . import listen as analysis
         from .analyze import audio_files, measure
-        from .listen import analysis
-        from .listen.analysis._image import SUPPORTED as IMAGE_ANALYSES
+        from .listen._image import SUPPORTED as IMAGE_ANALYSES
 
         builtin_analysis = {
             f"{category}.{fn.__name__}": fn

@@ -26,7 +26,7 @@ stay correct. It accepts either a `"sha256:<hex>"` ref (resolved through `materi
 receipt still records it) or a `Path` `material()` already returned. `frame_of` in
 `tactus.timing` is the one rounding rule; this module owns none of its own.
 
-Reads: tactus/inputs/pool.py · tactus/inputs/tree.py · numpy · soundfile · scipy.signal
+Reads: tactus/_inputs/pool.py · tactus/_inputs/tree.py · numpy · soundfile · scipy.signal
 """
 
 from __future__ import annotations

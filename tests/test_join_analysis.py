@@ -13,7 +13,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.listen.analysis import join, rhythm, schema
+from tactus.listen import join, rhythm, schema
 
 SR = 48000
 

@@ -8,8 +8,8 @@ Reads: packaged devices.lua; inputs.tool; reaper.execute.
 
 from pathlib import Path
 
-from tactus import tool
 from tactus.bridges import reaper
+from tactus.runtime import tool
 
 
 def _execute(resource_path, mode, *, undo=None, timeout=10, **args):

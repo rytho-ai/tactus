@@ -11,9 +11,9 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from . import _source
+from ._inputs import _record_snapshot, _reset_record
+from ._inputs.pool import hash_file
 from .commands import Command, CommandIdentity, identity
-from .inputs import _record_snapshot, _reset_record
-from .inputs.pool import hash_file
 
 
 class AttributionStart(TypedDict):

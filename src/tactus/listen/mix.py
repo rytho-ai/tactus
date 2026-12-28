@@ -11,7 +11,7 @@ import math
 import numpy as np
 from scipy import signal
 
-from ... import dsp
+from .. import process as dsp
 from ._level import window_grid
 from ._revision import revision
 from ._schema import describe

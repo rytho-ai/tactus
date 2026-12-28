@@ -11,7 +11,7 @@ and method metadata.
 
 import numpy as np
 
-from tactus.listen.analysis import level, spectral
+from tactus.listen import level, spectral
 from tactus.listen.models import (
     AudioClassifier,
     AudioEncoder,

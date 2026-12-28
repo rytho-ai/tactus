@@ -1,4 +1,4 @@
-"""Behaviour of tactus.devices: sampler, multisample, pads and steps."""
+"""Behaviour of tactus.instruments: sampler, multisample, pads and steps."""
 
 import importlib.util
 import shutil
@@ -9,11 +9,12 @@ import pytest
 
 import tactus
 from tactus import synth, timing
-from tactus.devices import multisample, pads, sampler, steps
+from tactus.instruments import multisample, pads, sampler
+from tactus.timing import steps
 
 SR = 48000
 C4_HZ = 440.0 * 2 ** (-9 / 12)
-DEVICES = Path(tactus.__file__).parent / "devices"
+INSTRUMENTS = Path(tactus.__file__).parent / "instruments"
 
 
 def peak_hz(signal):
@@ -165,7 +166,7 @@ def test_devices_work_together():
 def test_each_device_file_runs_when_copied_alone(tmp_path, name):
     """The import-or-copy contract: one file, copied anywhere, is a working module."""
     copied = tmp_path / f"my_{name}.py"
-    shutil.copy(DEVICES / f"{name}.py", copied)
+    shutil.copy(steps.__file__ if name == "steps" else INSTRUMENTS / f"{name}.py", copied)
     spec = importlib.util.spec_from_file_location(f"my_{name}", copied)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -183,8 +184,8 @@ def test_each_device_file_runs_when_copied_alone(tmp_path, name):
 
 
 def test_devices_load_lazily_from_the_package():
-    assert tactus.devices.sampler is sampler
-    assert set(tactus.devices.__all__) == {"multisample", "pads", "sampler", "steps"}
+    assert tactus.instruments.sampler is sampler
+    assert set(tactus.instruments.__all__) == {"multisample", "pads", "sampler", "piano"}
 
 
 def test_steps_wrappers_expose_timing_arguments_and_package_lists_modules():
@@ -193,8 +194,8 @@ def test_steps_wrappers_expose_timing_arguments_and_package_lists_modules():
     for fn in (steps.hits, steps.notes):
         assert {"bpm", "steps_per_beat", "start_s", "repeats", "swing"} <= set(inspect.signature(fn).parameters)
     assert steps.notes("x.", 60, bpm=120, steps_per_beat=2, start_s=1.0) == [(1.0, 60, 0.125, 0.7)]
-    assert {"analysis", "devices", "dsp", "synth"} <= set(dir(tactus))
-    assert tactus.dsp.svf and tactus.synth.saw
+    assert {"listen", "instruments", "process", "synth"} <= set(dir(tactus))
+    assert tactus.process.svf and tactus.synth.saw
 
 
 def test_pads_slices_tail_and_whole_kit_tune_and_choke():

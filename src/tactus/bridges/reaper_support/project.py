@@ -13,8 +13,9 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from tactus import material, tool
 from tactus.bridges import reaper
+from tactus.runtime import tool
+from tactus.sources import material
 
 from . import audio
 

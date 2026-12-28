@@ -8,7 +8,7 @@ import soundfile as sf
 from scipy.ndimage import maximum_filter1d
 
 from tactus.cli import main
-from tactus.listen.analysis import _features, _onset, rhythm
+from tactus.listen import _features, _onset, rhythm
 
 
 def dense_log(

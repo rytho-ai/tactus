@@ -8,9 +8,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tactus import MaterialError, RunError, excerpt, load_take, material, run
+from tactus._inputs import pool, tree
 from tactus.cli import main
-from tactus.inputs import pool, tree
+from tactus.runtime import RunError, excerpt, run
+from tactus.sources import MaterialError, load_take, material
 from tactus.takes import export_take, save_take
 
 
@@ -21,7 +22,7 @@ def candidate(tmp_path, monkeypatch):
     source.parent.mkdir()
     source.write_text("""import sys
 import numpy as np
-from tactus import tool
+from tactus.runtime import tool
 
 def render(*, offset=0.0):
     tool(sys.executable)
@@ -66,7 +67,7 @@ def test_select_transfer_and_replay_without_generator(candidate, tmp_path, monke
     monkeypatch.setenv("TACTUS_POOL", str(tmp_path / "new-pool"))
     assert tree.add(exported) == selected
     playback = tmp_path / "playback.py"
-    playback.write_text(f"""from tactus import load_take
+    playback.write_text(f"""from tactus.sources import load_take
 
 def render(*, gain=0.25):
     return {{"sample_rate": 8000, "outputs": {{"mix": load_take({selected!r}, sample_rate=8000) * gain}}}}
@@ -173,7 +174,8 @@ def render():
         refs.append(save_take(destination, "pad")["ref"])
     first = load_take(refs[0], sample_rate=8000)
     assert not np.array_equal(first, load_take(refs[1], sample_rate=8000))
-    source.write_text(f"""from tactus import load_take, stage
+    source.write_text(f"""from tactus.sources import load_take
+from tactus.runtime import stage
 
 @stage
 def part(ref):

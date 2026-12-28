@@ -1,17 +1,16 @@
 """Optional sound-generating building blocks: phase, oscillators, noise, envelopes,
-resonators, plucked strings, grains and a physical piano model.
+resonators, plucked strings, and grains.
 
 Every function returns a new float64 array and never mutates its inputs. Generators
-return mono `(frames,)`; place, pan and mix them with ordinary NumPy or `tactus.dsp`.
-`piano` and `grains` with per-grain `pan` return stereo `(frames, 2)`. Phase is measured
+return mono `(frames,)`; place, pan and mix them with ordinary NumPy or `tactus.process`.
+`grains` with per-grain `pan` return stereo `(frames, 2)`. Phase is measured
 in cycles for the primitive oscillators (never radians). Primitive controls are scalar
-or per-frame; the piano model uses seconds-based notes and pedals documented below.
-Randomized `noise` and `piano` require explicit seeds. Timbre-shaping choices
+or per-frame.
+Randomized `noise` requires explicit seeds. Timbre-shaping choices
 (waveform, width, decay, brightness, curve, window) are explicit arguments.
 
 The original building blocks use published methods; no Csound or SuperCollider source
-was read or copied for them. The piano model adapts DAWG under MIT;
-see _instruments/NOTICE.md and LICENSE.dawg. Csound serves as a behavioral oracle
+was read or copied for them. Csound serves as a behavioral oracle
 for the original blocks; SC and Csound names below identify comparable units:
 PolyBLEP/PolyBLAMP band-limiting (Välimäki et al.; cf. Csound vco2, SC Saw/Pulse/LFTri),
 Kellet's pink-noise filter, transeg-style exponential segments (Csound transeg),
@@ -33,7 +32,7 @@ import numpy as np
 from scipy.signal import lfilter
 
 from ._synth_kernels import karplus_strong, overlap_grains
-from .dsp import _audio, _control, _finite_result, _rate, _scalar
+from .process import _audio, _control, _finite_result, _rate, _scalar
 from .timing import frame_of
 
 __all__ = [
@@ -41,7 +40,6 @@ __all__ = [
     "grains",
     "noise",
     "phase",
-    "piano",
     "pluck",
     "pulse",
     "resonators",
@@ -486,56 +484,3 @@ def grains(
     )
     out = out if pans is not None else out[:, 0]
     return _finite_result(out)
-
-
-def piano(
-    notes: Sequence[tuple[float, float, float, float]],
-    sample_rate: int,
-    *,
-    frames: int,
-    seed: str,
-    family: str = "grand",
-    parameters=None,
-    pedal=(),
-    soft_pedal=(),
-    tail_s: float = 8.0,
-    tail_fade_s: float = 0.25,
-) -> np.ndarray:
-    """Modelled acoustic piano: `(frames, 2)` float64 from `(start_s, pitch, duration_s, velocity)` tuples, retaining headroom.
-
-    Notes are `(start_s, pitch, duration_s, velocity)` tuples, like devices.sampler;
-    MIDI pitches 21..108 may be fractional, velocity 0..1 (zero is silent).
-    Seed is an explicit string; each input note index derives its own strike seed.
-    Pedal lanes are chronological `(time_s, 'up'|'half'|'down')` tuples. Sustain
-    defers damping until pedal-up/restrike; half pedal adds a 0.5 s decay constant;
-    soft pedal is read at onset. Notes overlap without stealing, and frames cuts
-    the requested delivery. Controls run every 32 samples; key-off can be up to
-    31 samples early. Notes use nearest-frame onset/duration, ties rounded up.
-
-    Family is grand or felt. Parameters override hammer, string, mechanics and
-    stereo voicing; see skills/references/instruments.md for units/ranges. Tail
-    defaults retain the source's 8 s per-voice window and final 0.25 s taper;
-    state and model-scale amplitude are local to each call. No samples, room
-    effects, normalization or shared sympathetic bank. DAWG MIT adaptation:
-    _instruments/NOTICE.md and LICENSE.dawg.
-    """
-    _rate(sample_rate)
-    frames = _frames(frames)
-    if sample_rate < 8000:
-        raise ValueError("piano sample_rate must be at least 8000")
-    from ._instruments.performance import render_piano
-
-    return _finite_result(
-        render_piano(
-            notes,
-            int(sample_rate),
-            frames=frames,
-            seed=seed,
-            family=family,
-            parameters=parameters,
-            pedal=pedal,
-            soft_pedal=soft_pedal,
-            tail_s=tail_s,
-            tail_fade_s=tail_fade_s,
-        )
-    )

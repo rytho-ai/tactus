@@ -9,14 +9,14 @@ note where the next begins; a polyphonic part lets notes overlap. `shifted_zone`
 missing zone by formant-preserving pitch shift; `legato` gives the note lengths a mono
 line is played at.
 
-Reads: numpy · tactus.devices.sampler · tactus.timing.frame_of · pytimestretch (shifted_zone only)
+Reads: numpy · tactus.instruments.sampler · tactus.timing.frame_of · pytimestretch (shifted_zone only)
 """
 
 from __future__ import annotations
 
 import numpy as np
 
-from tactus.devices import sampler
+from tactus.instruments import sampler
 from tactus.timing import frame_of
 
 __all__ = ["legato", "play", "shifted_zone"]

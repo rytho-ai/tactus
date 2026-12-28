@@ -14,7 +14,7 @@ import pytest
 from tactus import init as init_module
 from tactus.cli import main
 from tactus.init import init
-from tactus.run import RunError
+from tactus.runtime import RunError
 
 TACTUS_ROOT = Path(__file__).resolve().parents[1]
 

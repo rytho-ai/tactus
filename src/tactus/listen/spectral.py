@@ -37,7 +37,7 @@ from scipy.fft import dct, set_workers
 from scipy.signal import find_peaks, welch
 from scipy.signal import stft as _scipy_stft
 
-from ...timing import frame_of
+from ..timing import frame_of
 from . import _features
 from ._acceleration import fft_workers
 from ._revision import revision as _revision

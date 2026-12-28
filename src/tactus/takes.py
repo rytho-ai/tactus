@@ -22,7 +22,7 @@ from typing import Any
 import numpy as np
 
 from ._contracts import RunError
-from .inputs import MaterialError, material, pool, tree
+from ._inputs import MaterialError, material, pool, tree
 from .store import validate_name
 
 

@@ -3,10 +3,9 @@
 Owns valid-value matching, native curves, bus layout conversion, legacy block
 automation, tail/latency handling and instrument warm-up. Authors choose
 parameters, curves, routing and notes; helpers return Tactus layout.
-Owned signal processing lives in dsp.py. fit_rms and varispeed remain aliases here
-for existing works, with unchanged signatures and numerical behavior.
+Use tactus.process for native array operations.
 
-Reads: numpy · author-supplied plugin objects · lazy dsp compatibility aliases
+Reads: numpy · author-supplied plugin objects
 """
 
 from __future__ import annotations
@@ -15,37 +14,19 @@ import difflib
 import inspect
 import math
 from collections.abc import Iterable, Mapping
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 
-if TYPE_CHECKING:
-    from .dsp import fit_rms, varispeed
-
 __all__ = [
     "describe",
-    "fit_rms",
     "format_table",
     "process",
     "process_automated",
     "process_buses",
     "render_instrument",
     "set_param",
-    "varispeed",
 ]
-
-
-def __getattr__(name: str):
-    """Resolve legacy DSP imports without loading Numba for plugin-only callers."""
-    if name in {"fit_rms", "varispeed"}:
-        from . import dsp
-
-        return getattr(dsp, name)
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-def __dir__():
-    return sorted(set(globals()) | set(__all__))
 
 
 # Canonical unit per family: ms (time), Hz (frequency), cents, dB, % (percent).

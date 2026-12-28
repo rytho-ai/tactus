@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tactus import RunError, excerpt, run
+from tactus.runtime import RunError, excerpt, run
 
 PLUGIN_DIR = Path(__file__).parents[1] / "skills"
 
@@ -74,7 +74,7 @@ def test_skill_names_every_excerpt_manifest_field(tmp_path, monkeypatch, selecti
 
 STAGE_SOURCE = """\
 import numpy as np
-from tactus import stage
+from tactus.runtime import stage
 
 @stage
 def tone(*, gain: float = 0.5):

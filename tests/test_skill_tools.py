@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from tactus import run
+from tactus.runtime import run
 
 SKILLS = Path(__file__).parents[1] / "skills"
 

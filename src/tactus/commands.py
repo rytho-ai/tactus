@@ -183,7 +183,7 @@ def add_flags(
 
 
 def identity(command: Command) -> CommandIdentity:
-    from .inputs.pool import hash_file
+    from ._inputs.pool import hash_file
 
     fn = command.load()
     path = inspect.getsourcefile(inspect.unwrap(fn))

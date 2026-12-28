@@ -23,7 +23,7 @@ from typing import Any
 
 import numpy as np
 
-from ...timing import frame_of
+from ..timing import frame_of
 from . import _features, _pyin
 from ._partials import (
     _db,

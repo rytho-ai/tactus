@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tactus import fx
+from tactus import plugin as fx
 
 
 class BufferedHost:

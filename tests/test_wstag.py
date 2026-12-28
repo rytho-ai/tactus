@@ -95,8 +95,7 @@ assert isinstance(m, AudioLocalizer)
 assert not isinstance(m, (AudioEncoder, AudioClassifier))
 assert not m.is_loaded
 assert not any(n in sys.modules for n in ('torch','transformers','wstag_infer'))
-from tactus.analysis.models import WSTAG as Old
-assert Old is WSTAG
+assert WSTAG.__module__.startswith("tactus.listen.models")
 """,
         ],
         check=True,

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.signal import butter, freqz, lfilter
 
-from tactus import dsp
+from tactus import process as dsp
 from tactus._biquad import coefficients
 from tactus.cli import main
 
@@ -153,7 +153,7 @@ def test_bad_controls():
 def test_dsp_in_real_run(tmp_path, capsys):
     song = tmp_path / "song.py"
     song.write_text("""import numpy as np
-from tactus import dsp
+from tactus import process as dsp
 def render():
     sr=48000
     x=np.sin(2*np.pi*440*np.arange(sr)/sr)

@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 
 from .._contracts import json_copy, strict_json
-from ..inputs import ToolError, tool
+from .._inputs import ToolError, tool
 from ._instances import available, select
 
 PROTOCOL = 1

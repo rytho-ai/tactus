@@ -23,8 +23,8 @@ renamed into place, following `inputs/tree.py`'s pattern.
 Versioned entries verify their metadata and array bytes before replay. Existing corrupt
 or unversioned entries fail explicitly: silently rerunning a VST could change the take.
 
-Reads: tactus/_reach.py · tactus/inputs/__init__.py (_begin_capture/_end_capture/_replay/_tool_matches) ·
-tactus/inputs/pool.py (default_pool_dir)
+Reads: tactus/_reach.py · tactus/_inputs/__init__.py (_begin_capture/_end_capture/_replay/_tool_matches) ·
+tactus/_inputs/pool.py (default_pool_dir)
 """
 
 from __future__ import annotations
@@ -46,8 +46,8 @@ import numpy as np
 
 from . import _reach
 from ._contracts import RunError
-from .inputs import _begin_capture, _end_capture, _replay, _tool_matches
-from .inputs.pool import default_pool_dir, hash_file
+from ._inputs import _begin_capture, _end_capture, _replay, _tool_matches
+from ._inputs.pool import default_pool_dir, hash_file
 
 
 class _NotKeyable(Exception):

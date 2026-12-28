@@ -8,7 +8,7 @@ change the input position heard at each output frame.
 
 import numpy as np
 
-from .. import dsp
+from .. import process as dsp
 from ._view_registry import ViewRegistry
 
 __all__ = [

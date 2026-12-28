@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from tactus import dsp
+from tactus import process as dsp
 from tactus.listen import views
 
 SR = 48000

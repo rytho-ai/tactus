@@ -5,7 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from tactus import dsp, synth
+from tactus import process as dsp
+from tactus import synth
 from tactus._synth_kernels import karplus_strong
 
 SR = 48000

@@ -1,15 +1,16 @@
 """Three devices in one small work: a sampler melody, a chopped break on pads, a step-sequenced kit.
 
 The "recordings" are synthesized here so the example needs no material; in a real work
-they would be audio loaded with `tactus.load_audio`. Every pattern, slice order, root,
+they would be audio loaded with `tactus.sources.load_audio`. Every pattern, slice order, root,
 loop and level below is this example's choice. Import the devices as shown, or copy
-`tactus/devices/sampler.py` (or pads, steps) into a work and change it.
+`tactus/instruments/sampler.py` (or pads, steps) into a work and change it.
 """
 
 import numpy as np
 
-from tactus import dsp, synth
-from tactus.devices import pads, sampler, steps
+from tactus import process, synth
+from tactus.instruments import pads, sampler
+from tactus.timing import steps
 
 SR = 48000
 BPM = 96
@@ -29,7 +30,7 @@ def recorded_break():
     t = np.arange(round(0.25 * SR)) / SR
     kick = np.sin(2 * np.pi * (45 * t + 60 * 0.03 * (1 - np.exp(-t / 0.03)))) * np.exp(-t / 0.09)
     snare = synth.noise(len(t), seed=3) * np.exp(-t / 0.05) + 0.5 * np.sin(2 * np.pi * 190 * t) * np.exp(-t / 0.04)
-    hat = dsp.svf(synth.noise(len(t), seed=5), SR, mode="highpass", cutoff_hz=7000) * np.exp(-t / 0.02)
+    hat = process.svf(synth.noise(len(t), seed=5), SR, mode="highpass", cutoff_hz=7000) * np.exp(-t / 0.02)
     for eighth, sound, level in [(0, kick, 1.0), (2, snare, 0.7), (3, kick, 0.8), (5, kick, 0.9), (6, snare, 0.7)]:
         start = round(eighth * BAR_S / 8 * SR)
         out[start : start + len(sound)] += sound * level
@@ -58,16 +59,16 @@ def render(*, swing=0.56, chop_order="0 0 3 2 4 6 3 7"):
 
     # Steps: a swung hat line on two pads that choke each other.
     t = np.arange(round(0.4 * SR)) / SR
-    tick = dsp.svf(synth.noise(len(t), seed=11), SR, mode="highpass", cutoff_hz=8000)
+    tick = process.svf(synth.noise(len(t), seed=11), SR, mode="highpass", cutoff_hz=8000)
     hats = {"closed": tick * np.exp(-t / 0.015), "open": tick * np.exp(-t / 0.15)}
     hat_hits = steps.hits("x.xx x.x. x.xx x...", "closed", bpm=BPM, repeats=4, swing=swing)
     hat_hits += steps.hits(".... .... .... ..X.", "open", bpm=BPM, repeats=4, swing=swing)
     hat_line = pads.play(hat_hits, hats, SR, frames=FRAMES, choke={"closed": "hat", "open": "hat"})
 
     outputs = {
-        "melody": dsp.pan(melody * 0.5, -0.2),
-        "break": dsp.pan(chopped * 0.6, 0.0),
-        "hats": dsp.pan(hat_line * 0.25, 0.3),
+        "melody": process.pan(melody * 0.5, -0.2),
+        "break": process.pan(chopped * 0.6, 0.0),
+        "hats": process.pan(hat_line * 0.25, 0.3),
     }
     outputs["mix"] = sum(outputs.values())
     return {"sample_rate": SR, "outputs": outputs}

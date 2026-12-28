@@ -15,7 +15,8 @@ import numpy as np
 import soundfile as sf
 from soundfont import SoundFont
 
-from tactus import material, tool
+from tactus.runtime import tool
+from tactus.sources import material
 
 RATE = 32_000
 BPM = 120

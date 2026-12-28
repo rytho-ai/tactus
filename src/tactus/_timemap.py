@@ -7,7 +7,7 @@ numbers as in `tactus.timing.Clock`) and `lanes` (author-named spans or points),
 structure and references only; it gives no lane name a meaning and does not judge whether a
 join sounds right. `run` applies `validate` and saves the result as `map.json`.
 
-    from tactus import timemap
+from tactus.timing import timemap
     checked = timemap.validate(time_map, {"mix": audio})   # the same check `run` applies
     timemap.to_seconds(checked, 48000)                     # every position as seconds
     timemap.from_seconds(map_in_seconds, 48000)            # the inverse, for timing given in seconds

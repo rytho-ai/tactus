@@ -8,8 +8,8 @@ import math
 import uuid
 from pathlib import Path
 
-from tactus import tool
 from tactus.bridges import reaper
+from tactus.runtime import tool
 
 
 def _execute(resource_path, args, **target):

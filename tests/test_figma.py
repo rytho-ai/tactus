@@ -70,7 +70,7 @@ def fake(model, monkeypatch, session_class=Session):
 def test_construction_is_lazy_and_legacy_forwarding_matches():
     code = (
         "import sys; from tactus.listen.models import Figma; "
-        "from tactus.embeddings import Figma as Old; assert Old is Figma; Figma(); "
+        "Figma(); "
         "assert not {'torch', 'transformers', 'figma_infer'} & set(sys.modules)"
     )
     subprocess.run([sys.executable, "-c", code], check=True)

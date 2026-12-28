@@ -9,13 +9,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tactus import RunError, run
-from tactus.inputs import pool
+from tactus._inputs import pool
+from tactus.runtime import RunError, run
 
 COUNTER_SOURCE = """\
 import numpy as np
 from pathlib import Path
-from tactus import stage
+from tactus.runtime import stage
 
 COUNTS = Path({counts!r})
 
@@ -32,7 +32,7 @@ def render(*, gain: float = 1.0):
 TWO_STAGE_SOURCE = """\
 import numpy as np
 from pathlib import Path
-from tactus import stage
+from tactus.runtime import stage
 
 COUNTS_A = Path({counts_a!r})
 COUNTS_B = Path({counts_b!r})
@@ -58,7 +58,7 @@ def render(*, gain: float = 1.0, pad: float = 1.0):
 TOOL_SOURCE = """\
 import numpy as np
 from pathlib import Path
-from tactus import stage, tool
+from tactus.runtime import stage, tool
 
 TOOL_PATH = {tool_path!r}
 COUNTS = Path({counts!r})
@@ -77,7 +77,7 @@ def render(*, gain: float = 1.0):
 UNSUPPORTED_SOURCE = """\
 import numpy as np
 from pathlib import Path
-from tactus import stage
+from tactus.runtime import stage
 
 COUNTS = Path({counts!r})
 
@@ -94,7 +94,8 @@ def render():
 
 MATERIAL_SOURCE = """\
 import numpy as np
-from tactus import material, stage
+from tactus.sources import material
+from tactus.runtime import stage
 
 REF = {ref!r}
 
@@ -109,7 +110,7 @@ def render(*, gain: float = 1.0):
 
 DETERMINISTIC_SOURCE = """\
 import numpy as np
-from tactus import stage
+from tactus.runtime import stage
 
 @stage
 def bed(*, gain: float = 1.0):
@@ -349,7 +350,7 @@ def render(*, level: float = 1.0):
     "stretch.py": """\
 import numpy as np
 from pathlib import Path
-from tactus import stage
+from tactus.runtime import stage
 from config import FACTOR
 import helpers
 

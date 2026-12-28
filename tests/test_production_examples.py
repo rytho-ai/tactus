@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import run
+from tactus.runtime import run
 
 EXAMPLES = Path(__file__).parents[1] / "skills" / "examples"
 
@@ -101,8 +101,8 @@ def test_transitions_example_runs_deterministically_and_keeps_the_timeline(tmp_p
 def test_route_example_takes_a_performance_and_gives_out_its_map(tmp_path):
     import json
 
-    from tactus import RunError
-    from tactus.listen.analysis import join
+    from tactus.listen import join
+    from tactus.runtime import RunError
 
     walk = tmp_path / "walk.json"
     walk.write_text('{"steps": [{"room": "hall", "bars": 2}, {"room": "stair", "bars": 3}]}')

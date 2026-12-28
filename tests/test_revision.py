@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tactus import run
+from tactus.runtime import run
 
 SOURCE = """\
 import numpy as np

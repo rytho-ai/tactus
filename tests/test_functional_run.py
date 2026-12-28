@@ -14,7 +14,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import AudioRef, RunError, run
+from tactus.runtime import RunError, run
+from tactus.sources import AudioRef
 from tactus.store import OutputStore
 
 EXAMPLE = Path(__file__).resolve().parents[1] / "examples" / "functional"

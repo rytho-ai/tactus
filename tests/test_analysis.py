@@ -1,4 +1,4 @@
-"""tactus.listen.analysis measurements on synthetic cases with known answers, plus the cross-category
+"""tactus.listen measurements on synthetic cases with known answers, plus the cross-category
 consistency contract every analysis must satisfy."""
 
 from __future__ import annotations
@@ -10,8 +10,8 @@ import re
 import numpy as np
 import pytest
 
-from tactus import analysis
-from tactus.listen.analysis import level, spectral
+from tactus import listen as analysis
+from tactus.listen import level, spectral
 
 SR = 48000
 

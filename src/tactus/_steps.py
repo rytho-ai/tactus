@@ -8,7 +8,7 @@ Reads: tactus.timing.swing
 
 from __future__ import annotations
 
-from tactus.timing import swing as _swing
+from tactus import timing
 
 __all__ = ["events", "from_indices", "hits", "notes"]
 
@@ -48,7 +48,7 @@ def events(pattern, *, bpm, steps_per_beat=4, start_s=0.0, repeats=1, swing=0.5,
     for step in range(len(velocities) * repeats):
         velocity = velocities[step % len(velocities)]
         if velocity > 0:
-            beat = _swing(step / steps_per_beat, swing, unit)
+            beat = timing.swing(step / steps_per_beat, swing, unit)
             out.append((start_s + beat * beat_s, velocity))
     return out
 

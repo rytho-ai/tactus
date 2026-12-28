@@ -13,8 +13,8 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from tactus import tool
 from tactus.bridges import reaper
+from tactus.runtime import tool
 
 
 def render(code, *, resource_path, reaper_bundle, seconds, sample_rate, channels,

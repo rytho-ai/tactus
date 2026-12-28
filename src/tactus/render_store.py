@@ -22,8 +22,8 @@ from typing import Literal, NamedTuple, TypedDict
 import numpy as np
 
 from ._contracts import RunError, validate_audio_mapping, write_json
-from .inputs import MaterialError, _material_tree_files, tree
-from .inputs.pool import DIGEST_RE, hash_file
+from ._inputs import MaterialError, _material_tree_files, tree
+from ._inputs.pool import DIGEST_RE, hash_file
 from .store import AudioRef, OutputStore, validate_name
 
 

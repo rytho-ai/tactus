@@ -29,10 +29,10 @@ import soundfile as sf
 
 from . import render_store
 from ._contracts import RunError, write_json
+from ._dawproject import dawproject, read_dawproject, write_dawproject
 from ._delivery import curves, srt, web
+from ._inputs.pool import hash_file
 from .commands import Command, identity
-from .dawproject import dawproject
-from .inputs.pool import hash_file
 from .store import OutputStore, encode_pcm24
 
 
@@ -284,3 +284,9 @@ def _deliver(
         if isinstance(exc, KeyboardInterrupt):
             raise RunError("cancelled", "execute", "export cancelled") from exc
         raise RunError("export_failed", "execute", f"{type(exc).__name__}: {exc}") from exc
+
+
+__all__ = [
+    "curves", "dawproject", "deliver", "flac", "read_dawproject", "srt",
+    "stems", "wav", "web", "write_dawproject",
+]

@@ -33,7 +33,7 @@ import numpy as np
 from scipy.linalg import solve_toeplitz
 from scipy.signal import butter, lfilter, sosfiltfilt
 
-from ...timing import frame_of
+from ..timing import frame_of
 from . import _level as _windows
 from . import rhythm, schema
 from ._revision import revision as _revision

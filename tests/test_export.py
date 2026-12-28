@@ -9,11 +9,11 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import RunError, run
 from tactus.cli import main
 from tactus.commands import Command
 from tactus.export import deliver, wav
 from tactus.render_store import prune, read, read_published
+from tactus.runtime import RunError, run
 from tactus.takes import save_take
 
 
@@ -58,7 +58,7 @@ def test_double_precision_and_default_wav_parity(rendered, tmp_path):
 
 
 def test_published_reader_keeps_pcm_distinct_from_original_and_legacy_adapter(rendered):
-    from tactus.excerpt import read_published as legacy_read
+    from tactus._excerpt import read_published as legacy_read
 
     _, output = rendered
     original = read(output)

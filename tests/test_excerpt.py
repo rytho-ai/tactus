@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import RunError, excerpt, run
+from tactus.runtime import RunError, excerpt, run
 
 RATE = 2000
 
