@@ -606,7 +606,9 @@ def _project_imports(root):
         # A project's own .venv also lives under its root; installed packages (C
         # extensions cannot be imported twice) stay loaded.
         if root:
-            installed = _environment_paths()
+            # In an editable checkout, Tactus itself can live under the work root.
+            # Evicting its lazy imports would leave stale attributes on the package.
+            installed = (*_environment_paths(), Path(__file__).resolve().parent)
             for name in set(sys.modules) - before:
                 file = getattr(sys.modules[name], "__file__", None)
                 if not file:

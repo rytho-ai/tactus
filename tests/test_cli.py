@@ -531,3 +531,24 @@ def test_project_import_cleanup_keeps_packages_installed_under_the_project(
     assert "tactus_probe_installed" in sys.modules
     assert "tactus_probe_local" not in sys.modules
     sys.modules.pop("tactus_probe_installed", None)
+
+
+def test_project_import_cleanup_keeps_lazy_modules_in_editable_checkout():
+    # Simulate the package living under the work root, starting with a cold import.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import importlib
+from pathlib import Path
+import tactus
+from tactus import cli
+
+with cli._project_imports(Path(tactus.__file__).resolve().parent.parent):
+    first = tactus.listen
+assert first is importlib.import_module("tactus.listen")
+""",
+        ],
+        check=True,
+    )
