@@ -11,7 +11,7 @@ Installed with the current Tactus runtime:
 | Tool | Useful for | Read before connecting it |
 |---|---|---|
 | `tactus.sources` | Read materials, takes and rendered audio | [Runtime](runtime.md) |
-| `tactus.runtime` | Run a work, reuse stages, track external tools and make excerpts | [Runtime](runtime.md) |
+| `tactus.runtime` | Run a work, reuse stages and track external tools | [Runtime](runtime.md) |
 | `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
 | `tactus.plugin` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-plugin) and the MIDI/plugin notes below. |
 | `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
@@ -21,7 +21,7 @@ Installed with the current Tactus runtime:
 | `tactus.daw.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](ableton.md): setup, explicit data, completion and native API limits. |
 | `tactus.daw.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
 | `tactus.daw` | Shared handoff/push/adopt boundaries and explicit retained-edit overrides | [DAW workflow](../daw/SKILL.md): host-specific limits and opting into override resolution in the work. |
-| `tactus.export` | Audio/MIDI file exchange with constant tempo/meter and markers | [DAWproject exchange](../daw/SKILL.md#2-unified-cross-daw-workflow-tactusdaw--tactusexport): supported data, embedded audio and conversion limits. |
+| `tactus.export` | [Save excerpts](runtime.md#listening-to-part-of-a-run) and exchange audio/MIDI files with constant tempo/meter and markers | [DAWproject exchange](../daw/SKILL.md#2-unified-cross-daw-workflow-tactusdaw--tactusexport): supported data, embedded audio and conversion limits. |
 | `tactus.timing.timemap` | Checking and converting a render's time map | [The time map](runtime.md#the-time-map-optional): frames of an output, validated at `run`. |
 | NumPy | Audio arrays, synthesis, slicing, mixing, modulation and event data | Views can alias their source; preserve caller arrays. Align a per-frame curve with stereo as `curve[:, None]`. |
 | SciPy | Filters, resampling, FFT/STFT, interpolation and numerical algorithms | Set the time axis explicitly for frames-first audio. Carry filter state for continuity; zero-phase filtering has different timing from a causal filter. |

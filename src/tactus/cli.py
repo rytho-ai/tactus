@@ -16,13 +16,13 @@ from pathlib import Path
 from typing import Any
 
 from ._contracts import RunError, parse_params
-from ._excerpt import excerpt, parse_beats, parse_outputs, parse_range
+from ._excerpt import parse_beats, parse_outputs, parse_range
 from ._inputs import pool, tree
 from ._run import run
 from ._source import environment, package_sources
 from .commands import add_flags, registry
 from .export import BUILTINS as EXPORTERS
-from .export import deliver, flag_view
+from .export import deliver, excerpt, flag_view
 from .init import init
 from .project import environment_root, selected_project
 from .takes import export_take, save_take

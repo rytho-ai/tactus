@@ -7,7 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from tactus.runtime import RunError, excerpt, run
+from tactus.export import excerpt
+from tactus.runtime import RunError, run
 
 PLUGIN_DIR = Path(__file__).parents[1] / "skills"
 

@@ -1,6 +1,7 @@
 """Export verified completed renders through built-in or project Python functions.
 
-Exports own their new directory and completion record. Failure removes that directory,
+excerpt writes verified slices and a source-linked manifest without re-rendering.
+Exporters own their new directory and completion record. Failure removes that directory,
 never the source render. Built-ins and custom exporters receive the same named arrays,
 rate and keyword-only out directory. Generated files are inventoried after execution.
 wav, flac and stems share one names selection; wav and flac default to every output.
@@ -31,6 +32,7 @@ from . import render_store
 from ._contracts import RunError, write_json
 from ._dawproject import dawproject, read_dawproject, write_dawproject
 from ._delivery import curves, srt, web
+from ._excerpt import excerpt
 from ._inputs.pool import hash_file
 from .commands import Command, identity
 from .store import OutputStore, encode_pcm24
@@ -287,6 +289,6 @@ def _deliver(
 
 
 __all__ = [
-    "curves", "dawproject", "deliver", "flac", "read_dawproject", "srt",
+    "curves", "dawproject", "deliver", "excerpt", "flac", "read_dawproject", "srt",
     "stems", "wav", "web", "write_dawproject",
 ]

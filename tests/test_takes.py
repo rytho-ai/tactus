@@ -10,7 +10,8 @@ import pytest
 
 from tactus._inputs import pool, tree
 from tactus.cli import main
-from tactus.runtime import RunError, excerpt, run
+from tactus.export import excerpt
+from tactus.runtime import RunError, run
 from tactus.sources import MaterialError, load_take, material
 from tactus.takes import export_take, save_take
 

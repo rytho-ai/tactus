@@ -18,6 +18,9 @@ def test_public_entry_points():
         assert getattr(tactus, name) is importlib.import_module(f"tactus.{name}")
     assert callable(tactus.sources.load_audio)
     assert callable(tactus.runtime.run)
+    assert not hasattr(tactus.runtime, "excerpt")
+    assert "excerpt" in tactus.export.__all__
+    assert callable(tactus.export.excerpt)
     assert callable(tactus.timing.steps.events)
     assert callable(tactus.instruments.piano)
     assert not hasattr(tactus.synth, "piano")

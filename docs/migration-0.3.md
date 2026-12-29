@@ -16,7 +16,8 @@ scripts, saved recipes and Python strings that generate modules.
 | `dsp`, `fx.fit_rms`, `fx.varispeed` | `process` | Transform arrays |
 | Other `fx` functions | `plugin` | Host external effects and instruments |
 | `analysis`, `listen.analysis`, `embeddings` | `listen`, with models in `listen.models` | Measure, audition and compare |
-| Root `run`, `stage`, `tool`, `excerpt` | `runtime` | Execute works and track dependencies |
+| Root `run`, `stage`, `tool` | `runtime` | Execute works and track dependencies |
+| Root `excerpt` | `export.excerpt` | Save a verified slice of a completed run. The CLI remains `tactus excerpt`. |
 | `export`, `dawproject` | `export` | Write files and read or write DAWproject archives |
 | `daw` and direct bridge access | `daw` with `reaper`, `ableton`, `bitwig` | Exchange edits and call native operations |
 

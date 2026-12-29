@@ -142,13 +142,14 @@ It owns explicit commands, uv/cwd behavior and doctor diagnostics.
 ## Listening to part of a run
 
 `tactus excerpt RUN_DIR --range START:END [--outputs a,b] --out NEW_DIR` (seconds; `END` may be
-empty for the output's end), or `excerpt(run_dir, out=…, range=[start, end])` from Python. It
+empty for the output's end), or `export.excerpt(run_dir, out=…, range=[start, end])` from Python. It
 slices that run's saved audio without rendering again. Start/end positions use
 [the musical-time rounding rule](#musical-time-optional); the end frame is exclusive.
 Since September 30, 2026, half-sample ties choose the later frame, replacing excerpt's
 previous ties-to-even rounding. Existing saved excerpts remain unchanged.
 
-`excerpt` is the public CLI/Python name. It provides a verified contiguous time range from
+With `from tactus import export`, `export.excerpt` writes WAV files and a manifest to a new
+directory and returns their paths. The CLI command `tactus excerpt` provides a verified contiguous time range from
 a saved run. For arbitrary array selection, rearrangement or processing, use ordinary
 Python/NumPy in the work; a [custom export](project-commands.md#export-a-completed-render) can expose that code
 through the CLI.
@@ -167,7 +168,7 @@ this source run. A grid measured on a different recording or on an offset excerp
 mapped to this run's timeline first. Excerpt does not infer offsets or verify that a grid
 belongs to the chosen run.
 
-From Python, use `excerpt(run_dir, out=…, beat_grid=times_s, beats=[9, 17])`; `beat_grid` also
+From Python, use `export.excerpt(run_dir, out=…, beat_grid=times_s, beats=[9, 17])`; `beat_grid` also
 accepts a NumPy array or JSON path. Variable tempo uses the actual point times, with no BPM
 interpolation. Both boundary points must exist; there is no extrapolated last beat.
 These are beat points, not bar or downbeat labels. Adopt the analysis explicitly before

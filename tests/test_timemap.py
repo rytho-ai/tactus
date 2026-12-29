@@ -11,7 +11,8 @@ import pytest
 from tactus import _inputs as inputs
 from tactus import render_store
 from tactus._inputs import tree
-from tactus.runtime import RunError, excerpt, run
+from tactus.export import excerpt
+from tactus.runtime import RunError, run
 from tactus.sources import load_render
 from tactus.takes import save_take
 from tactus.timing import Clock, timemap
