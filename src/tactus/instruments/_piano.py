@@ -35,7 +35,7 @@ def piano(
     31 samples early. Notes use nearest-frame onset/duration, ties rounded up.
 
     Family is grand or felt. Parameters override hammer, string, mechanics and
-    stereo voicing; see skills/references/instruments.md for units/ranges. Tail
+    stereo voicing; see skills/tactus/references/instruments.md for units/ranges. Tail
     defaults retain the source's 8 s per-voice window and final 0.25 s taper;
     state and model-scale amplitude are local to each call. No samples, room
     effects, normalization or shared sympathetic bank. DAWG MIT adaptation:

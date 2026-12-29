@@ -110,7 +110,7 @@ tactus run song.py --out runs/quiet --params '{"gain": 0.1}'
 Each output directory must be new. A run returns WAV paths and measurements, and saves
 a receipt describing source, parameters, materials, dependencies and declared tools.
 Play the WAVs with your audio tools, compare the candidates, then adopt your chosen
-parameters in the source. See the [candidate adoption workflow](skills/compose/references/adopt-a-candidate.md).
+parameters in the source. See the [candidate adoption workflow](skills/tactus/references/adopt-a-candidate.md).
 
 The time map is optional: free-time works can return just `sample_rate` and `outputs`.
 Source and locks make decisions traceable; an arbitrary external plugin or live DAW
@@ -198,7 +198,7 @@ Python bridge use does not require MCP.
 
 - `handoff()` prepares an audio/MIDI `.dawproject` or a REAPER `.rpp` through its bridge.
 - `push()` inserts audio/MIDI into REAPER or Bitwig, or MIDI Session clips into Live.
-  Live audio uses the [native project export workflow](skills/references/ableton.md#audio-handoff-and-accepted-native-work).
+  Live audio uses the [native project export workflow](skills/daw/references/ableton.md#audio-handoff-and-accepted-native-work).
 - `adopt()` saves selected human edits; a work calls `resolve_midi()` or `resolve_audio()`
   to use those accepted edits on later renders instead of overwriting them.
 
@@ -206,8 +206,8 @@ Native editing keeps each DAW's own API and behavior. File exchange carries supp
 audio/MIDI, constant tempo/meter and markers; it does not reconstruct arbitrary Python,
 plugins or an entire native project. Live push and capture have host-specific placement,
 capacity and latency limits. See the [DAW workflow](docs/daw-workflow.md),
-[Bitwig](skills/references/bitwig.md), [REAPER](skills/references/reaper.md) and
-[Ableton Live](skills/references/ableton.md) references before native writes.
+[Bitwig](skills/daw/references/bitwig.md), [REAPER](skills/daw/references/reaper.md) and
+[Ableton Live](skills/daw/references/ableton.md) references before native writes.
 
 ## Interactive music and synced visuals
 
@@ -228,21 +228,23 @@ frame, and `export srt` turns a declared text lane into subtitles.
 
 Players, pictures, game rules and listening interfaces belong to the work or downstream
 tools. Tactus supplies musical time, rendering and join measurements. See the
-[interactive skill](skills/interactive/SKILL.md), [time-map contract](skills/references/runtime.md#the-time-map-optional)
-and [service reference](skills/references/serve.md).
+[players and visuals guide](skills/tactus/references/players.md), [time-map contract](skills/references/runtime.md#the-time-map-optional)
+and [service reference](skills/serve/references/serve.md).
 
 ## Agent skills
 
-The Tactus plugin has six shared skills for Codex, Claude Code and Antigravity CLI:
+The plugin has one automatic entry and four explicit skills. Start with
+[Tactus](skills/tactus/SKILL.md) for Python authoring, sound design, reusable
+parts, rendering, revision and delivery. Its guide links directly to each specialty.
 
-| Skill | Purpose |
+| Open explicitly | Purpose |
 |---|---|
-| [compose](skills/compose/SKILL.md) | Author and revise works, custom DSP, render candidates and preserve versions |
-| [listen](skills/listen/SKILL.md) | Audition views, measure audio and use optional semantic models |
-| [daw](skills/daw/SKILL.md) | Native DAW operation, handoff and adopting edits |
-| [interactive](skills/interactive/SKILL.md) | Time maps, players, on-demand rendering and synced visuals |
-| [plugin](skills/plugin/SKILL.md) | Author, build and validate independent JUCE audio plugins |
-| [resources](skills/resources/SKILL.md) | Find, verify and pin external samples, instruments and effects |
+| [listen](skills/listen/SKILL.md) | Audition views, compare mixes and measure audio |
+| [resources](skills/resources/SKILL.md) | Find, verify and pin samples, instruments and effects |
+| [serve](skills/serve/SKILL.md) | Design a callable musical interface and manage a local render service |
+| [daw](skills/daw/SKILL.md) | Exchange projects, control a DAW and adopt edits |
+
+See [skill migration](docs/migration-0.3.md#agent-skills) for earlier entry names.
 
 The agent plugin is separate from the Python runtime. Clone this repository and run
 the commands for your host from a clean checkout root:
@@ -299,8 +301,8 @@ and supported verification scopes, see [development setup](docs/development.md).
 Product direction and interface choices live in [positioning](docs/positioning.md)
 and [design](docs/design.md); they do not turn planned behavior into shipped features.
 
-- [Creative examples](skills/examples/README.md) and [synthesis](skills/references/synth.md)
-- [Sample-based devices](skills/references/devices.md), [DSP](skills/references/dsp.md) and [physical instruments](skills/references/instruments.md)
+- [Creative examples](skills/examples/README.md) and [synthesis](skills/tactus/references/synth.md)
+- [Sample-based devices](skills/tactus/references/devices.md), [DSP](skills/tactus/references/dsp.md) and [physical instruments](skills/tactus/references/instruments.md)
 - [Runtime](skills/references/runtime.md), [analysis](docs/analysis.md) and [custom analysis/export](skills/references/project-commands.md)
-- [Native plugin authoring](skills/plugin/SKILL.md), [REAPER examples](examples/reaper/README.md) and [Ableton examples](examples/ableton/README.md)
+- [Native plugin authoring](docs/juce/README.md), [REAPER examples](examples/reaper/README.md) and [Ableton examples](examples/ableton/README.md)
 - [Visual style and brand assets](design/README.md)

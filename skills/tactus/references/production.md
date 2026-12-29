@@ -2,11 +2,11 @@
 
 Read this when chopping a source loop, using stems as new inputs, or handing off a mix.
 These are authoring patterns; Tactus does not infer loop bodies, enforce a track model or
-choose the musical boundaries. [boundaries.py](../examples/boundaries.py) is a synthetic
+choose the musical boundaries. [boundaries.py](../../examples/boundaries.py) is a synthetic
 example with an intentionally off-grid file tail.
 
 For original outputs from an accepted Tactus render, use
-[saved render loading](runtime.md#reuse-saved-render-outputs) to pin one render identity
+[saved render loading](../../references/runtime.md#reuse-saved-render-outputs) to pin one render identity
 and load selected named arrays with their sample rate. This preserves original headroom
 and dtype; the published audition WAVs may have been clipped or quantized.
 
@@ -66,9 +66,9 @@ accepted input WAVs intact; processing new outputs constitutes a separate revisi
 
 ## A valid entry and processing notes
 
-Copy [minimal.py](../examples/minimal.py) into a work as `song.py`. Its `render` returns
+Copy [minimal.py](../../examples/minimal.py) into a work as `song.py`. Its `render` returns
 only `sample_rate`, `outputs` and optionally `takes`, as defined in
-[the render contract](runtime.md#the-render-contract). Keep commentary/settings in source,
+[the render contract](../../references/runtime.md#the-render-contract). Keep commentary/settings in source,
 stderr logs or a work note; additional top-level metadata keys are not supported.
 
 For native extension callables, `inspect.signature` can be unavailable. Read their

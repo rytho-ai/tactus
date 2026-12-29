@@ -11,7 +11,7 @@ cmake --build build --config Release --target AudioPlugin_VST3
 ```
 
 Locate the built `Audio Study.vst3` in the build output. With the selected
-Tactus environment's [Pedalboard host adapter](../../references/packages.md#pedalboard-and-instrument-hosts),
+Tactus environment's [Pedalboard host adapter](../../../skills/references/packages.md#pedalboard-and-instrument-hosts),
 load that exact path and run the pass-through check:
 
 ```sh
@@ -40,9 +40,9 @@ response derived from its intended behavior.
 | Build | JUCE revision, compiler, architecture, format, bundle path and build result. For macOS, the starter verifies its final local signature. |
 | Signal | Host and rate, probe input, expected response, actual error/tail, and relevant parameter readback. |
 | Native workflow | The target DAW loads the exact build. Exercise the task, save/reopen when relevant, and verify observed state. Use an owned test project. |
-| Release | Pin the completed bundle and required data using the [fixed release workflow](../../references/plugin-authoring.md#fixed-releases-and-music-works). |
+| Release | Pin the completed bundle and required data using the [fixed release workflow](plugin-authoring.md#fixed-releases-and-music-works). |
 
 For validator commands, state compatibility, MIDI edge cases and editor checks,
-follow [Verify in the actual host](../../references/plugin-authoring.md#verify-in-the-actual-host).
+follow [Verify in the actual host](plugin-authoring.md#verify-in-the-actual-host).
 Report each layer you exercised. A build and offline host probe establish
 different behavior from editor, automation, and project migration checks.

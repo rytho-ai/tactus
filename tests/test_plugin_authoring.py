@@ -25,7 +25,7 @@ def _build_plugin(tmp_path_factory, *, editor=False):
 
     work = tmp_path_factory.mktemp("plugin authoring")
     project = work / "copied starter"
-    shutil.copytree(ROOT / "skills/plugin/assets", project)
+    shutil.copytree(ROOT / "docs/juce/assets", project)
     if editor:
         for filename in ("Processor.cpp", "ParameterControl.h"):
             shutil.copy2(project / "editor-example" / filename, project / filename)

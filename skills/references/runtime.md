@@ -1,10 +1,10 @@
 # Tactus reference
 
-Shared execution contracts for [compose](../compose/SKILL.md),
-[listen](../listen/SKILL.md), [daw](../daw/SKILL.md) and
-[interactive](../interactive/SKILL.md). Read the relevant section on demand;
-installed help describes the work's pinned version. Compose's candidate references
-cover Git baseline, adoption and recovery.
+Shared execution contracts for [Tactus](../tactus/SKILL.md),
+[listen](../listen/SKILL.md), [daw](../daw/SKILL.md), [resources](../resources/SKILL.md)
+and [serve](../serve/SKILL.md). Read the relevant section on demand. Installed
+help describes the work's pinned version. See the [composition guide](../tactus/references/compose.md)
+for Git baseline, adoption and recovery.
 
 ## Contents
 
@@ -15,7 +15,7 @@ cover Git baseline, adoption and recovery.
 - [Plugin helpers](#helpers-from-tactus-import-plugin) and [musical time](#musical-time-optional)
 - [Measurements](#measuring-audio) and [project commands/export](#project-commands-and-export)
 - [Library behavior](#library-behavior-that-affects-tactus-results) and [run results](#run-results)
-- Rendering on request while a piece plays: [`tactus serve`](serve.md)
+- Rendering on request while a piece plays: [`tactus serve`](../serve/references/serve.md)
 
 ## The `render` contract
 
@@ -44,7 +44,7 @@ def render(*, bass_gain_db: float = -5.0) -> RenderResult:
     refused for exceeding [-1, 1]: the saved WAV is clipped to full scale, and the run
     reports it (see Run results).
 - Outputs may differ in length. A mix, stems, and clips can live side by side.
-  For stem processing and summation boundaries, read [audio delivery](production.md#explain-the-stem-and-master-boundaries).
+  For stem processing and summation boundaries, read [audio delivery](../tactus/references/production.md#explain-the-stem-and-master-boundaries).
 - Relative imports and relative files resolve from the entry file's directory. Author logs go
   to stderr; stdout carries one JSON result.
 - A performance (a tape, a route, a list of moves) can be a JSON file instead of inline JSON:
@@ -422,7 +422,7 @@ result when that input changes, so read inputs through `material()`.
 - `process.fit_rms(audio, rate, target_dbfs, ceiling_dbfs=-1.0)` returns audio at a target
   whole-signal RMS with no sample above the ceiling, measured on what it returns; it limits
   with a smooth gain envelope instead of clipping, and raises if the target is unreachable.
-  For a target integrated loudness use `process.fit_loudness` ([Builtin DSP](dsp.md)).
+  For a target integrated loudness use `process.fit_loudness` ([Builtin DSP](../tactus/references/dsp.md)).
 
 For adaptable curve, routing, instrument and persistence examples, read
 [Pedalboard workflows](packages.md#native-effect-curves).
@@ -696,7 +696,7 @@ path, "render": render_checkpoint_path, "render_bytes": int, "levels": {name: {p
 clipped_samples}}}`. `render_bytes` is the size of the saved original arrays; read it, because
 it is usually the largest part of the run. With `--no-checkpoint`, `render` is `null` and
 `render_bytes` is 0. A run whose `render` returned a map adds `"map": path_to_map.json`.
-A request served by [`tactus serve`](serve.md) is the same run directory; its receipt adds a
+A request served by [`tactus serve`](../serve/references/serve.md) is the same run directory; its receipt adds a
 `service` block naming the session, request and load.
 
 `render.json` (`kind` `tactus.render`, `format_version` 1) is written before audition

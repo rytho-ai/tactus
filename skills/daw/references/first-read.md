@@ -29,17 +29,17 @@ Copy the two IDs from discovery:
 ```
 
 For a guarded REAPER selection read, use `reaper_status` with just the two IDs.
-Consult [REAPER selection and note edits](../../references/reaper.md#co-work-in-the-live-project),
-[REAPER parameter edits](../../references/reaper.md#quick-parameter-edits) or
-[Live shared reads](../../references/ableton.md#shared-reads-and-observed-changes) for
+Consult [REAPER selection and note edits](reaper.md#co-work-in-the-live-project),
+[REAPER parameter edits](reaper.md#quick-parameter-edits) or
+[Live shared reads](ableton.md#shared-reads-and-observed-changes) for
 the specific edit.
 
 ## Diagnose a missing or stale target
 
 | Observation | Next action |
 | --- | --- |
-| The discovery tool is absent | Check the agent host's [Tactus MCP setup](../../references/reaper.md#connect-an-existing-conversation-through-mcp). |
-| Discovery returns `{"connections":[]}` or an unavailable row | Call the status tool for the intended host and read its setup reason. `tactus connect --check` reads the installation paths without changing them. If the files are installed, activate the bridge in [REAPER](../../references/reaper.md#start-the-bridge) or [Live](../../references/ableton.md#install-once), or add the [Bitwig Controller Script](../../references/bitwig.md#install-once), then discover again. |
+| The discovery tool is absent | Check the agent host's [Tactus MCP setup](reaper.md#connect-an-existing-conversation-through-mcp). |
+| Discovery returns `{"connections":[]}` or an unavailable row | Call the status tool for the intended host and read its setup reason. `tactus connect --check` reads the installation paths without changing them. If the files are installed, activate the bridge in [REAPER](reaper.md#start-the-bridge) or [Live](ableton.md#install-once), or add the [Bitwig Controller Script](bitwig.md#install-once), then discover again. |
 | The tab, Set or selected notes changed | Read the current project and selection again. Rebuild the edit from the new readback if it still matches the request. |
 | An edit times out or returns a native error | Inspect the actual target and any late reply. The edit can have partially applied or still be running. Retry only what the observed state shows is still needed. |
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Tactus DAW"
+  short_description: "Exchange projects or operate a connected DAW"
+policy:
+  allow_implicit_invocation: false

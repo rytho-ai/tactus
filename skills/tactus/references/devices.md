@@ -118,5 +118,5 @@ Times are absolute seconds from the start of the output.
 - `from_indices(indices, length, *, velocity=0.7)` turns `timing.euclid` or `timing.cycle`
   output into a pattern.
 
-The [devices example](../examples/README.md#devices-example) uses all three;
+The [devices example](../../examples/README.md#devices-example) uses all three;
 [Ways of making music](techniques.md) describes when each helps.

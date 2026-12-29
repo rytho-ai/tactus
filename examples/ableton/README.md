@@ -1,6 +1,6 @@
 # Ableton: create, hand off, co-work and adopt
 
-Use the [bridge setup](../../skills/references/ableton.md) first. The bridge exposes
+Use the [bridge setup](../../skills/daw/references/ableton.md) first. The bridge exposes
 native Python; the optional MCP server adds only `ableton_status`, `ableton_execute`
 and the shared `tactus_connections`. Shared APIs own repeated mechanics; these examples retain authored music and usage.
 

@@ -1,6 +1,6 @@
 # Native audio plugin authoring and hosting
 
-Use [plugin](../plugin/SKILL.md) to make the tool; use a separate
+Use the [JUCE guide](../README.md) to build the tool. Use a separate
 music work to choose how it is played or applied. A JUCE project produces standard
 native plugins. Tactus does not need their C++ classes or a plugin-specific adapter.
 
@@ -44,8 +44,8 @@ These are references, not a list of allowed APIs. Use native C++/JUCE freely.
 
 ## Independent build
 
-The minimal [CMake](../plugin/assets/CMakeLists.txt) and
-[processor](../plugin/assets/Processor.cpp) are copied together into the
+The minimal [CMake](../assets/CMakeLists.txt) and
+[processor](../assets/Processor.cpp) are copied together into the
 new plugin project. The effect passes mono/stereo through unchanged and has no editor,
 musical parameters or dependency on Tactus. Replace its product/company/bundle codes
 before installing or sharing. Choose four-character manufacturer/plugin codes and
@@ -154,7 +154,7 @@ Use the installed tool's help for headless/GUI options; do not report skipped ed
 checks as GUI coverage. AU can be checked with Apple's `auval`; JUCE's AudioPluginHost
 is another development host. Record versions, commands, pass/fail logs and actual scope.
 
-Use [daw](../daw/SKILL.md) for native DAW testing. Work in an owned test project/config,
+Use [daw](../../../skills/daw/SKILL.md) for native DAW testing. Work in an owned test project/config,
 identify the loaded path/build, inspect the current editor, change a parameter and
 read back after host settling. Save/reopen, verify the chosen values and envelope points,
 then repeat with the newer build and old project when claiming migration. Automation at
@@ -196,7 +196,7 @@ settings as explicit source values or a pinned native state/preset appropriate t
 host; plugin state can refer to additional external assets. Never silently choose a
 different release when the specified one is absent.
 
-Read [packages](packages.md#pedalboard-and-instrument-hosts) and inspect the loaded
+Read [packages](../../../skills/references/packages.md#pedalboard-and-instrument-hosts) and inspect the loaded
 plugin with `plugin.describe` before configuring it. `plugin.set_param` uses host-exposed units
 and values; verify actual readback. Use its inspected Python key (a `Level` parameter
 with dB units can appear as `level_db`), not a name guessed from the GUI. Copy host
@@ -212,7 +212,7 @@ host exposes physical units. Delayed host display strings may require a separate
 - DAW use: load the same chosen native build through that DAW and retain its project/
   state using the host reference. A Python-host render does not prove DAW equivalence.
 
-Use [compose](../compose/SKILL.md) for `tactus init`, versioned music source, `run` and
+Use [Tactus](../../../skills/tactus/SKILL.md) for `tactus init`, versioned music source, `run` and
 receipt delivery. Keep release refs/settings in that work. Upgrade deliberately; rebuild
 old pinned works with matching runtime/environment and compare actual outputs before
 claiming preservation. Some plugins are nondeterministic: preserve the accepted audio.

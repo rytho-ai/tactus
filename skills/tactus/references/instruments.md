@@ -73,4 +73,4 @@ Clean-checkout tests use saved original-engine float64 windows and full-buffer
 peak/RMS, with input recipes and regeneration bridges under tests/fixtures/instruments.
 They need no Bun or network. This verifies the recorded model configurations;
 it does not establish naturalness, every parameter combination or real-time startup.
-[Runnable example](../examples/instruments.py).
+[Runnable example](../../examples/instruments.py).

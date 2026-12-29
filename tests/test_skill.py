@@ -14,7 +14,7 @@ PLUGIN_DIR = Path(__file__).parents[1] / "skills"
 
 
 def _skill_text() -> str:
-    """One maintained execution contract shared by all three skills."""
+    """One maintained execution contract shared by the plugin skills."""
     return (PLUGIN_DIR / "references" / "runtime.md").read_text(encoding="utf-8")
 
 

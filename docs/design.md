@@ -58,7 +58,7 @@ CLI 保留 `analyze` 別名。`pyin` 估計單音主頻，
 
 ## 音訊外掛製作：獨立工程與固定版本
 
-`plugin` skill 引導 Agent 用普通 JUCE／C++ 製作原生效果器與 MIDI 樂器；
+[獨立的 JUCE 指南](juce/README.md) 說明如何用 JUCE／C++ 製作原生效果器與 MIDI 樂器。
 DSP、參數、介面與聲部架構由外掛工程自行決定。工程擁有自己的 source、Git、依賴與
 建置，與使用它的音樂作品分開；可改寫的最小 CMake／原音通過範例只提供起點。
 官方 API 以選定 JUCE revision 的 source／文件為準，流程涵蓋參數身分與單位、舊狀態
@@ -69,7 +69,7 @@ DSP、參數、介面與聲部架構由外掛工程自行決定。工程擁有�
 共用指引分成設計判斷與 JUCE 介面實作，按需讀取；可改寫的參數控制／gain editor
 範例示範數值輸入、微調、factory reset、參數連接及縮放，配色與控制形式由工程決定。
 介面設計先對照用途相近與不同做法的實際外掛，依音樂動作選擇主次比例、控制形式及
-視覺性格；[介面案例](../skills/references/plugin-interface-studies.md) 保留來源、可借鏡之處
+視覺性格；[介面案例](juce/references/plugin-interface-studies.md) 保留來源、可借鏡之處
 與適用界線。共用控制範例是操作機制的起點，外觀品質仍需獨立判斷。
 原生 Component／LookAndFeel 與 WebView 都是可選路徑；各自驗證實際 host 的畫面、
 操作、focus、automation 與保存重開。畫面截圖、數值檢查及實際試聽各自提供不同證據。
@@ -79,7 +79,7 @@ DSP、參數、介面與聲部架構由外掛工程自行決定。工程擁有�
 作品保存設定、automation 與明確升級選擇。Hosting 沿用 Pedalboard、`plugin.process`／
 `plugin.render_instrument` 或原生 DAW，沒有新的 runtime API、預設效果鏈或外掛 registry。
 保存結果與重新執行的保證仍分開；各格式、host 與即時效能以實測範圍為準。見
-[authoring reference](../skills/references/plugin-authoring.md)。
+[authoring reference](juce/references/plugin-authoring.md)。
 
 
 ## DAW：原生橋接與交付邊界
@@ -106,7 +106,7 @@ DSP、參數、介面與聲部架構由外掛工程自行決定。工程擁有�
 
 `export_project` 符合既有 custom exporter 契約，從保存的音訊建立新的原生工程 tab，保留相對素材、明確秒數位置與長度。作品選擇分軌、markers 與可選 tempo；time map 不自動解讀。原有 tab 不被覆蓋；新工程保存後恢復先前選取的 tab。生成樂器與交接工程是獨立路徑。任意 Python 不承諾可逆轉為 MIDI、automation 或完整 DAW 工程。
 
-活的 DAW 狀態是外部輸入。作品固定需要的工程／素材、宣告工具並保存選定音訊；receipt 不自動保存整個 DAW 狀態。Lua 在主執行緒執行，timeout 不代表取消或 rollback，不自動 retry；原生 userdata 應轉成 GUID 或讀回資料。設定、資料轉換與限制見 [REAPER bridge](../skills/references/reaper.md)，完整可改寫範例見 [REAPER example](../examples/reaper/README.md)。
+活的 DAW 狀態是外部輸入。作品固定需要的工程／素材、宣告工具並保存選定音訊；receipt 不自動保存整個 DAW 狀態。Lua 在主執行緒執行，timeout 不代表取消或 rollback，不自動 retry；原生 userdata 應轉成 GUID 或讀回資料。設定、資料轉換與限制見 [REAPER bridge](../skills/daw/references/reaper.md)，完整可改寫範例見 [REAPER example](../examples/reaper/README.md)。
 
 Co-working 由 `reaper_support.selection` 共用選取讀取、音符驗證、寫入前狀態核對與原生 Undo。Agent 以普通 Python／JSON 決定替換音符；介面不產生旋律、不決定音色或 routing。只處理單 take、inline、零 offset、rate one 且沒有重複／共用 source 的 MIDI，保留區間外／跨界音符、CC／text 與 track FX。範例的 cowork.py 僅保留 CLI，機制由套件單一實作維護，不要求各作品複製 Lua。
 
@@ -114,7 +114,7 @@ Co-working 由 `reaper_support.selection` 共用選取讀取、音符驗證、�
 
 Accepted native state 由 `reaper_support.project` 共用 inspect／capture／render_project：保存原生副本、複製並重綁一般 take 音檔、重開驗證相對素材，並確認原工程內容與操作情境未變。保存副本可增加 REAPER 的 change counter，保存後依實際 native content 比較，不把單獨的 counter 增加誤判為音樂變更；保存前仍核對 counter 與內容。採用 tree ref 由 source／Git 記錄，重新 render 使用 material 的真實 scratch 副本，絕不直接保存進 pool。選定音訊另 pin，支持 REAPER 關閉後繼續製作。
 
-這些共用模組只收編反覆相同的執行手續，原生 `execute` 仍可自由使用，不引入共通 DAW／Session 創作模型。捕捉支援 inline MIDI 與一般 file-backed takes；section/reverse、subproject/video、plugin 私有素材與外部硬體由作品明確處理。Undo 不承諾 error rollback，尚未驗證其他平台、任意 plugin／preset 或無爆音播放。介面與界線見 [REAPER bridge reference](../skills/references/reaper.md) 與 [lifecycle example](../examples/reaper/README.md)。
+這些共用模組只收編反覆相同的執行手續，原生 `execute` 仍可自由使用，不引入共通 DAW／Session 創作模型。捕捉支援 inline MIDI 與一般 file-backed takes；section/reverse、subproject/video、plugin 私有素材與外部硬體由作品明確處理。Undo 不承諾 error rollback，尚未驗證其他平台、任意 plugin／preset 或無爆音播放。介面與界線見 [REAPER bridge reference](../skills/daw/references/reaper.md) 與 [lifecycle example](../examples/reaper/README.md)。
 
 快速修改以一次 request 完成相關參數的檢查、批次寫入與精簡讀回，不自動錄音、capture
 或 render。`reaper_support.devices` 使用明確的 track／FX GUID、零起算參數 index 與
@@ -127,7 +127,7 @@ normalized 0..1 數值；原生 Lua 保留其他 chain、routing 與創作操作
 目前不新增廠牌專用 loader 或保存／重載 API。共用 bridge 維持原生執行、目標核對、
 讀回與完成／錯誤處理；跨外掛反覆出現相同需求後，才抽出有共同契約的固定手續。
 音色搜尋與選擇由作品／Agent 決定；操作順序與驗證界線見
-[preset guidance](../skills/references/reaper.md#plugin-presets-and-private-libraries)。
+[preset guidance](../skills/daw/references/reaper.md#plugin-presets-and-private-libraries)。
 
 ### 既有 Agent 對話：可選 MCP 入口
 
@@ -167,7 +167,7 @@ Live Control Surface 槽位、當前工程、模型設定，也不啟動／結�
 REAPER 的 Action 載入／執行與 Live 的 Control Surface 選取仍需在 DAW 內完成。
 先配置工具、之後按需啟動 bridge，是保留原對話的基本路徑。新增 MCP
 server 的 mid-session reload 依各 host 支援，不承諾所有 coding agents 能動態載入。
-連線方式與界線見 [MCP setup](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp)。
+連線方式與界線見 [MCP setup](../skills/daw/references/reaper.md#connect-an-existing-conversation-through-mcp)。
 
 ## 外部 DAW：Ableton bridge
 
@@ -250,7 +250,7 @@ adapter 與各種動態 Max／plugin 的可攜狀態處方；普通 Python／Max
 
 `resources` skill 負責找音檔與 VST 來源、核對價格與使用條件，分別驗證音訊解碼與外掛 host 行為，將來源、授權、檔案 hash 與驗證範圍交給作品。音檔與 VST 使用獨立 reference，清單與操作指引隨 plugin 一起提供；音檔沿用 `material add`，外掛 bundle 與必要資料以 `tool()` 記錄。Runtime 不加入網站下載器或供應商 API。理由是網站的下載流程與條件會改變，Agent 應查當前來源，作品則固定已採用的內容身分。
 
-音檔請求的成功交付是實際音檔與來源紀錄；搜尋頁、試聽串流、下載工具與 plugin installer 都不能替代音檔。零元取得、登入門檻、使用授權與檔案有效性分別記錄；測過一筆素材不代表整站全部免費可用。純取得素材不需要 render；外掛出聲測試與繼續創作接回 compose 及既有 run receipt 流程。見 [resources](../skills/resources/SKILL.md)。
+音檔請求的成功交付是實際音檔與來源紀錄；搜尋頁、試聽串流、下載工具與 plugin installer 都不能替代音檔。零元取得、登入門檻、使用授權與檔案有效性分別記錄；測過一筆素材不代表整站全部免費可用。純取得素材不需要 render；外掛出聲測試與繼續創作接回 tactus 及既有 run receipt 流程。見 [resources](../skills/resources/SKILL.md)。
 
 [VST 清單](../skills/resources/references/vst-sources.md) 依用途精選有具體評介支持的免費外掛，記錄評價來源與日期，不以數量或杜撰評分代替推薦理由。每項分開列出 OS／架構、格式、版本、下載與授權、factory data 需求、載入／音訊處理／GUI 的實測範圍；歷史口碑不代表當前 build 相容。Native 測試以獨立 process 執行，保留警訊與失敗；在一個 Linux VST3 上通過的短測試不延伸成所有平台、預設與長時間穩定性的承諾。軟體再散布權與產生音樂的使用條件分開核對。
 
@@ -330,7 +330,7 @@ Receipt 的 `source_files` 與 `dependency_lock` 記錄執行開始時的狀態�
 
 **帶地圖的交付：**exporter 宣告 keyword-only `time_map`／`run_identity` 時，`deliver` 交給它驗證過的地圖與 run 身分（run、manifest／receipt／map hash、origin），兩者不會成為 CLI flag，沒有宣告的 exporter 照舊執行；`export.json` 的 `source.map` 記錄地圖 hash。內建 `web` 以明確指定的 codec（`wav`／`flac`／`aac`／`opus`，有損需指定 `--bitrate`，經 `tool("ffmpeg")`；FLAC 預設 PCM24，`--bit-depth 16` 由作者選擇四捨五入到 16 bit、不加 dither，《門》從 65 MB 變 26 MB）寫出瀏覽器音訊與 `bundle.json`：長度（frames 與秒）、音量、波形輪廓、地圖（frames 與秒兩份）與 run 的 hash；它把寫出的檔案再解碼一次，回報 frame 數與位移差異但不拒絕，並註明是哪個 decoder 的結果。ffmpeg 會把 AAC 最後一個 packet 整個解出來，所以檢查時先把解碼出來的 AAC 裁到 MP4 自己宣告的長度（交付的檔案不變）（sample table 減去 edit list 的 priming），也就是瀏覽器實際播放的長度，多出的記為 `padding_frames`：《一卷帶子》36 個 AAC 在 Chrome 的 `decodeAudioData` 長度全部等於原始 frames，偏移為 0。`srt` 把 spans lane 寫成字幕（最近的毫秒，恰好一半取較晚）。`curves --fps` 在每個畫面時間取 `level.rms_curve`／`peak_curve`（dBFS，靜音為 null）中心最近的分析視窗，不內插，因此 32 kHz／30 fps 不會累積誤差；同時給出 points lane 的逐格次數與 grid 的小節、相位與段落。重新取樣、正規化、混音、裁切，以及衰減、百分位正規化與平滑等畫面美學都不在交付裡。理由：每件作品的 `make_world.py` 都重寫同一套轉檔、雜湊與波形；《一卷帶子》改用 `export web` 後不再有 ffmpeg、雜湊與速度常數，36 個 AAC 與舊輸出逐 byte 相同。見 [帶地圖的交付](../skills/references/project-commands.md#delivering-with-the-map-web-srt-curves)。
 
-**常駐的渲染服務：**互動作品要在下一段播放前才算出來時，`tactus serve SOURCE --out DIR`（選用的 `tactus[serve]`，FastAPI＋uvicorn；只做離線 render 的作品不需要）把作品載入一個常駐子行程一次，之後每個 `POST /render` 用與 `tactus run` 相同的 `params`／`param_files` 契約算一次，結果是 `DIR/<session>/NNNN/` 這樣的普通 run 資料夾，`export`、`prune`、`analyze` 照用。核心 `tactus.serve.Service` 是普通 Python，HTTP 只是薄的一層。v1 介面把每個請求當成資源：`POST /v1/render` 回答取樣率、每個 output 的 frames 與秒數、地圖（frames 與秒，`clock_hint` 原樣保留）、綁定後的參數與相對 URL，`GET /v1/requests/N` 再取一次；`/v1/requests/N/files/...` 只送該請求資料夾裡的一般檔案（拒絕 `..` 與 symlink，支援 Range）。`deliver` 在算完後用 `web` exporter 把瀏覽器音訊與 `bundle.json` 寫進 `NNNN/web/`，失敗時回報 `deliver_error` 並保留 run。`--static DIR` 讓作品的頁面與 API 同源，API 路由優先。`GET /v1/work` 是只從程式與 run 推導的說明卡：模組 docstring、`render` 的參數、最近真的送過的值（每個參數最多三個）、最後一次的取樣率與地圖摘要，作者不寫 schema；輸出代表什麼由作品寫在 `clock_hint` 或 lane，Tactus 不賦予意義。原本的 `/status`、`/render`、`/cancel`、`/reload` 照舊。作品在子行程裡、不在伺服器行程裡：`python_packages` 不會混進 FastAPI，重新載入就是換一個乾淨的行程，正在算的 NumPy 也只能靠結束行程取消；一個 worker 一次只算一個請求，因為 stage context 與輸入紀錄是行程全域狀態。Inventory、Git 紀錄與 take snapshot 每次載入在 import 前取一次；每個請求開始前重新比對作品的 `.py` 與 lock，有變就換新的載入（`reason: "source_changed"`），所以 receipt 的 `source_files` 一定是那次載入 import 的內容；請求算到一半被改，照 `source_changed` 記錄，載入時已 import 的檔案標 `imported_at_load` 並視為確定。Receipt 加上 `service`（session、請求編號、load id／時間／原因／pid）。同 `key` 的新請求取代還在排隊的舊請求（`superseded`，409），`/cancel` 結束正在算的請求（`cancelled`）；`InvalidParameters` 是 400，帶作品自己的訊息。只綁 loopback，拒絕非本機的 Host／Origin 與非 JSON 的 POST。磁碟：已發佈的 PCM 本身就會長大（Island 每步約 30 MB），`--retain N` 只留最新 N 個請求資料夾，舊的 receipt 與 `parameters/` 移到 `retired/`，所以退休的請求仍能重算；`session.jsonl` 記錄每次載入與請求。理由：Island 同一步冷啟動 `tactus run` 中位數 3.97 秒，服務 1.38 秒且音訊逐 byte 相同，單一片段約 0.17–0.24 秒；重新載入約 2 秒。作品各自寫的伺服器（Coming Round 103 行、《一卷帶子》109 行）只做送檔、轉送、路徑轉 URL 與 render＋交付，Coming Round 每個請求抓約 26 MB 的 PCM；三個沒看過原始碼的 agent 只靠推導的說明卡就能驅動作品，缺的是地圖的取樣率與輸出代表什麼，所以 v1 補上這兩件並取代這些伺服器。見 [serve 契約](../skills/references/serve.md)。
+**常駐的渲染服務：**互動作品要在下一段播放前才算出來時，`tactus serve SOURCE --out DIR`（選用的 `tactus[serve]`，FastAPI＋uvicorn；只做離線 render 的作品不需要）把作品載入一個常駐子行程一次，之後每個 `POST /render` 用與 `tactus run` 相同的 `params`／`param_files` 契約算一次，結果是 `DIR/<session>/NNNN/` 這樣的普通 run 資料夾，`export`、`prune`、`analyze` 照用。核心 `tactus.serve.Service` 是普通 Python，HTTP 只是薄的一層。v1 介面把每個請求當成資源：`POST /v1/render` 回答取樣率、每個 output 的 frames 與秒數、地圖（frames 與秒，`clock_hint` 原樣保留）、綁定後的參數與相對 URL，`GET /v1/requests/N` 再取一次；`/v1/requests/N/files/...` 只送該請求資料夾裡的一般檔案（拒絕 `..` 與 symlink，支援 Range）。`deliver` 在算完後用 `web` exporter 把瀏覽器音訊與 `bundle.json` 寫進 `NNNN/web/`，失敗時回報 `deliver_error` 並保留 run。`--static DIR` 讓作品的頁面與 API 同源，API 路由優先。`GET /v1/work` 是只從程式與 run 推導的說明卡：模組 docstring、`render` 的參數、最近真的送過的值（每個參數最多三個）、最後一次的取樣率與地圖摘要，作者不寫 schema；輸出代表什麼由作品寫在 `clock_hint` 或 lane，Tactus 不賦予意義。原本的 `/status`、`/render`、`/cancel`、`/reload` 照舊。作品在子行程裡、不在伺服器行程裡：`python_packages` 不會混進 FastAPI，重新載入就是換一個乾淨的行程，正在算的 NumPy 也只能靠結束行程取消；一個 worker 一次只算一個請求，因為 stage context 與輸入紀錄是行程全域狀態。Inventory、Git 紀錄與 take snapshot 每次載入在 import 前取一次；每個請求開始前重新比對作品的 `.py` 與 lock，有變就換新的載入（`reason: "source_changed"`），所以 receipt 的 `source_files` 一定是那次載入 import 的內容；請求算到一半被改，照 `source_changed` 記錄，載入時已 import 的檔案標 `imported_at_load` 並視為確定。Receipt 加上 `service`（session、請求編號、load id／時間／原因／pid）。同 `key` 的新請求取代還在排隊的舊請求（`superseded`，409），`/cancel` 結束正在算的請求（`cancelled`）；`InvalidParameters` 是 400，帶作品自己的訊息。只綁 loopback，拒絕非本機的 Host／Origin 與非 JSON 的 POST。磁碟：已發佈的 PCM 本身就會長大（Island 每步約 30 MB），`--retain N` 只留最新 N 個請求資料夾，舊的 receipt 與 `parameters/` 移到 `retired/`，所以退休的請求仍能重算；`session.jsonl` 記錄每次載入與請求。理由：Island 同一步冷啟動 `tactus run` 中位數 3.97 秒，服務 1.38 秒且音訊逐 byte 相同，單一片段約 0.17–0.24 秒；重新載入約 2 秒。作品各自寫的伺服器（Coming Round 103 行、《一卷帶子》109 行）只做送檔、轉送、路徑轉 URL 與 render＋交付，Coming Round 每個請求抓約 26 MB 的 PCM；三個沒看過原始碼的 agent 只靠推導的說明卡就能驅動作品，缺的是地圖的取樣率與輸出代表什麼，所以 v1 補上這兩件並取代這些伺服器。見 [serve 契約](../skills/serve/references/serve.md)。
 
 **尚未定案：**join 的可接片段清單在沒有狀態時對播放器是否夠用；Island 每一步一份 receipt 的 session log 是否需要 Tactus 格式；演奏是否記錄它所根據的素材 bundle（`manifest_sha256`），並與 render 載入的素材比對；`audition-ui`（已獨立的試聽與審閱介面）0-based 小節與地圖 1-based 小節的對齊；外部母帶經普通作品進入（第二個驗證案例，08〈憨膽〉MV）尚未實作。
 
@@ -344,21 +344,20 @@ Reuse 的價值主要是讓候選比較公平，而非速度：每次 render 都
 
 `tactus take export REF --out DIR` 匯出音訊與 provenance，另一台電腦以 `tactus material add DIR` 匯入得到相同 ref；重新生成所需的 sample libraries、binaries 與 Python 環境需另外準備。Pool 是本機持久素材庫，需備份；stage cache 可刪，不能充當採用演奏的唯一保存處。固定成素材的演奏已在乾淨 pool／Python 環境、斷網的同主機 Linux 容器中重建出相同 WAV；這還不是通用的交接 CLI。見 [Saved takes](../skills/references/runtime.md#saved-takes) 與 [saved takes 測試](../tests/test_takes.py)。
 
-**Agent 指引與 plugin：**指引由單一 [`tactus` plugin](../skills/README.md) 提供，manifest 放在 repo 根目錄的 `.claude-plugin/`、`.codex-plugin/` 與 `.antigravity-plugin/`，兩個 marketplace 都指向根目錄。共用 skills 放在 `skills/`，共用契約由 `skills/references/` 維護，小型合成音源範例放在 `skills/examples/`；整個 skills 目錄的相對引用可獨立使用，runtime 另行安裝。
+**Agent 指引與 plugin**　單一 [Tactus plugin](../skills/README.md) 供 Codex、Claude Code 和 Antigravity 共用。只有 [tactus](../skills/tactus/SKILL.md) 可自動觸發，負責 Python 創作、音色、版本選擇與交付。入口從作品的 `render` 往下讀，讓作者先找到要改的樂段與參數，再視需要讀實作。能跨作品使用的部分透過明確的輸入和輸出與編曲分開。
 
-- `compose` 整合 functional Python 作品、custom DSP、stage reuse 與 Git 候選保存／恢復。
-- `listen` 整合音訊試聽、客觀分析、自訂分析註冊與可選音訊模型；數值是證據，不是音樂品質判決。
-- `daw` 處理原生 host 操作、工程交換與修改採用。
-- `interactive` 處理時間圖、播放器、按需渲染與同步視覺。
-- `plugin` 製作與驗證獨立原生聲音工具；`resources` 取得、驗證與固定外部素材。
+四個專門入口可由使用者直接叫用，核心也能沿相對連結讀取個別指引。
 
-舊 `dsp`／`version` skill 的內容由 compose 承接，`measure` 改為 listen，
-`visual` 由 interactive 承接。獨立試聽、描述比較、素材驗證與 cue-player 範本
-尚未納入這次整合；現有 render、模型、量測和 web export API 可獨立使用。
+- `listen` 負責分辨聽感與量測結果，包含聆聽方式、自訂分析和可選模型。
+- `resources` 負責外部素材與外掛的尋找、驗證和來源紀錄。
+- `serve` 從呼叫端需要的音樂行為出發，定義公開控制項與輸出，再依需求啟動本機渲染服務。
+- `daw` 負責工程交換、原生操作和採用使用者的修改。
+
+各入口維護自己的技術指引，共用執行契約留在 `skills/references/`，可跑的範例放在 `skills/examples/`。安裝時保留完整目錄，Python runtime 另行安裝。
 
 `init` 要求 Git 可用並建立作品自己的 repository，即使作品位於外層 checkout；缺失或失敗明確報錯。Commit 由 Agent 在 source 準備好後直接操作 Git；renderer 只唯讀記錄，`doctor` 不檢查 Git。Git binary 與 ancestor HEAD 都不足以證明作品已保存；生成音訊在 Git 外保存，receipt 保留當次執行的原始身分。
 
-素材切片與分軌交付以 [production reference](../skills/references/production.md) 提供可改寫的 authoring pattern：loop body／尾音分開，source 與 output 的格點各自明確；post-channel、pre-master 與最終 master 的關係由作品 source 宣告。不提供通用 sample/track API。內建 DSP、Pedalboard 與作品自寫函式都可自由使用；自寫分析不必先進 Tactus core。程式結構的紀律服務可理解、可修訂的音樂，不替 Agent 指定音樂形式。測試持續比對真實 manifest、receipt 與錯誤欄位。
+素材切片與分軌交付以 [production reference](../skills/tactus/references/production.md) 提供可改寫的 authoring pattern：loop body／尾音分開，source 與 output 的格點各自明確；post-channel、pre-master 與最終 master 的關係由作品 source 宣告。不提供通用 sample/track API。內建 DSP、Pedalboard 與作品自寫函式都可自由使用；自寫分析不必先進 Tactus core。程式結構的紀律服務可理解、可修訂的音樂，不替 Agent 指定音樂形式。測試持續比對真實 manifest、receipt 與錯誤欄位。
 
 **尚未定案：**source rebuild 的完整依賴與隨機性契約、超出現有 receipt 的歸因範圍。不能從素材 hash 相同推定所有重新執行都可重現。
 
@@ -372,7 +371,7 @@ MV、互動作品與現場演出用到的功能是同一個介面的三個部分
 | 收進決定 | 以參數或演奏檔案接受決定，不合法時丟 `InvalidParameters` | `--params`／`--param-file`，演奏隨 run 保存（見演奏檔案作為輸入）；要在播放中算下一段時用 `tactus serve`（見常駐的渲染服務） |
 | 接得起來 | 在地圖宣告可循環、可離開的位置與可接的片段，把位置交給量測 | 結構與參照檢查；`join` 分析在宣告的位置量測不連續（`seams`）、交叉淡化（`fades`）與拍點相位（`onset_phase`），只回報數值（見驗證與觀察的接縫與循環） |
 
-一首只交付聲音的作品三件都不需要；MV 通常只用第一件；互動作品三件都用。[`interactive` skill](../skills/interactive/SKILL.md) 教這三件的用法與選擇渲染方式，不列舉玩法；[`interactive` skill](../skills/interactive/SKILL.md) 教畫面怎麼從 run 讀時間、怎麼渲染與量測同步，不分作品類型；它建議（不規定）五條路，各有一個主要工具：Blender（物理光影）、three.js（3D 場景；React Three Fiber、A-Frame、TSL 是同一條路的變體）、GLSL fragment shader（用 moderngl，不開瀏覽器）、anime.js（2D 動態設計）、HyperFrames（文字與排版），依「想要什麼畫面」分配，理由來自 18 個工具對同一首歌的試做與 Paul 的偏好。Remotion 不列：公司超過三人要付費授權、速度慢、會重新編碼聲音。畫面指引的責任到時間、同步、算圖做法與陷阱為止，另外只問「發生什麼事、怎麼拍」，不規定答案；MV 拍得好不好（查歌手與參考片、分鏡、看片檢查、與人來回修改）是 Tactus 之外的拍片流程。理由：兩個只靠 skill 的全新 agent 在〈POV〉上時間與同步都合格，Paul 仍偏好先做過調查、參考片與兩輪修改的舊版；差別在調查與修改，不在時間或工具。理由：一個不分類型的 `visual` 與「`mv` skill 加上 `interactive` 的網頁章」在四個全新 agent 的實驗中檢查表同分（都是 6/6）、形式相同，Paul 盲看時兩件 `visual` 版排在前兩名。畫面、遊戲規則、狀態轉移與播放器 UI 留在作品或下游：Tactus 不知道「玩家剛才去過哪裡」，作品從演奏紀錄自己算。理由：五件互動作品與三支 MV 各自重寫同一套 `world.json`、速度常數、轉檔與接點檢查，《一卷帶子》改用地圖與 `export web` 後不再有自己的轉檔、雜湊與速度常數，Island 改用 `tactus serve` 後每步從 3.97 秒降到 1.38 秒，兩者聲音逐 byte 相同。
+一首只交付聲音的作品三件都不需要；MV 通常只用第一件；互動作品三件都用。[播放器與畫面指引](../skills/tactus/references/players.md) 說明如何從 run 讀取時間、渲染與量測同步，按需渲染則見 [serve](../skills/serve/SKILL.md)。畫面指引它建議（不規定）五條路，各有一個主要工具：Blender（物理光影）、three.js（3D 場景；React Three Fiber、A-Frame、TSL 是同一條路的變體）、GLSL fragment shader（用 moderngl，不開瀏覽器）、anime.js（2D 動態設計）、HyperFrames（文字與排版），依「想要什麼畫面」分配，理由來自 18 個工具對同一首歌的試做與 Paul 的偏好。Remotion 不列：公司超過三人要付費授權、速度慢、會重新編碼聲音。畫面指引的責任到時間、同步、算圖做法與陷阱為止，另外只問「發生什麼事、怎麼拍」，不規定答案；MV 拍得好不好（查歌手與參考片、分鏡、看片檢查、與人來回修改）是 Tactus 之外的拍片流程。理由：兩個只靠 skill 的全新 agent 在〈POV〉上時間與同步都合格，Paul 仍偏好先做過調查、參考片與兩輪修改的舊版；差別在調查與修改，不在時間或工具。理由：一個不分類型的 `visual` 與「`mv` skill 加上 `interactive` 的網頁章」在四個全新 agent 的實驗中檢查表同分（都是 6/6）、形式相同，Paul 盲看時兩件 `visual` 版排在前兩名。畫面、遊戲規則、狀態轉移與播放器 UI 留在作品或下游：Tactus 不知道「玩家剛才去過哪裡」，作品從演奏紀錄自己算。理由：五件互動作品與三支 MV 各自重寫同一套 `world.json`、速度常數、轉檔與接點檢查，《一卷帶子》改用地圖與 `export web` 後不再有自己的轉檔、雜湊與速度常數，Island 改用 `tactus serve` 後每步從 3.97 秒降到 1.38 秒，兩者聲音逐 byte 相同。
 
 **尚未定案：**多份 receipt 組成的一場演奏是否需要 Tactus 的 session 格式；一起循環的平行 stems 是否需要在地圖裡分組（《門》目前把 segment 掛在其中一軌，其餘由作品自己的資料命名）。
 
@@ -397,16 +396,16 @@ Python 要求 `>=3.12`，不預先限制未來的 minor version；實際可安�
 
 **Marker warp：**`pytimestretch.time_warp` 接受 `(source_frame, output_frame)` 整數 pairs，包含 `(0, 0)` 與來源／輸出長度的終點。作品先在 `render` 外取得拍點，把採用的 map 固定成素材，再由一次連續的引擎呼叫完成伸縮。固定格線之間的小節線 map 由 `timing.warp_markers` 產生；引擎呼叫、移調與 backend 仍寫在作品裡，不提供 Tactus wrapper。見 [製作範例與驗證](../examples/beat-alignment/README.md)。
 
-**內建 DSP：**`tactus.process` 以普通函式提供常用處理（`fx` 的同名入口轉向同一函式），VST host 與自訂 Python 路徑維持獨立可用。理由是減少跨作品重寫與重測：fresh-agent 實驗中 Agent 自寫 delay 時出現插值與 wet-only 錯誤。共同邊界如下，參數契約見 [DSP reference](../skills/references/dsp.md)：
+**內建 DSP：**`tactus.process` 以普通函式提供常用處理（`fx` 的同名入口轉向同一函式），VST host 與自訂 Python 路徑維持獨立可用。理由是減少跨作品重寫與重測：fresh-agent 實驗中 Agent 自寫 delay 時出現插值與 wet-only 錯誤。共同邊界如下，參數契約見 [DSP reference](../skills/tactus/references/dsp.md)：
 
 - 所有函式保留 headroom、回傳新陣列、不修改輸入；控制曲線與參數切換不自動平滑。
 - `gain`、`pan` 接受 scalar 或逐 frame 控制，`pan` 只把 mono 轉為等功率 stereo；`fade` 是整段素材的線性淡入淡出；`varispeed` 與 `fit_rms` 也由 `dsp` 實作；`fit_loudness` 是對 integrated LUFS 的對應版本，由作品在 `render` 內自行呼叫，預設只套用單一增益、超過 ceiling 就報錯，要限幅必須明確傳 `limit=True`；`run` 與 `export` 仍不做任何 normalize。
 - 內建 DSP 中只有 `biquad` 提供跨呼叫 state：回傳 `(audio, state)`，state 由作品明確傳遞，固定參數下分塊與整段結果相同。
 - 其餘效果（`duck`、`delay`、`lowpass`、`svf`、`ladder`、`saturate`、`crossover`、`crossfade_delay`、`spectral` 等）每次呼叫從零開始處理完整素材，不提供跨呼叫 state，不承諾分塊等價。`delay` 的時間變動會改變音高；`crossfade_delay` 以固定讀取位置的 crossfade 切換，可能干涉或抵消，不宣稱與 Faust `sdelay` 逐 sample 相同；`crossover` 相加幅頻平坦但相位改變；`saturate` 預設 8 倍 oversampling 以降低 aliasing，clip／fold 在 `oversample=1` 時與 SuperCollider `clip2`／`fold2` 數值相同。範例見 [dsp-components](../examples/dsp-components/README.md)，驗證見 [DSP 回歸測試](../tests/test_dsp_effects.py) 與 [響應與切換測試](../tests/test_dsp_components.py)。
 
-**合成構件與模型：**`tactus.synth` 提供振盪器、明確 seed 的噪音、envelope、modal 共振器、Karplus-Strong、顆粒，以及 `piano` 物理模型。公開入口集中在 synth；較長的樂器實作與授權保存在 private `_instruments`，按需載入，不增加公開 namespace。原有構件依公開演算法實作，以可選 Csound oracle 驗證；鋼琴則從 MIT 授權 DAWG 改寫，保留來源與完整授權，透過可離線執行的原版數值 fixtures 驗證。理由是保留可直接使用的鋼琴音色與演奏控制，並持續以聆聽回饋判斷音樂用途。所有模型回傳新 float64 陣列、保留 headroom、不自動 normalize 或加入 room effects；piano 接受秒數音符與 pedal，不引入 Track／Session。尚未包含 prepared piano、共享 sympathetic bank 或合奏。參數與邊界見 [模型 reference](../skills/references/instruments.md)、[授權](../src/tactus/_instruments/NOTICE.md)；原有構件見 [synth reference](../skills/references/synth.md)。`process.ladder` 另保留 [Csound LGPL 聲明](../src/tactus/LICENSE.csound)。
+**合成構件與模型：**`tactus.synth` 提供振盪器、明確 seed 的噪音、envelope、modal 共振器、Karplus-Strong、顆粒，以及 `piano` 物理模型。公開入口集中在 synth；較長的樂器實作與授權保存在 private `_instruments`，按需載入，不增加公開 namespace。原有構件依公開演算法實作，以可選 Csound oracle 驗證；鋼琴則從 MIT 授權 DAWG 改寫，保留來源與完整授權，透過可離線執行的原版數值 fixtures 驗證。理由是保留可直接使用的鋼琴音色與演奏控制，並持續以聆聽回饋判斷音樂用途。所有模型回傳新 float64 陣列、保留 headroom、不自動 normalize 或加入 room effects；piano 接受秒數音符與 pedal，不引入 Track／Session。尚未包含 prepared piano、共享 sympathetic bank 或合奏。參數與邊界見 [模型 reference](../skills/tactus/references/instruments.md)、[授權](../src/tactus/_instruments/NOTICE.md)；原有構件見 [synth reference](../skills/tactus/references/synth.md)。`process.ladder` 另保留 [Csound LGPL 聲明](../src/tactus/LICENSE.csound)。
 
-**Numba 與載入成本：**逐 sample 遞迴與顆粒疊加使用 private Numba kernel（`cache=True`、不開 fastmath）；固定 cutoff、oversampled `saturate` 與 `spectral` 維持 NumPy／SciPy 路徑，因為它們的成本不在 Python 迴圈。首次使用需要編譯，不能以穩態處理時間推論完整 CLI 啟動時間。`import tactus` 不立即載入 `tactus.listen`，第一次存取或執行 `tactus analyze` 時才載入；`inputs` 只在需要重採樣時載入 `resample_poly`；使用 `dsp`／`synth` 的作品仍會在 worker 內載入 SciPy signal。見 [加速 reference](../skills/references/acceleration.md) 與 [Numba DSP 測試](../tests/test_dsp_numba.py)。
+**Numba 與載入成本：**逐 sample 遞迴與顆粒疊加使用 private Numba kernel（`cache=True`、不開 fastmath）；固定 cutoff、oversampled `saturate` 與 `spectral` 維持 NumPy／SciPy 路徑，因為它們的成本不在 Python 迴圈。首次使用需要編譯，不能以穩態處理時間推論完整 CLI 啟動時間。`import tactus` 不立即載入 `tactus.listen`，第一次存取或執行 `tactus analyze` 時才載入；`inputs` 只在需要重採樣時載入 `resample_poly`；使用 `dsp`／`synth` 的作品仍會在 worker 內載入 SciPy signal。見 [加速 reference](../skills/tactus/references/acceleration.md) 與 [Numba DSP 測試](../tests/test_dsp_numba.py)。
 
 Audio handoff 明確處理 sample rate、channel layout、dtype 與 output encoding。改寫檔案的 sample-rate 標籤不等於 resampling；工具間的 layout 轉換必須保留 channel 身分。SoundFile 的 `(samples, channels)` layout 不自動決定所有工具或 Tactus 未來的內部表示。
 

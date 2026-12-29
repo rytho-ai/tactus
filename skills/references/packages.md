@@ -12,16 +12,16 @@ Installed with the current Tactus runtime:
 |---|---|---|
 | `tactus.sources` | Read materials, takes and rendered audio | [Runtime](runtime.md) |
 | `tactus.runtime` | Run a work, reuse stages and track external tools | [Runtime](runtime.md) |
-| `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
+| `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](../tactus/references/dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
 | `tactus.plugin` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-plugin) and the MIDI/plugin notes below. |
 | `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
-| `tactus.listen` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [measure](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
-| `tactus.synth`, `tactus.instruments` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](synth.md) and [Devices](devices.md). |
-| `tactus.daw.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](reaper.md): setup, explicit live state, completion and handoff. |
-| `tactus.daw.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](ableton.md): setup, explicit data, completion and native API limits. |
-| `tactus.daw.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
+| `tactus.listen` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [listen](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
+| `tactus.synth`, `tactus.instruments` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](../tactus/references/synth.md) and [Devices](../tactus/references/devices.md). |
+| `tactus.daw.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](../daw/references/reaper.md): setup, explicit live state, completion and handoff. |
+| `tactus.daw.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](../daw/references/ableton.md): setup, explicit data, completion and native API limits. |
+| `tactus.daw.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](../daw/references/bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
 | `tactus.daw` | Shared handoff/push/adopt boundaries and explicit retained-edit overrides | [DAW workflow](../daw/SKILL.md): host-specific limits and opting into override resolution in the work. |
-| `tactus.export` | [Save excerpts](runtime.md#listening-to-part-of-a-run) and exchange audio/MIDI files with constant tempo/meter and markers | [DAWproject exchange](../daw/SKILL.md#2-unified-cross-daw-workflow-tactusdaw--tactusexport): supported data, embedded audio and conversion limits. |
+| `tactus.export` | [Save excerpts](runtime.md#listening-to-part-of-a-run) and exchange audio/MIDI files with constant tempo/meter and markers | [DAWproject exchange](../daw/references/exchange.md): supported data, embedded audio and conversion limits. |
 | `tactus.timing.timemap` | Checking and converting a render's time map | [The time map](runtime.md#the-time-map-optional): frames of an output, validated at `run`. |
 | NumPy | Audio arrays, synthesis, slicing, mixing, modulation and event data | Views can alias their source; preserve caller arrays. Align a per-frame curve with stereo as `curve[:, None]`. |
 | SciPy | Filters, resampling, FFT/STFT, interpolation and numerical algorithms | Set the time axis explicitly for frames-first audio. Carry filter state for continuity; zero-phase filtering has different timing from a causal filter. |
@@ -30,7 +30,7 @@ Installed with the current Tactus runtime:
 | pytimestretch | Pitch-preserving stretch, pitch shift, marker warps and spectral textures | Duration ratio, marker units, engine availability and extreme-stretch behavior below. |
 | Mido (`mido`) | MIDI messages and files | MIDI track delta ticks versus absolute render seconds below. It does not synthesize sound. |
 | pyqmdsp | QM-DSP beat analysis | Tactus exposes beat tracking through `analysis.rhythm.beats`. Beat estimates are not downbeats or exact transient boundaries. |
-| Numba | Compile sequential numerical loops | [DSP acceleration](../compose/SKILL.md#custom-pythonnumba-dsp--sound-design): compilation/cache cost, supported types and measured benefit. |
+| Numba | Compile sequential numerical loops | [DSP acceleration](../tactus/references/compose.md#custom-pythonnumba-dsp--sound-design): compilation/cache cost, supported types and measured benefit. |
 
 Learned audio-model adapters are optional. Use the [model reference](../listen/references/models.md)
 for capability-specific extras, work-owned CPU sources, weight lifecycle and vector-space
@@ -38,7 +38,7 @@ checks; installing plain Tactus does not install their dependency stacks or down
 
 Other libraries are welcome. Add them with `uv add PACKAGE` in the work so its lock records
 them. Librosa is optional via `uv add "tactus[librosa]"`; builtin Tactus analyses do not require
-or call it. `uv add "tactus[serve]"` adds FastAPI and uvicorn for [`tactus serve`](serve.md). Pyloudnorm is not installed by Tactus; `uv add pyloudnorm` if your work needs it.
+or call it. `uv add "tactus[serve]"` adds FastAPI and uvicorn for [`tactus serve`](../serve/references/serve.md). Pyloudnorm is not installed by Tactus; `uv add pyloudnorm` if your work needs it.
 Librosa commonly uses the last axis for time, so inspect its callable before passing
 frames-first stereo. Installed Python packages do not imply installed VSTs, SFZ instruments,
 sample libraries or external executables: declare those with `material()` or `tool()` as
@@ -50,7 +50,7 @@ that work with `uv run python`, `help(...)`, `inspect.signature(...)` or `inspec
 Private Tactus kernels are references, not stable imports for a portable work.
 Native extension callables may lack an inspectable signature: try their installed
 `__doc__` or `help()` and a small validated call rather than treating introspection
-failure as an unavailable processor. See [production notes](production.md#a-valid-entry-and-processing-notes).
+failure as an unavailable processor. See [production notes](../tactus/references/production.md#a-valid-entry-and-processing-notes).
 
 ## Writing audio files yourself
 
@@ -237,7 +237,7 @@ the installed docstring to check availability and capability rather than guessin
 `time_warp` uses strictly increasing integer `(source_frame, output_frame)` markers with
 explicit endpoints. Its last source coordinate is `len(audio)`, the exclusive end, not the
 last sample's index. Observations in seconds must be converted to frames at the correct rate.
-Read [Creative connections](connections.md#analysis-can-become-a-control-signal) when a
+Read [Creative connections](../tactus/references/connections.md#analysis-can-become-a-control-signal) when a
 source-time envelope must travel through the warp. For tape-like coupled speed/pitch motion,
 consider `process.varispeed` or a local resampler instead of pitch-preserving stretching.
 

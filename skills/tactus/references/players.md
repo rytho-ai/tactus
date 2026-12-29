@@ -1,13 +1,9 @@
----
-name: interactive
-description: Connect a Tactus work's musical time map to interactive players, on-demand `tactus serve`, browser UIs, synced video/visuals (`export curves`), subtitles (`export srt`), and runtime loop/switch continuity checks.
----
-
 # Interactive Music & Time-Synced Visuals
 
 A work that drives a player, game, browser page, or video exposes **one source of musical truth**: its `"map"` returned by `render()`. Never duplicate tempo, bar lengths, or lyric timestamps as hardcoded constants in JavaScript or video scripts.
 
-*Boundary:* `interactive` owns time maps, browser/live delivery (`export web`, `tactus serve`), synced visuals (`export curves`, `export srt`), and runtime transition continuity. Offline audio-buffer signal/seam inspection belongs to [listen](../listen/SKILL.md).
+Use [serve](../../serve/SKILL.md) for callable controls and on-demand
+rendering, or [listen](../../listen/SKILL.md) for offline audio inspection.
 
 ## 1. Return and validate a time map (`render` → `"map"`)
 
@@ -50,7 +46,7 @@ def render(*, gain: float = 0.2) -> RenderResult:
     return {"sample_rate": sr, "outputs": {"mix": mix}, "map": time_map}
 ```
 
-- For a work that accepts a saved performance, bind the file to its actual render parameter. The [route example](../examples/route.py) accepts `--param-file route=walk.json`; the tone example above accepts only `gain`. Use `timemap.from_seconds(...)` when starting from seconds/SRT. Full schema: [The time map](../references/runtime.md#the-time-map-optional).
+- For a work that accepts a saved performance, bind the file to its actual render parameter. The [route example](../../examples/route.py) accepts `--param-file route=walk.json`; the tone example above accepts only `gain`. Use `timemap.from_seconds(...)` when starting from seconds/SRT. Full schema: [The time map](../../references/runtime.md#the-time-map-optional).
 
 ## 2. Choose delivery mode
 
@@ -61,7 +57,7 @@ def render(*, gain: float = 0.2) -> RenderResult:
 | Frame-synced video / shader / animation | `tactus export curves runs/a --fps 30 --out exports/curves` | `curves.json` (one entry per video frame) |
 | Subtitles / lyric film | `tactus export srt runs/a --output mix --lane lyrics --out exports/srt` | `lyrics.srt` from a spans lane |
 
-See [Rendering on request](../references/serve.md) and [Delivering with the map](../references/project-commands.md#delivering-with-the-map-web-srt-curves).
+See [Rendering on request](../../serve/references/serve.md) and [Delivering with the map](../../references/project-commands.md#delivering-with-the-map-web-srt-curves).
 
 ## 3. Drive visuals deterministically from `curves.json`
 
@@ -95,6 +91,6 @@ printed by `tactus run`. Keep a lossless PCM master separately; AAC delivery is 
 
 ## 4. Check transitions & visual sync
 
-- **Audio joins:** Verify both loop wraps and cross-segment switches with `tactus listen join seams` ([Join and loop checks](../listen/references/joins.md)); for free-running plugins, freeze reproducible parts as [saved takes](../references/runtime.md#saved-takes).
-- **Visual sync & pages:** Measure actual visual cut/flash frame times numerically against `map.json` or onsets in the encoded video, not just by eye. See [Fixed-time video](references/video.md), [Visual tool choices](references/tools.md), [Pictures in a page that plays](references/playing-page.md).
+- **Audio joins:** Verify both loop wraps and cross-segment switches with `tactus listen join seams` ([Join and loop checks](../../listen/references/joins.md)); for free-running plugins, freeze reproducible parts as [saved takes](../../references/runtime.md#saved-takes).
+- **Visual sync & pages:** Measure actual visual cut/flash frame times numerically against `map.json` or onsets in the encoded video, not just by eye. See [Fixed-time video](video.md), [Visual tool choices](tools.md), [Pictures in a page that plays](playing-page.md).
 - Always state what was verified numerically vs actually watched/heard in real time.

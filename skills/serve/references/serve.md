@@ -42,7 +42,7 @@ Ctrl-C, then prints a JSON summary on stdout. It binds only loopback addresses.
 - `checkpoint` (optional) overrides `--no-checkpoint` for this request.
 - `deliver` (optional): `codec` (`wav`, `flac`, `aac`, `opus`), `bitrate` for aac/opus,
   `bit_depth` for flac, `peaks` (0 leaves the waveform outline out). After the render, the
-  `web` exporter of [`tactus export web`](project-commands.md#delivering-with-the-map-web-srt-curves)
+  `web` exporter of [`tactus export web`](../../references/project-commands.md#delivering-with-the-map-web-srt-curves)
   writes `NNNN/web/` (browser audio, `bundle.json`, `export.json`) before the answer. A
   delivery failure is `deliver_error` in the answer; the run is kept.
 

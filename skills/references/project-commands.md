@@ -13,7 +13,7 @@ for built-in and custom operations.
 - [Listen](#listen)
 - [Export a completed render](#export-a-completed-render)
 - [Attribution boundary](#attribution-boundary)
-- Rendering on request with a loaded work: [`tactus serve`](serve.md)
+- Rendering on request with a loaded work: [`tactus serve`](../serve/references/serve.md)
 
 ## Install and select a work
 
@@ -374,7 +374,7 @@ them for creative decisions in `render`.
 ## Export a completed render
 
 To hand a saved run to a native REAPER project, register the
-[REAPER bridge exporter](reaper.md#hand-completed-audio-to-reaper).
+[REAPER bridge exporter](../daw/references/reaper.md#hand-completed-audio-to-reaper).
 
 ```bash
 tactus export wav runs/a --out delivery/pcm

@@ -1,11 +1,17 @@
 ---
 name: resources
-description: Find, download, license-check, decode-verify, and pin external audio samples/loops and free/reviewed VST instruments or effects for Tactus works, preserving provenance records.
+description: Find and verify samples, loops, free instruments and effects. Check license terms, audio and plugin behavior, then record provenance and pin inputs for Tactus.
+disable-model-invocation: true
 ---
 
 # Resources: Acquire & Verify Audio and VSTs
 
 Turn a musical need into verified local audio or a tested VST bundle with explicit license and provenance records. Never trust HTTP 200, file extensions, or title tags alone.
+
+For previously collected items, inspect `tactus library list` and `tactus library show ITEM`
+before searching online. [Copy reusable inputs into the work](../tactus/references/deep-modules.md#keep-a-reusable-copy)
+so it can run independently of a personal collection. Use the catalogs below as
+starting points and recheck current terms for the chosen item.
 
 ## 1. Acquire & verify audio samples/loops
 
@@ -45,7 +51,7 @@ Turn a musical need into verified local audio or a tested VST bundle with explic
    from tactus.runtime import tool
 
    inst = load_plugin(str(tool("/absolute/path/to/Synth.vst3")))
-   print(plugin.format_table(effect.describe(inst)))
+   print(plugin.format_table(plugin.describe(inst)))
    messages = [Message("note_on", note=60, velocity=100, time=0.0),
                Message("note_off", note=60, velocity=0, time=1.0)]
    audio = plugin.render_instrument(inst, messages, duration=2.0, sample_rate=48_000)

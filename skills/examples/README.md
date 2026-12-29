@@ -37,7 +37,7 @@ Git history. It contains refs generated in your pool, so these examples carry no
   the exact render-result shape, without extra top-level metadata.
 - [boundaries.py](boundaries.py): select full phrases inside an authored loop body while
   excluding an off-grid tail; deliver post-channel stems, their pre-master sum and a final
-  gain stage. Read [Source regions and audio delivery](../references/production.md).
+  gain stage. Read [Source regions and audio delivery](../tactus/references/production.md).
 
 ## Interactive example
 
@@ -45,11 +45,11 @@ Git history. It contains refs generated in your pool, so these examples carry no
   performance (`--param-file route=walk.json`). It rejects an invalid route with
   `tactus.runtime.InvalidParameters`, and returns a map: bar lines, the route as spans, and each
   room's loop as a segment a player may leave at any bar line. Deliver it with
-  `tactus export web`; see the [interactive skill](../interactive/SKILL.md).
+  `tactus export web`; see the [players and visuals guide](../tactus/references/players.md).
 
 ## Synthesis examples
 
-Instruments assembled from [synthesis building blocks](../references/synth.md). Every
+Instruments assembled from [synthesis building blocks](../tactus/references/synth.md). Every
 waveform, ratio, decay and grain choice is the example's own; rewrite them freely.
 
 - [instruments.py](instruments.py): builtin acoustic piano with sustain pedal;
@@ -69,7 +69,7 @@ Run them like the others, for example `tactus run voices.py --out runs/voices`.
 - [filter_probe.py](filter_probe.py) checks a low-pass response and block continuity
   against known answers, including bypass and lost-state controls.
 
-Run these directly with the work's Python. See [Signal checks](../compose/references/signal-checks.md)
+Run these directly with the work's Python. See [Signal checks](../tactus/references/signal-checks.md)
 for how to adapt each probe to another processor.
 
 ## Devices example
@@ -77,7 +77,7 @@ for how to adapt each probe to another processor.
 - [devices.py](devices.py): a melody played on one sampled note with a sustain loop, a
   break cut into eight slices and re-triggered in a new order with each slice choking the
   last, and a swung hat line from the step sequencer. Sources are synthesized stand-ins;
-  see [Devices](../references/devices.md) and [Ways of making music](../references/techniques.md).
+  see [Devices](../tactus/references/devices.md) and [Ways of making music](../tactus/references/techniques.md).
 
 ## Transitions example
 
@@ -85,7 +85,7 @@ for how to adapt each probe to another processor.
   into the window before a downbeat (a stutter opening a filter, a reversed downbeat, a
   turntable brake, a crushed grain) and scenes over spans (radio band limit, washy chorus
   and room, a dub echo throw, a deepening wow). `uv run python transitions.py out.wav` runs
-  it alone. See [Ways of making music](../references/techniques.md).
+  it alone. See [Ways of making music](../tactus/references/techniques.md).
 
 Each render returns comparable named WAVs. Listen with your audio tools. For an objective
 check of the heard output, try `tactus listen level sample_peak runs/warp` or write your own

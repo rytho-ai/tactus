@@ -55,3 +55,19 @@ functions. Built-in callable identities now use the shorter module paths.
 Previously saved receipts keep their original paths. Audio layout, excerpt
 manifest identifiers, model cache keys and measurement schemas are unchanged
 by the namespace move. New renders may recompute source-dependent caches.
+
+## Agent skills
+
+Update the agent plugin separately from the Python package, restart the host
+and replace old explicit invocations. Only [tactus](../skills/tactus/SKILL.md)
+is eligible for automatic selection. It links to all four explicit specialists.
+
+| Earlier entry | Where to go in 0.3 |
+|---|---|
+| `compose` | [tactus](../skills/tactus/SKILL.md) for authoring, revision and reusable modules |
+| `interactive` | [serve](../skills/serve/SKILL.md) for callable works or [players and visuals](../skills/tactus/references/players.md) for offline export and synchronization |
+| `plugin` | [Standalone JUCE guide](juce/README.md) for native authoring. The Python `tactus.plugin` module still hosts built plugins. |
+| `listen`, `resources`, `daw` | Same names, now explicitly invoked. The core guide also links to their references. |
+
+For example, in Claude Code use `/tactus:serve` to design an app-facing interface.
+Keep the [whole plugin](../skills/README.md) together when installing it.

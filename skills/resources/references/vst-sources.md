@@ -165,7 +165,7 @@ checksum passed. Nova's detached signature was not verified in this check.
 Use `pedalboard.load_plugin(str(tool("/absolute/path/Plugin.vst3")))` in a work;
 retain the downloaded package and the factory data it needs. Consult the
 [runtime helpers](../../references/runtime.md#helpers-from-tactus-import-plugin) and
-[compose](../../compose/SKILL.md) for MIDI/effect rendering and receipted audio.
+[Tactus](../../tactus/SKILL.md) for MIDI/effect rendering and receipted audio.
 Read back parameter values: requested Nova 400 Hz resolved to 401 Hz, and Dragonfly's
 2-second decay resolved to 2.0008 seconds. With `plugin.set_param`, specify `unit="s"`
 for that decay rather than assuming a unitless number means seconds.

@@ -36,9 +36,9 @@ and host gesture notifications. Inspect the selected implementation before overr
 these: an editor-side formatter can otherwise disagree with the DAW. Set any deliberate
 display customization after creating the attachment and retain parameter semantics.
 
-The optional [ParameterControl](../plugin/assets/editor-example/ParameterControl.h)
+The optional [ParameterControl](../assets/editor-example/ParameterControl.h)
 shows a label, numeric/rotary control and explicit reset wired to a real parameter.
-The [gain example](../plugin/assets/editor-example/Processor.cpp) demonstrates its
+The [gain example](../assets/editor-example/Processor.cpp) demonstrates its
 lifetime and an editor layout; adapt both rather than adopt their colors or DSP by default.
 
 To try this optional example, copy the parent asset's `CMakeLists.txt` and the two
@@ -106,7 +106,7 @@ Detach a component's custom `LookAndFeel` before destroying the look object.
 ## Exercise the actual editor
 
 Build and sign the completed bundle. Identify the loaded path/build before evaluating;
-a DAW may resolve the same plugin ID to an older scanned copy. Follow [daw](../daw/SKILL.md)
+a DAW may resolve the same plugin ID to an older scanned copy. Follow [daw](../../../skills/daw/SKILL.md)
 for owned test projects and native readback. Preserve unrelated unsaved user work.
 
 Use real mouse/keyboard/accessibility input for promised gestures, then check the

@@ -4,7 +4,9 @@ Keep every Tactus work predictable so any author or agent can locate a musical d
 
 ## Standard directory layout
 
-Start with flat files (`score.py`, `voices.py`) for short sketches (< 150 lines). Split into `score/` and `voices/` packages once a piece grows past a few parts, keeping the same module boundaries:
+Start with named functions for short sketches. Split a file when different
+musical changes become hard to locate or a part is ready for reuse. Keep
+the same [small interfaces](deep-modules.md) across the split. For example:
 
 ```text
 my_song/

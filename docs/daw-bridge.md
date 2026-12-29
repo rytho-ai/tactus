@@ -18,7 +18,7 @@ tactus connect --host agy
 
 Each `connect` command copies bundled bridge scripts into the detected REAPER resource directory, Live User Library and Bitwig Controller Scripts directory. It reports unavailable locations and prints the remaining steps for installed DAWs. You do not need to download scripts separately. If you use Tactus from the checkout's environment instead of a global CLI, run `uv sync --extra mcp` and `uv run tactus connect --host codex`.
 
-Use `tactus connect` without `--host` when you only want the DAW scripts or will configure another MCP host yourself. For manual MCP configuration, run the installed `tactus-mcp` executable without a DAW argument and use the [host configuration example](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp). The Python bridge APIs work without the MCP extra.
+Use `tactus connect` without `--host` when you only want the DAW scripts or will configure another MCP host yourself. For manual MCP configuration, run the installed `tactus-mcp` executable without a DAW argument and use the [host configuration example](../skills/daw/references/reaper.md#connect-an-existing-conversation-through-mcp). The Python bridge APIs work without the MCP extra.
 
 ## Activate the bridge in each DAW
 
@@ -28,7 +28,7 @@ Use `tactus connect` without `--host` when you only want the DAW scripts or will
 | Ableton Live | Restart Live. In **Settings → MIDI** (or **Preferences → Link/Tempo/MIDI**), choose **TactusMCP** in an unused Control Surface slot. Input and Output can stay **None**. | Rerun `tactus connect`, then restart Live. |
 | Bitwig Studio | Open **Settings → Controllers → + Add Controller**, select **Tactus → TactusMCP**, and click **Add**. | Rerun `tactus connect`, then restart Bitwig Studio. |
 
-`tactus connect` does not launch a DAW or change a project or Control Surface selection. It backs up installed bridge files before replacing different versions. If you previously used `TactusBridge` in Live or an older Tactus Action in REAPER, follow the [Live migration notes](../skills/references/ableton.md#install-once) or [REAPER migration notes](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp) after the new bridge is active.
+`tactus connect` does not launch a DAW or change a project or Control Surface selection. It backs up installed bridge files before replacing different versions. If you previously used `TactusBridge` in Live or an older Tactus Action in REAPER, follow the [Live migration notes](../skills/daw/references/ableton.md#install-once) or [REAPER migration notes](../skills/daw/references/reaper.md#connect-an-existing-conversation-through-mcp) after the new bridge is active.
 
 ## Check the connection
 
@@ -75,11 +75,11 @@ All three hosts use the same seven tools: `tactus_connections`, `reaper_status`,
 `reaper_execute`, `ableton_status`, `ableton_execute`, `bitwig_status`, and
 `bitwig_execute`. The configured server must have no DAW selector to expose all three.
 Other coding-agent hosts need a manual MCP entry pointing to the installed
-`tactus-mcp` executable or the Python environment containing `tactus[mcp]`. See the [MCP configuration example](../skills/references/reaper.md#connect-an-existing-conversation-through-mcp).
+`tactus-mcp` executable or the Python environment containing `tactus[mcp]`. See the [MCP configuration example](../skills/daw/references/reaper.md#connect-an-existing-conversation-through-mcp).
 
 ## Choose a workflow
 
-- **Use a DAW as a Tactus instrument:** write ordinary Python that calls the [REAPER bridge](../skills/references/reaper.md), [Ableton bridge](../skills/references/ableton.md), or [Bitwig bridge](../skills/references/bitwig.md) and keep the musical decisions in the work.
+- **Use a DAW as a Tactus instrument:** write ordinary Python that calls the [REAPER bridge](../skills/daw/references/reaper.md), [Ableton bridge](../skills/daw/references/ableton.md), or [Bitwig bridge](../skills/daw/references/bitwig.md) and keep the musical decisions in the work.
 - **Hand a finished work to a DAW:** render and accept the Tactus work, then use the [REAPER lifecycle example](../examples/reaper/README.md) or [Ableton handoff example](../examples/ableton/README.md) to create native project material.
 - **Make music together in an open project:** let the agent inspect the current selection, make a scoped edit through the native API, and audition it in the DAW. The [DAW skill](../skills/daw/SKILL.md) routes these requests to the relevant host guide.
 

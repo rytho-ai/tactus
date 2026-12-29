@@ -15,7 +15,7 @@ not a checklist to put into every work. Select, combine, simplify, or replace th
 | Connect notes, instruments and audio | `mido`, `plugin.render_instrument`, custom synthesis | Notes → instrument audio → exactly the same processing paths as recorded audio |
 | Revisit an arrangement | NumPy, optional `tactus.timing`, ordinary Python structures | Clips, gestures, sections, voices or procedural rules; choose what makes the intended revision clear |
 
-Read a callable's docstring for the exact API and [runtime reference](runtime.md) for
+Read a callable's docstring for the exact API and [runtime reference](../../references/runtime.md) for
 Tactus runtime contracts. Private kernel source is an implementation reference, not a
 stable import surface. If you adapt an algorithm, own the adapted function and its tests.
 
@@ -35,18 +35,18 @@ output, generate that control in output time instead. Both are valid artistic ch
 Read each result's `schema` for its coordinates: `rms_curve` uses window-end timestamps;
 spectral features may use frame centers; onsets are estimates. Use
 `tactus.listen.schema.coordinates` to read declared positions (see
-[analysis coordinates](runtime.md#analysis-coordinates-and-images)), then explicitly choose interpolation, edge behavior,
+[analysis coordinates](../../references/runtime.md#analysis-coordinates-and-images)), then explicitly choose interpolation, edge behavior,
 and a meaning for missing/silent values. Features are not already sample-rate automation.
 
 ## Adaptable examples
 
-- [`taps.py`](../examples/taps.py): a local finite-repeat effect, inspired by the wet-only
+- [`taps.py`](../../examples/taps.py): a local finite-repeat effect, inspired by the wet-only
   boundary of builtin delay. Each repeat gets a different filter and stereo position.
   Change spacing, reverse a tap, or replace the per-repeat transformation.
-- [`prepare.py`](../examples/prepare.py) and [`warp.py`](../examples/warp.py): measure a
+- [`prepare.py`](../../examples/prepare.py) and [`warp.py`](../../examples/warp.py): measure a
   source once, freeze a level-to-time decision, warp audio, and map the source envelope
   to output-time filter movement. Change the observation or its musical interpretation.
-- [`mixed.py`](../examples/mixed.py): one small render combines Tactus band splitting,
+- [`mixed.py`](../../examples/mixed.py): one small render combines Tactus band splitting,
   Pedalboard chorus and local mid/side motion. Change the branch or processing order.
 
 These demonstrations use synthetic sources to make reruns independent of downloads.
