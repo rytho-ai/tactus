@@ -91,6 +91,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
         in (
             ["run"],
             ["material"],
+            ["library"],
             ["excerpt"],
             ["init"],
             ["analyze"],
@@ -250,6 +251,21 @@ def _main(argv: Sequence[str] | None = None) -> int:
         "add", help="Import files into the pool, printing their sha256 refs"
     )
     add_command.add_argument("paths", nargs="+", type=Path, help="Files or folders to import")
+    library_command = commands.add_parser("library", help="Browse and reuse your personal Library")
+    library_commands = library_command.add_subparsers(dest="library_command", required=True)
+    library_commands.add_parser("path", help="Report the Library root without creating it")
+    library_commands.add_parser("list", help="List stored items without importing their code")
+    library_show = library_commands.add_parser("show", help="Read item metadata and members")
+    library_show.add_argument("id", help="Relative path, unique basename or alias")
+    library_add = library_commands.add_parser("add", help="Copy a local file or folder into the Library")
+    library_add.add_argument("path", type=Path)
+    library_copy = library_commands.add_parser("copy", help="Copy an item into another directory")
+    library_copy.add_argument("id")
+    library_copy.add_argument("directory", nargs="?", type=Path)
+    library_copy.add_argument("--into", type=Path, help="Destination directory instead of positional DIR")
+    library_run = library_commands.add_parser("run", help="Execute a stored folder's run.py")
+    library_run.add_argument("id")
+    library_run.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to run.py")
     analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
         # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
@@ -403,6 +419,26 @@ def _main(argv: Sequence[str] | None = None) -> int:
             except ValueError as exc:
                 mcp_command.error(str(exc))
             return serve(**connection)
+        if args.command == "library":
+            from . import _library
+
+            if args.library_command == "run":
+                return _library.run(args.id, args.arguments)
+            if args.library_command == "path":
+                result = {"status": "ok", "root": str(_library.root())}
+            elif args.library_command == "list":
+                result = _library.listing()
+            elif args.library_command == "show":
+                result = _library.show(args.id)
+            elif args.library_command == "add":
+                result = _library.add(args.path)
+            else:
+                if (args.directory is None) == (args.into is None):
+                    raise RunError("invalid_request", "request",
+                                   "library copy needs exactly one destination: DIR or --into DIR")
+                result = _library.copy(args.id, args.directory or args.into)
+            print(json.dumps(result, sort_keys=True))
+            return 0
         if args.command == "run":
             param_files = {}
             for binding in args.param_file:

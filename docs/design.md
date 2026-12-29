@@ -292,6 +292,12 @@ Pattern 指可命名、組合與重用的規律，例如 cycle、phase、Euclide
 
 **尚未定案：**重新開啟時要決定事件資料型別、Pattern 的正式函式集合與共用範圍。`realize(...) -> tuple[Event, ...]` 是已測過的候選邊界；它不要求整首作品使用 Event schema。Lazy／infinite Pattern、probability、seed 與 incremental realization 尚未收斂，也沒有採用 string mini-notation 的需求。
 
+## 個人收藏與作品的邊界
+
+[Personal Library](library.md) 讓使用者跨作品累積常用的取樣、樂器和程式。收藏以資料夾保存，`ITEM.md` 可將一組檔案標為同一件收藏。查詢只讀取檔案，執行工具要明確呼叫 `tactus library run`。
+
+作品透過 `tactus library copy` 取得獨立副本，依自己的相對路徑讀取。將副本和程式一起提交後，其他人就能沿用該版本，原作者也可以繼續整理個人收藏。需要依內容驗證的素材仍由 material pool 管理。
+
 ## 素材：版本化身分與內容儲存分開
 
 作品保存固定的素材身分，runtime 依身分取得內容。素材 bytes 可以放在 Git 外的 content-addressed store；更換內容必須改變作品中被版本化的參照。素材遺失應回報無法取得，不能悄悄換成同一路徑下的新檔案。
