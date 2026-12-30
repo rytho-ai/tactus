@@ -11,13 +11,14 @@ _EXPORTS = {
     "CATEGORIES": "_catalog",
     "image": "_image",
     "band_power_curve": "mix",
+    "column_stats": "_operations",
     "event_reduce": "_operations",
     "frequency_quantiles": "_operations",
     "mean_spectrum": "_operations",
     "power_ratio_db": "_operations",
 }
 __all__ = [
-    "CATEGORIES", "band_power_curve", "event_reduce", "frequency_quantiles", "image",
+    "CATEGORIES", "band_power_curve", "column_stats", "event_reduce", "frequency_quantiles", "image",
     "join", "level", "mean_spectrum", "mix", "models", "pitch", "power_ratio_db",
     "rhythm", "schema", "spectral", "views",
 ]

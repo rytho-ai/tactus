@@ -264,3 +264,75 @@ def test_reference_file_cli(tmp_path, capsys):
     sf.write(ref, tone(500), 48000)
     assert main(args) == 2
     assert "sample rate" in capsys.readouterr().out
+
+
+def test_band_side_share_matches_panning_and_keeps_time_frequency_coordinates():
+    x = tone(100)[:1600]
+    y = tone(1000)[:1600]
+    first = np.column_stack((x + y, x - y))
+    second = np.column_stack((x, np.zeros_like(x)))
+    audio = np.vstack((first, second, first[:100]))
+    before = audio.copy()
+    result = mix.band_side_share_curve(audio, SR, splits_hz=[500], window_s=0.1)
+    schema.validate(result)
+    np.testing.assert_array_equal(audio, before)
+    np.testing.assert_allclose(result["side_share"], [[0, 1], [0.5, np.nan]], atol=1e-12)
+    np.testing.assert_array_equal(result["starts_s"], [0, 0.1])
+    np.testing.assert_array_equal(schema.ends(result, "side_share"), [0.1, 0.2])
+    np.testing.assert_array_equal(schema.ends(result, "side_share", "y"), [500, SR / 2])
+    overall = mix.band_side_share_curve(audio, SR, splits_hz=[])["side_share"]
+    np.testing.assert_allclose(overall, [[mix.panning(audio, SR)["side_share"]]])
+
+
+@pytest.mark.parametrize("floor", [-1, True, np.inf, np.nan])
+def test_band_side_share_rejects_invalid_floor(floor):
+    with pytest.raises(ValueError, match="floor"):
+        mix.band_side_share_curve(np.ones(4), SR, floor=floor)
+
+
+def test_band_side_share_mono_floor_and_empty_windows():
+    mono = np.full(8, 0.25)
+    for audio in (mono, mono[:, None]):
+        active = mix.band_side_share_curve(audio, SR, splits_hz=[])
+        np.testing.assert_array_equal(active["side_share"], [[0]])
+        masked = mix.band_side_share_curve(audio, SR, splits_hz=[], floor=0.25**2)
+        assert np.isnan(masked["side_share"][0, 0])
+    assert mix.band_side_share_curve(mono, SR, window_s=0.1)["side_share"].shape == (0, 3)
+    with pytest.raises(ValueError, match="mono or stereo"):
+        mix.band_side_share_curve(np.ones((4, 3)), SR)
+
+
+def test_band_side_share_cli_reloads_overlapping_windows(tmp_path, capsys):
+    wav = tmp_path / "side.wav"
+    x = np.r_[np.ones(4), np.zeros(4)]
+    sf.write(wav, np.column_stack([x, -x]), 8000, subtype="FLOAT")
+    assert (
+        main(
+            [
+                "listen",
+                "mix",
+                "band_side_share_curve",
+                str(wav),
+                "--splits-hz",
+                "[1000]",
+                "--window-s",
+                "0.0005",
+                "--hop-s",
+                "0.00025",
+                "--floor",
+                "1e-8",
+                "--out",
+                str(tmp_path / "out"),
+            ]
+        )
+        == 0
+    )
+    result = json.loads(capsys.readouterr().out)["result"]
+    for key in ("starts_s", "side_share"):
+        ref = result[key]
+        with np.load(ref["file"]) as arrays:
+            result[key] = arrays[ref["key"]]
+    schema.validate(result)
+    assert result["floor"] == 1e-8
+    np.testing.assert_array_equal(result["starts_s"], [0, 2 / 8000, 4 / 8000])
+    np.testing.assert_array_equal(result["side_share"], [[1, np.nan], [1, 1], [np.nan, np.nan]])

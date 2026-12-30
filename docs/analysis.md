@@ -232,6 +232,7 @@ score or automatic adjustment.
 from tactus.listen import mix
 
 position = mix.panning(audio, sr)
+side = mix.band_side_share_curve(audio, sr, splits_hz=[150, 2000], window_s=0.1, hop_s=0.05)
 bands = mix.band_energy_ratio(audio, sr)
 # Both arrays use sr. Durations and channel counts may differ.
 comparison = mix.tonal_balance(audio, sr, reference_audio=reference_audio)
@@ -242,6 +243,7 @@ bank = mix.gammatone_filterbank(audio, sr, bands=16)
 tactus listen mix panning mix.wav --brief
 tactus listen mix band_energy_ratio mix.wav --splits-hz '[100,500,4000]'
 tactus listen mix band_power_curve mix.wav --window-s 0.1 --hop-s 0.05 --out curve
+tactus listen mix band_side_share_curve mix.wav --window-s 0.1 --hop-s 0.05 --out stereo
 tactus listen mix tonal_balance mix.wav --reference-audio target.wav
 tactus listen mix tonal_balance mix.wav --reference '[4,4,2]'
 tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
@@ -254,6 +256,15 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
   side. Identical channels give 0 and inverted copies give 1. Mono counts as
   dual mono. More than two channels raises. Silence yields nulls, and with just
   one active channel correlation is undefined.
+- **Side power by band.** `mix.band_side_share_curve` uses the same channels and
+  fraction as `panning`, measured separately in each band of each complete
+  rectangular window. `side_share` has shape (windows, bands), even for a whole
+  clip (one row by default). A single active channel gives 0.5 and opposite
+  channels give 1. This ratio alone cannot tell you how wide the mix sounds.
+  The result is NaN when mid plus side power is at or below `floor` (default
+  1e-12 FS²). For the same window and split settings, `starts_s`, `edges_hz`,
+  `window_samples` and `hop_samples` match `band_power_curve`. Use
+  `schema.ends(side, "side_share")` for actual window ends in seconds.
 - **Energy.** `shares` partitions the full spectrum at `splits_hz` (default 250 and
   2000 Hz where below Nyquist). Supply strictly increasing interior frequencies.
   Each band includes its lower edge. The last includes Nyquist. Silent inputs
@@ -321,7 +332,38 @@ bounds = a.frequency_quantiles(stft["freqs_hz"], mass, [0.05, 0.95])
   magnitude bins exceeds a fraction of the peak frame RMS. No frames gives zeros.
 - `frequency_quantiles` finds the first bin reaching each requested cumulative
   fraction in (0, 1] of nonnegative mass. Zero mass gives NaN. No interpolation
-  is applied. The four array operations are Python helpers.
+  is applied.
+
+### Compare several references
+
+Use `listen.column_stats` on a two-dimensional matrix. Here each row is one
+recording and each column represents the same frequency interval across all
+recordings. Decode the references at the same sample rate first.
+
+```python
+from tactus import listen
+
+rows = [listen.mix.band_energy_ratio(x, sr)["shares"] for x in references]
+profile = listen.column_stats(rows, percentiles=(10, 50, 90))
+low, median, high = profile["values"]
+valid_tracks_per_band = profile["counts"]
+```
+
+Each column ignores `None`, NaN and infinities independently and retains zeros.
+Empty columns have count zero and NaN statistics. Percentiles use linear
+interpolation in the requested order (default 10, 50, 90). The median shares
+need not sum to one. For one custom statistic use
+`listen.column_stats(rows, reduce=np.mean)` instead of specifying percentiles.
+The callable receives a finite vector for each populated column and returns
+one scalar. The result keeps shape (1, columns). For weights tied to individual
+rows, use NumPy and filter the matching weights with each value mask.
+Array operations such as `column_stats` are Python-only.
+
+[Copyable mix recipes](../skills/listen/examples/mix_measurements.py) show
+`reference_profile` for raw recordings, `transient_prominence` for supplied
+event times, and `spectral_difference` and `envelope_difference` for aligned
+A/B comparisons. Copy the file to customize the windows, thresholds and statistics.
+These examples do not register commands or assign quality scores.
 
 ## One-shot note candidates
 
@@ -473,7 +515,7 @@ can consume the plain JSON declaration without adopting the Python helpers.
 ### Structure and selectors
 
 `schema.version` is `1`, or `2` when a declaration uses a `slice` or an `end` selector
-(`rhythm.beats`, `mix.band_energy_ratio`, `mix.band_power_curve` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
+(`rhythm.beats`, `mix.band_energy_ratio`, `mix.band_power_curve`, `mix.band_side_share_curve` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
 Version 1 declarations cannot use those features, so a reader that knows only version 1
 refuses a version 2 result instead of misreading it. Consumers should check the schema
 version and treat omitted properties as undeclared. No guessing
@@ -587,6 +629,7 @@ The declarations are checked against the computation and serialization in
 | `mix.panning` | Pan, correlation and side power summaries | Unitless, null when undefined |
 | `mix.band_energy_ratio` | Frequency intervals on `edges_hz` | Energy fractions, null on silence |
 | `mix.band_power_curve` | Time × band grid, `starts_s` and intervals on `edges_hz` | Channel-averaged mean square (FS²), zero on silence |
+| `mix.band_side_share_curve` | Time × band grid, same axes as `mix.band_power_curve` | Side power fraction, NaN at or below the total power floor |
 | `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or deviations at or below the share threshold |
 | `mix.gammatone_filterbank` | Frequency × time grid, `centers_hz` and `times_s` to `ends_s` | Linear RMS |
 | `spectral.band_levels` | Record series over frequency intervals | dB re full-scale sine and dB share; zero energy/empty bands -inf |

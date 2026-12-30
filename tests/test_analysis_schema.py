@@ -40,7 +40,13 @@ def test_every_builtin_is_additive_finite_and_classifies_all_existing_fields(fn,
     same({k: v for k, v in result.items() if k != "schema"}, expected)
     np.testing.assert_array_equal(audio, before)
     assert json.loads(json.dumps(schema, allow_nan=False)) == schema
-    with_intervals = {"beats", "band_power_curve", "band_energy_ratio", "tonal_balance"}
+    with_intervals = {
+        "beats",
+        "band_power_curve",
+        "band_side_share_curve",
+        "band_energy_ratio",
+        "tonal_balance",
+    }
     assert schema["version"] == (2 if fn.__name__ in with_intervals else 1)
     assert schema["input"] == {
         "sample_rate": rate,
@@ -59,7 +65,7 @@ def test_every_builtin_is_additive_finite_and_classifies_all_existing_fields(fn,
     assert all(d["shape"] in {"series", "grid", "events", "summary"} for d in fields.values())
     for key, d in fields.items():
         if d["shape"] == "grid":
-            if fn.__name__ == "band_power_curve":
+            if fn.__name__ in {"band_power_curve", "band_side_share_curve"}:
                 assert d["dimensions"] == ["x", "y"]
                 assert result[key].shape == (len(result["starts_s"]), len(result["edges_hz"]) - 1)
                 continue

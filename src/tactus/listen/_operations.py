@@ -110,3 +110,44 @@ def frequency_quantiles(freqs_hz: ArrayLike, mass: ArrayLike, q: ArrayLike) -> n
     if not s[-1]:
         return np.full(v.shape, np.nan)
     return np.asarray(f[np.searchsorted(s, s[-1] * v)])
+
+
+def column_stats(
+    rows: ArrayLike,
+    *,
+    percentiles: ArrayLike | None = None,
+    reduce: Callable[[np.ndarray], float] | None = None,
+) -> dict:
+    """Summarize a matrix of observations (rows) and matching features (columns).
+
+    Return values[statistic, feature] and counts[feature]. Use linear percentiles
+    in the requested order (default 10, 50, 90), or pass a scalar reducer instead.
+    A reducer receives a copy of each nonempty column's finite values in row order
+    and returns one value, keeping the leading dimension of size one. None, NaN
+    and infinities are missing. An empty column has NaN values and count zero.
+    """
+    data = np.asarray(rows, dtype=float)
+    if data.ndim != 2:
+        raise ValueError("rows must be a two-dimensional measurement matrix")
+    if reduce is not None:
+        if percentiles is not None or not callable(reduce):
+            raise ValueError("choose percentiles or a callable reduce")
+        size = 1
+    else:
+        q = np.atleast_1d(np.asarray((10, 50, 90) if percentiles is None else percentiles, float))
+        if q.ndim != 1 or not q.size or not np.all((q >= 0) & (q <= 100)):
+            raise ValueError("percentiles must be a nonempty vector in [0, 100]")
+        size = len(q)
+    valid = np.isfinite(data)
+    counts = valid.sum(axis=0)
+    values = np.full((size, data.shape[1]), np.nan)
+    for j in np.flatnonzero(counts):
+        column = data[valid[:, j], j]
+        if reduce is None:
+            values[:, j] = np.percentile(column, q)
+        else:
+            value = reduce(column)
+            if np.ndim(value) != 0:
+                raise ValueError("reduce must return a scalar")
+            values[0, j] = value
+    return {"values": values, "counts": counts}

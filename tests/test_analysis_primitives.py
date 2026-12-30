@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from tactus import listen
 from tactus.cli import main
 from tactus.listen import (
     band_power_curve,
@@ -151,3 +152,55 @@ def test_band_power_cli(tmp_path, capsys):
             r[key] = arrays[ref["key"]]
     schema.validate(r)
     np.testing.assert_array_equal(r["power"], [[1, 0], [1, 0]])
+
+
+def test_column_stats_keeps_zeros_and_counts_each_feature_independently():
+    rows = [[0, 0.4, None], [1, np.inf, np.nan], [2, None, -np.inf]]
+    result = listen.column_stats(rows)
+    np.testing.assert_array_equal(result["counts"], [3, 1, 0])
+    np.testing.assert_allclose(
+        result["values"], [[0.2, 0.4, np.nan], [1, 0.4, np.nan], [1.8, 0.4, np.nan]]
+    )
+    np.testing.assert_allclose(
+        listen.column_stats(rows, percentiles=[100, 0])["values"],
+        [[2, 0.4, np.nan], [0, 0.4, np.nan]],
+    )
+
+
+def test_column_stats_custom_reducer_skips_empty_columns_and_preserves_input():
+    rows = np.array([[2.0, np.nan], [-4.0, np.inf], [np.nan, np.nan]])
+    before = rows.copy()
+
+    def max_abs(column):
+        column[:] = np.abs(column)
+        return np.max(column)
+
+    result = listen.column_stats(rows, reduce=max_abs)
+    np.testing.assert_array_equal(rows, before)
+    np.testing.assert_array_equal(result["values"], [[4, np.nan]])
+    np.testing.assert_array_equal(result["counts"], [2, 0])
+    empty = listen.column_stats(np.empty((0, 2)), reduce=np.max)
+    np.testing.assert_array_equal(empty["values"], [[np.nan, np.nan]])
+    np.testing.assert_array_equal(empty["counts"], [0, 0])
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"percentiles": [50], "reduce": np.mean},
+        {"percentiles": []},
+        {"percentiles": [101]},
+        {"percentiles": [np.nan]},
+        {"percentiles": [[50]]},
+        {"reduce": 1},
+        {"reduce": lambda v: v},
+    ],
+)
+def test_column_stats_rejects_ambiguous_or_invalid_reductions(kwargs):
+    with pytest.raises(ValueError):
+        listen.column_stats([[1], [2]], **kwargs)
+
+
+def test_column_stats_requires_a_matrix():
+    with pytest.raises(ValueError):
+        listen.column_stats([1, 2, 3])

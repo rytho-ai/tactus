@@ -161,6 +161,9 @@ such as attack detection, start with the [optional recipes](skills/listen/exampl
 `tactus.listen` provides level, spectral, rhythm, pitch, join and
 [mix measurements](docs/analysis.md#mix-measurements). Use `tactus listen mix panning mix.wav`
 for stereo balance and `tactus listen mix band_energy_ratio mix.wav` for energy shares.
+Use `mix.band_side_share_curve` to follow side power by frequency over time.
+[Compare several references](docs/analysis.md#compare-several-references) with
+`listen.column_stats` or adapt the [mix recipes](skills/listen/examples/mix_measurements.py).
 `pitch.pyin` estimates monophonic pitch; `pitch.note_check` measures audio against
 intended notes, and `pitch.pitch_class_fit` checks evidence for pitch-class sets.
 Analysis results declare shapes, axes, units and missing values in a versioned schema.

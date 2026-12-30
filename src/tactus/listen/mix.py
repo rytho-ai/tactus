@@ -13,6 +13,7 @@ from scipy import signal
 
 from .. import process as dsp
 from ._level import window_grid
+from ._operations import _finite
 from ._revision import revision
 from ._schema import describe
 
@@ -90,6 +91,10 @@ def band_power_curve(
     (samples) defaults to the window. No padding or partial windows.
     """
     x = _input(audio, sample_rate)
+    return _power_grid(x, sample_rate, splits_hz, window_s, hop_s)
+
+
+def _power_grid(x, sample_rate, splits_hz, window_s, hop_s):
     edges = _band_edges(sample_rate, splits_hz)
     width = len(x) / sample_rate if window_s is None else window_s
     starts, n, h = window_grid(len(x), sample_rate, width, width if hop_s is None else hop_s)
@@ -113,6 +118,43 @@ def band_power_curve(
         "window_samples": n,
         "hop_samples": h,
     }
+
+
+@revision(1)
+@describe
+def band_side_share_curve(
+    audio: np.ndarray,
+    sample_rate: int,
+    *,
+    splits_hz: list[float] | None = None,
+    window_s: float | None = None,
+    hop_s: float | None = None,
+    floor: float = 1e-12,
+) -> dict:
+    """Measure the fraction of each band's power in the stereo side signal.
+
+    side_share (fraction) has one row per complete window and one column per band.
+    Divide side power by mid plus side power, with mid = (L+R)/2, side = (L-R)/2.
+    Mono is dual mono. Return NaN where total power is at or below floor (FS^2).
+    starts_s (seconds) and edges_hz (Hz) follow band_power_curve. window_samples
+    (samples) defaults to the whole clip and hop_samples (samples) to one window.
+    """
+    x = _input(audio, sample_rate)
+    if x.shape[1] > 2:
+        raise ValueError("band_side_share_curve requires mono or stereo")
+    if not _finite(floor) or floor < 0:
+        raise ValueError("floor must be finite and nonnegative")
+    left, right = x[:, :1], x[:, -1:]
+    mid = 0.5 * left + 0.5 * right
+    side = 0.5 * left - 0.5 * right
+    result = _power_grid(mid, sample_rate, splits_hz, window_s, hop_s)
+    side_power = _power_grid(side, sample_rate, splits_hz, window_s, hop_s)["power"]
+    total = result.pop("power") + side_power
+    result["side_share"] = np.divide(
+        side_power, total, out=np.full_like(total, np.nan), where=total > floor
+    )
+    result["floor"] = float(floor)
+    return result
 
 
 def _bands(audio, sample_rate, splits_hz):
@@ -276,4 +318,11 @@ def gammatone_filterbank(
     }
 
 
-ANALYSES = (panning, band_energy_ratio, band_power_curve, tonal_balance, gammatone_filterbank)
+ANALYSES = (
+    panning,
+    band_energy_ratio,
+    band_power_curve,
+    band_side_share_curve,
+    tonal_balance,
+    gammatone_filterbank,
+)

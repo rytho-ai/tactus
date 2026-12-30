@@ -25,6 +25,14 @@ Each row starts at `starts_s` and columns follow `edges_hz`. In Python, import
 `power_ratio_db` and `event_reduce` from `tactus.listen` to compare
 linear powers and summarize intervals around events. For spectral bounds pass
 `mean_spectrum(stft, scale="power")` to `frequency_quantiles(freqs_hz, mass, q)`.
+Use `measurements.band_side_share_curve(mix, sr, window_s=0.1)["side_share"]`
+for side power fractions on that same grid. Antiphase gives 1, so avoid
+inferring perceived width from this number alone.
+For a reference set, pass one row of matched features per recording to
+`tactus.listen.column_stats(rows)`. Report the per-column `counts` alongside
+`values` (10th, 50th and 90th percentiles by default). See the
+[copyable mix recipes](../examples/mix_measurements.py) for a multi-track
+profile, event prominence and aligned spectral and envelope differences.
 State the chosen splits, thresholds and time offsets.
 
 ## CLI usage & custom analyses
