@@ -58,6 +58,10 @@ CLI 保留 `analyze` 別名。`pyin` 估計單音主頻，
 `--models` 才加入可選套件。各 adapter 的 checkpoint、授權與時間意義見
 [模型 reference](../skills/listen/references/models.md)，不把描述相似度當作人類試聽。
 
+## 原生音訊函式：離線區塊與個別狀態
+
+[`tactus.native.bind`](../skills/tactus/references/native.md) 透過 C ABI v1 呼叫可信任的動態庫。動態庫宣告聲道數、狀態大小和參數名稱，Python 依名稱傳值，避免作品重複記錄參數順序。參數索引與名稱應由同一份定義產生。音訊採用每個取樣點的聲道相鄰排列的 float64，支援無輸入的音源與有輸入的處理器。每個實例保有獨立的固定長度狀態，只有成功的區塊能更新它。作品自行編譯並用 `runtime.tool` 記錄版本。這個介面以離線運算為限，原生程式與 Python 在同一個程序執行。VST3 等標準外掛由 `tactus.plugin` 處理。
+
 ## 音訊外掛製作：獨立工程與固定版本
 
 [獨立的 JUCE 指南](juce/README.md) 說明如何用 JUCE／C++ 製作原生效果器與 MIDI 樂器。

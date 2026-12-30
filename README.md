@@ -21,6 +21,7 @@ audio tools and traceable results; it does not require a shared Track/Bus/Sessio
 | Compose and perform | [Chord symbols, scales and spelled intervals](skills/tactus/references/theory.md), musical clocks, swing, seeded timing/velocity variation, sample-based instruments, multisamples, pads, step sequences, [additive and wavetable synthesis](skills/tactus/references/synth.md#additive-and-wavetable-synthesis) and [a modular struck plate](skills/tactus/references/instruments.md#modal-instrument) or modeled piano |
 | Reuse favorites | [Personal Library](docs/library.md) for collecting samples, instruments and scripts, then copying them into a work |
 | Shape sound | Builtin DSP, time stretching, pitch shifting, bit/sample-rate reduction, custom NumPy/Numba code and local audio libraries |
+| Use native DSP | [Call C or C++ audio functions](skills/tactus/references/native.md) with named controls and per-instance state |
 | Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |
 | Render and revise | Parameterized runs, pinned materials, source/environment receipts, saved takes, stage reuse, selective loading and excerpts |
 | Audition audio | [Listening views](docs/analysis.md#playable-listening-views) for filters, EQ, channels, playback speed, reversal and signal subtraction |

@@ -7,6 +7,7 @@ __all__ = [
     "export",
     "instruments",
     "listen",
+    "native",
     "plugin",
     "process",
     "runtime",

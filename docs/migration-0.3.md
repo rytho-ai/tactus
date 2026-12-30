@@ -15,6 +15,7 @@ scripts, saved recipes and Python strings that generate modules.
 | `synth` except piano | `synth` | Generate signals |
 | `devices.sampler`, `devices.multisample`, `devices.pads`, `synth.piano` | `instruments` | Play notes and samples |
 | `dsp`, `fx.fit_rms`, `fx.varispeed` | `process` | Transform arrays |
+| New | [`native`](../skills/tactus/references/native.md) | Bind trusted shared libraries implementing the Tactus audio ABI |
 | Other `fx` functions | `plugin` | Host external effects and instruments |
 | `analysis`, `listen.analysis`, `embeddings` | `listen`, with models in `listen.models` | Measure, audition and compare |
 | Root `run`, `stage`, `tool` | `runtime` | Execute works and track dependencies |

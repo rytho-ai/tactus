@@ -13,6 +13,7 @@ Installed with the current Tactus runtime:
 | `tactus.sources` | Read materials, takes and rendered audio | [Load original arrays with `sources.load_render`](runtime.md#reuse-saved-render-outputs) |
 | `tactus.runtime` | Run a work, reuse stages and track external tools | [Runtime](runtime.md) |
 | `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](../tactus/references/dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
+| `tactus.native` | Bind a trusted C or C++ processor for offline blocks | [Native audio functions](../tactus/references/native.md) |
 | `tactus.plugin` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-plugin) and the MIDI/plugin notes below. |
 | `tactus.theory` | Written notes, chord symbols, scales and interval formulas | [Music theory](../tactus/references/theory.md) |
 | `tactus.timing` | Clocks, placement, envelopes, groove and step sequencing with `timing.steps`; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |

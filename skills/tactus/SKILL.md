@@ -35,6 +35,7 @@ specialists can also be opened directly. Reading a guide requires no second comm
 | Use the Python API, CLI, custom analysis or export | [Runtime contract](../references/runtime.md) · [commands](../references/project-commands.md) · [package guide](../references/packages.md) |
 | Spell notes, edit chord symbols or turn intervals into MIDI keys | [Music theory](references/theory.md) |
 | Design a voice, instrument or effect | [Synthesis](references/synth.md) · [modal instruments and piano](references/instruments.md) · [sampler, pads and steps](references/devices.md) · [processing](references/dsp.md) |
+| Write C or C++ DSP, bind a library or replace a resonator | [Native audio ABI](references/native.md) |
 | Reuse local code or samples across works | [Personal library](references/deep-modules.md#keep-a-reusable-copy) |
 | Hear a detail, measure a mix or compare sounds | [Listen](../listen/SKILL.md) · [mix measurements](../listen/references/metrics.md) · [loop checks](../listen/references/joins.md) |
 | Find, verify and pin external audio or plugins | [Resources](../resources/SKILL.md) · [samples](../resources/references/audio-sources.md) · [free VSTs](../resources/references/vst-sources.md) |

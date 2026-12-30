@@ -69,6 +69,8 @@ custom = instruments.modal(notes, sr, exciter=soft, resonator=fork, **take)
   or above half the sample rate. Its tuned fundamental must fit below that
   limit. Custom resonators choose their own modes.
 
+For a C++ resonator, see [replace one instrument part](native.md#replace-one-instrument-part).
+
 ## Piano
 
 `tactus.instruments.piano` uses Python/NumPy/SciPy/Numba code adapted from DAWG
