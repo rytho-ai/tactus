@@ -1,7 +1,7 @@
 # Synthesis building blocks
 
-`tactus.synth` provides synthesis building blocks and a physical piano
-model. For `piano`, read [instrument models](instruments.md) for
+`tactus.synth` provides synthesis building blocks. For the physical piano
+model in `tactus.instruments.piano`, read [instrument models](instruments.md) for
 notes, pedals, voicing and licensing. Waveform, detune,
 envelope shape, decay, brightness and grain choices are yours;
 every timbre-shaping value is an explicit argument. Combine the blocks with NumPy,
@@ -20,15 +20,38 @@ pitch = 220 * 2 ** (synth.envelope(-2, [(0.08, 0, -4)], sr, frames=n) / 12)   # 
 tone = synth.saw(pitch, sr, frames=n) + 0.3 * synth.pulse(pitch / 2, sr, frames=n, width=0.3)
 cutoff = synth.envelope(800, [(0.02, 8000, 3), (0.9, 1500, -2)], sr, frames=n)
 voice = process.svf(tone, sr, mode="lowpass", cutoff_hz=cutoff, q=2.5)
-bell = synth.sine(440, sr, frames=n, phase_mod=0.3 * synth.sine(1540, sr, frames=n))  # FM, β≈1.9
+bell = synth.sine(440, sr, frames=n, phase_mod=0.3 * synth.sine(1540, sr, frames=n))  # PM, β≈1.9
 hit = synth.resonators(synth.noise(4800, seed=3), sr, freqs_hz=[310, 854, 1675], decays_s=[1.2, 0.7, 0.4])
+```
+
+## Additive and wavetable synthesis
+
+Use `partials` to build a tone from individual sines. Use `wavetable` to play
+a custom cycle or move between cycles. This example layers a decaying
+inharmonic strike with a wave that gradually gains a third harmonic.
+
+```python
+import numpy as np
+from tactus import synth
+
+sr, n = 48000, 48000
+strike = synth.partials(
+    [220, 591, 1166], sr, frames=n, amplitudes=[0.4, 0.18, 0.08],
+    phases=[0, 0.1, 0.25], decays_s=[1.8, 0.7, 0.3],
+)
+angle = 2 * np.pi * np.arange(1024) / 1024
+pure = np.sin(angle)
+bank = np.stack([pure, pure + 0.3 * np.sin(3 * angle)])
+air = synth.wavetable(220, sr, frames=n, table=bank, position=np.linspace(0, 1, n))
+voice = strike + 0.2 * air
 ```
 
 ## Conventions
 
 - Generators return mono float64 `(frames,)`; pan with `process.pan` and mix with NumPy.
   `piano` and `grains` with per-grain `pan` return stereo `(frames, 2)`.
-- Frequency, width and `phase_mod` accept a scalar or one value per frame.
+- For oscillators, `freq_hz`, `width`, `position` and `phase_mod` accept a scalar
+  or one value per frame. For `partials`, controls are scalar or per partial.
 - Phase is in cycles everywhere (`phase()` output, `phase=`, `phase_mod=`), never radians.
 - Output is deterministic for identical arguments. `noise` and `piano`
   require explicit seeds; use different seeds for independent layers. NumPy does not
@@ -42,9 +65,22 @@ hit = synth.resonators(synth.noise(4800, seed=3), sr, freqs_hz=[310, 854, 1675],
   `start + sum(freq[:i]) / sample_rate`. Not wrapped, so glides stay continuous.
   |freq| must stay below Nyquist; negative frequency runs backwards.
 - `sine(freq_hz, sample_rate, *, frames, phase=0.0, phase_mod=0.0)`: `sin(2π(phase + phase_mod))`.
-  FM/PM is `phase_mod=D * sine(f_m, ...)` with depth `D` in cycles. It deviates frequency by
-  `2π·D·f_m` Hz; a classic radian index β is `D = β / (2π)` (β = 2 → D ≈ 0.32). `sine` accepts
+  For linear FM, pass `carrier_hz + depth_hz * modulator` as the frequency.
+  For PM, pass `phase_mod=D * modulator` with depth `D` in cycles.
+  Convert an index β in radians with `D = β / (2π)` (β = 2 → D ≈ 0.32). `sine` accepts
   any depth; sidebands above Nyquist fold back (alias) as in other FM implementations.
+- `partials(freqs_hz, sample_rate, *, frames, amplitudes, phases=0.0, decays_s=None)`:
+  supply one fixed frequency per sine as a nonempty vector. Each frequency must
+  be below Nyquist in magnitude. Amplitudes, initial phases in cycles and decay
+  times can be scalar or per partial. Each positive decay time gives the seconds
+  to drop 60 dB in amplitude. Omit it for steady sines. The sum keeps its gain.
+- `wavetable(freq_hz, sample_rate, *, frames, table, position=0.0, phase=0.0)`:
+  supply a single cycle or a bank with one cycle per row, at least two samples
+  per cycle and no duplicate endpoint. Frequency in Hz and position in [0, 1]
+  can be scalar or per frame. Negative frequency runs backwards. Linear
+  interpolation wraps across the cycle seam and blends adjacent rows from the
+  first at 0 to the last at 1. Choose waveforms with harmonics below Nyquist
+  at the intended pitch. The oscillator does not automatically band-limit them.
 - `saw(...)`: rising -1..+1 sawtooth with PolyBLEP band limiting. The first frame of a
   cycle sits mid-jump. Aliasing is greatly reduced, not removed. Upper harmonics are
   slightly darker than an ideal band-limited saw (at 48 kHz about -1 dB at 9 kHz, -2 dB at

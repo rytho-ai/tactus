@@ -18,7 +18,7 @@ audio tools and traceable results; it does not require a shared Track/Bus/Sessio
 
 | Work | Tools |
 |---|---|
-| Compose and perform | [Chord symbols, scales and spelled intervals](skills/tactus/references/theory.md), musical clocks, swing, seeded timing/velocity variation, sample-based instruments, multisamples, pads, step sequences and physical synthesis |
+| Compose and perform | [Chord symbols, scales and spelled intervals](skills/tactus/references/theory.md), musical clocks, swing, seeded timing/velocity variation, sample-based instruments, multisamples, pads, step sequences, [additive and wavetable synthesis](skills/tactus/references/synth.md#additive-and-wavetable-synthesis) and physical modeling |
 | Reuse favorites | [Personal Library](docs/library.md) for collecting samples, instruments and scripts, then copying them into a work |
 | Shape sound | Builtin DSP, time stretching, pitch shifting, bit/sample-rate reduction, custom NumPy/Numba code and local audio libraries |
 | Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |

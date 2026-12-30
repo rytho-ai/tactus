@@ -1,11 +1,11 @@
-"""Optional sound-generating building blocks: phase, oscillators, noise, envelopes,
-resonators, plucked strings, and grains.
+"""Sound generators: phase, oscillators, additive and wavetable synthesis,
+noise, envelopes, resonators, plucked strings and grains.
 
 Every function returns a new float64 array and never mutates its inputs. Generators
 return mono `(frames,)`; place, pan and mix them with ordinary NumPy or `tactus.process`.
 `grains` with per-grain `pan` return stereo `(frames, 2)`. Phase is measured
-in cycles for the primitive oscillators (never radians). Primitive controls are scalar
-or per-frame.
+in cycles for the primitive oscillators (never radians). Oscillator controls are scalar
+or per frame. Additive controls are scalar or per partial.
 Randomized `noise` requires explicit seeds. Timbre-shaping choices
 (waveform, width, decay, brightness, curve, window) are explicit arguments.
 
@@ -39,6 +39,7 @@ __all__ = [
     "envelope",
     "grains",
     "noise",
+    "partials",
     "phase",
     "pluck",
     "pulse",
@@ -46,6 +47,7 @@ __all__ = [
     "saw",
     "sine",
     "triangle",
+    "wavetable",
 ]
 
 _T60 = math.log(1000.0)
@@ -164,6 +166,102 @@ def sine(
         freq_hz, sample_rate, _frames(frames), phase, phase_mod, band_limited=False
     )
     return _finite_result(np.sin(2 * np.pi * total))
+
+
+def partials(
+    freqs_hz: Sequence[float] | np.ndarray,
+    sample_rate: int,
+    *,
+    frames: int,
+    amplitudes: float | Sequence[float] | np.ndarray,
+    phases: float | Sequence[float] | np.ndarray = 0.0,
+    decays_s: float | Sequence[float] | np.ndarray | None = None,
+) -> np.ndarray:
+    """Add independent sine partials without normalizing their sum.
+
+    Supply a nonempty vector of fixed frequencies in Hz, each below Nyquist in
+    magnitude. Amplitude, initial phase (cycles) and optional positive decay
+    (seconds to fall 60 dB) can be scalars or one value per partial. Omit
+    decays_s for steady tones. Frequencies need not be harmonically related.
+    """
+    _rate(sample_rate)
+    frames = _frames(frames)
+    freqs = np.asarray(freqs_hz)
+    if freqs.ndim != 1 or not freqs.size:
+        raise ValueError("freqs_hz must be a nonempty vector")
+    freqs = _control(freqs, freqs.size, "freqs_hz")
+    if np.any(np.abs(freqs) >= sample_rate / 2):
+        raise ValueError("freqs_hz must be below Nyquist in magnitude")
+
+    def per_partial(values, name):
+        raw = np.asarray(values)
+        if raw.ndim and raw.shape != freqs.shape:
+            raise ValueError(f"{name} must be a scalar or one value per partial")
+        return np.broadcast_to(_control(raw, freqs.size, name), freqs.shape)
+
+    amps = per_partial(amplitudes, "amplitudes")
+    starts = per_partial(phases, "phases")
+    if decays_s is not None:
+        decays = per_partial(decays_s, "decays_s")
+        if np.any(decays <= 0):
+            raise ValueError("decays_s must be positive")
+
+    # Accumulate one oscillator at a time, never a partials-by-frames grid.
+    time = np.arange(frames, dtype=np.float64) / sample_rate
+    out = np.zeros(frames)
+    for i, freq in enumerate(freqs):
+        wave = np.sin(2 * np.pi * (freq * time + starts[i]))
+        if decays_s is not None:
+            wave *= np.exp(-_T60 * time / decays[i])
+        out += amps[i] * wave
+    return _finite_result(out)
+
+
+def wavetable(
+    freq_hz: float | np.ndarray,
+    sample_rate: int,
+    *,
+    frames: int,
+    table: Sequence[float] | Sequence[Sequence[float]] | np.ndarray,
+    position: float | np.ndarray = 0.0,
+    phase: float = 0.0,
+) -> np.ndarray:
+    """Play one periodic waveform or scan a bank of equal-length waveforms.
+
+    Each row is one cycle with at least two samples and no repeated endpoint.
+    Frequency in Hz and position in [0, 1] may be scalar or per frame. Negative
+    frequencies run backwards from the initial phase in cycles. Interpolation
+    is linear across the cycle seam and between adjacent rows, from the first
+    row at 0 to the last at 1. The table is not automatically band-limited.
+    """
+    frames = _frames(frames)
+    bank = np.asarray(table)
+    if bank.ndim not in (1, 2) or not bank.size or bank.shape[-1] < 2:
+        raise ValueError("table must be a cycle or bank of rows with at least two samples each")
+    if bank.dtype.kind not in "fiu" or not np.isfinite(bank).all():
+        raise ValueError("table must contain finite real samples")
+    bank = np.atleast_2d(np.asarray(bank, dtype=np.float64))
+    rows, width = bank.shape
+    pos = _control(position, frames, "position")
+    if np.any((pos < 0) | (pos > 1)):
+        raise ValueError("position must be between 0 and 1")
+    cycles, _ = _total_phase(freq_hz, sample_rate, frames, phase, 0.0, band_limited=False)
+    column = (cycles % 1.0) * width
+    left = column.astype(np.intp)
+    fraction = column - left
+    # Very small negative phases can round up to a full cycle.
+    left %= width
+    right = (left + 1) % width
+
+    def read(row):
+        return (1 - fraction) * bank[row, left] + fraction * bank[row, right]
+
+    if rows == 1:
+        return _finite_result(read(0))
+    row = pos * (rows - 1)
+    lower = row.astype(np.intp)
+    mix = row - lower
+    return _finite_result((1 - mix) * read(lower) + mix * read(np.minimum(lower + 1, rows - 1)))
 
 
 def saw(
