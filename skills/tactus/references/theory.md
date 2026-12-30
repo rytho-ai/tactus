@@ -102,3 +102,18 @@ assert theory.midi("Cb4") == theory.midi("B3") == 59
 outside 0–127 raise `ValueError`. A MIDI key alone cannot recover the intended
 spelling. To use a different tuning, keep the interval labels and map them
 to ratios or steps in your own Python code before playback.
+
+## Analyze written harmony with music21
+
+Copy the [music21 example](../examples/music21_harmony.py) into a work or run
+it from the Tactus checkout with music21 available just for this command.
+
+```bash
+uv run --with music21 python skills/tactus/examples/music21_harmony.py
+```
+
+The example expands `G7/B` and asks music21 for its Roman numeral in C major.
+It passes the written root explicitly and keeps flats separate from negative
+octaves. The helpers belong to the example. If you already have a voicing,
+pass its notes through `to_pitch` in order and set the chord's root explicitly
+to preserve omitted and doubled notes.
