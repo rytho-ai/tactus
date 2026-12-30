@@ -1,8 +1,8 @@
 # Synthesis building blocks
 
-`tactus.synth` provides synthesis building blocks. For the physical piano
-model in `tactus.instruments.piano`, read [instrument models](instruments.md) for
-notes, pedals, voicing and licensing. Waveform, detune,
+`tactus.synth` provides synthesis building blocks. To play notes, see the
+[modal instrument and its interchangeable parts](instruments.md#modal-instrument)
+or [piano](instruments.md#piano). Waveform, detune,
 envelope shape, decay, brightness and grain choices are yours;
 every timbre-shaping value is an explicit argument. Combine the blocks with NumPy,
 [builtin DSP](dsp.md), Pedalboard or your own functions. The
@@ -49,11 +49,11 @@ voice = strike + 0.2 * air
 ## Conventions
 
 - Generators return mono float64 `(frames,)`; pan with `process.pan` and mix with NumPy.
-  `piano` and `grains` with per-grain `pan` return stereo `(frames, 2)`.
+  `modal`, `piano` and `grains` with per-grain `pan` return stereo `(frames, 2)`.
 - For oscillators, `freq_hz`, `width`, `position` and `phase_mod` accept a scalar
   or one value per frame. For `partials`, controls are scalar or per partial.
 - Phase is in cycles everywhere (`phase()` output, `phase=`, `phase_mod=`), never radians.
-- Output is deterministic for identical arguments. `noise` and `piano`
+- Output is deterministic for identical arguments. `noise`, `modal` and `piano`
   require explicit seeds; use different seeds for independent layers. NumPy does not
   guarantee identical random streams across its versions: noise is reproducible within the
   work's locked environment, and a NumPy upgrade can change it.
@@ -103,7 +103,8 @@ voice = strike + 0.2 * air
   on the final target (last boundary + 1 frames); `frames` cuts or holds the final value.
   Use it for amplitude, pitch (in semitones or Hz), cutoff or any control.
 - `resonators(excitation, sample_rate, *, freqs_hz, decays_s, gains=None)`: parallel
-  two-pole modes. A unit impulse rings each mode as `gain·r^n·sin(2π f (n+1)/sr)`, falling
+  two-pole modes. For a bank tuned to each played note, try
+  [`instruments.plate()`](instruments.md#modal-instrument). A unit impulse rings each mode as `gain·r^n·sin(2π f (n+1)/sr)`, falling
   60 dB in its decay. Mono or multichannel excitation keeps its layout and length; pad
   with zeros to hear the full ring. Csound `mode` with `Q = π f T60 / ln 1000` matches its shape.
 - `pluck(freq_hz, sample_rate, *, excitation, frames, decay_s, brightness=0.5)`:

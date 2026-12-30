@@ -1,21 +1,18 @@
-"""Instruments: familiar ways of making music as plain functions (not audio hardware).
+"""Instruments: familiar ways of making music as plain functions.
 
-`sampler` plays a recording as a pitched instrument, `multisample` plays one instrument
-from several recorded notes (each note from the nearest), `pads` plays slices and
-one-shots from named pads, and `piano` models played notes and pedals. Use them directly
-(`from tactus.instruments import sampler`) or copy a file into your work and change it:
-each module is self-contained, needs only NumPy and public Tactus modules, and takes
-and returns ordinary arrays, tuples and dicts. Nothing here chooses a sound; the
-material and settings you pass do.
+Use sampler, multisample or pads for recorded material and piano for modeled
+keys and pedals. For a struck plate, start with modal and optionally replace
+the mallet, plate or body with your own functions.
 
-Events use absolute seconds: a note is `(start_s, pitch, duration_s, velocity)` with a
-MIDI pitch number (fractions allowed) and velocity 0..1; a pad hit is
-`(start_s, pad, velocity)`.
+Events use absolute seconds: a note is (start_s, pitch, duration_s, velocity) with a
+MIDI pitch number (fractions allowed) and velocity 0..1. A pad hit is
+(start_s, pad, velocity).
 
-Reads: multisample · pads · sampler · _piano
+Reads: multisample · pads · sampler · _piano · _modal
 """
 
 from . import multisample, pads, sampler
+from ._modal import body, mallet, modal, plate
 from ._piano import piano
 
-__all__ = ["multisample", "pads", "piano", "sampler"]
+__all__ = ["body", "mallet", "modal", "multisample", "pads", "piano", "plate", "sampler"]

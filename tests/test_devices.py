@@ -185,7 +185,9 @@ def test_each_device_file_runs_when_copied_alone(tmp_path, name):
 
 def test_devices_load_lazily_from_the_package():
     assert tactus.instruments.sampler is sampler
-    assert set(tactus.instruments.__all__) == {"multisample", "pads", "sampler", "piano"}
+    modal_parts = {"body", "mallet", "modal", "plate"}
+    assert set(tactus.instruments.__all__) == {"multisample", "pads", "sampler", "piano"} | modal_parts
+    assert modal_parts.isdisjoint(dir(synth))
 
 
 def test_steps_wrappers_expose_timing_arguments_and_package_lists_modules():

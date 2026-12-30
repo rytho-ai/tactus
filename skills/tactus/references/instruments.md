@@ -1,10 +1,79 @@
-# Piano synthesis
+# Instrument models
 
-Use `tactus.instruments.piano` for an acoustic piano part. It uses Python/NumPy/SciPy/Numba code adapted
-from DAWG under MIT, with no samples, weights, VST or JavaScript installation.
-It returns fresh float64 arrays, retains headroom and does not normalize or add room
-reverb. Choose gain, arrangement and further DSP in the work. An explicit seed is
-required; locked dependencies and saved renders remain the reproducibility boundary.
+Use [modal](#modal-instrument) to play a struck plate or assemble your own voice.
+Use [piano](#piano) for modeled keys and pedals. Both take notes in seconds and
+return fresh stereo float64 arrays without normalization or room effects.
+
+## Modal instrument
+
+Start with the whole instrument. Keep the seed and note order when comparing takes.
+
+```python
+from tactus import instruments
+
+sr = 48000
+notes = [(0, 43, 0.35, 0.35), (0.25, 67.5, 0.45, 0.42)]
+take = dict(frames=2 * sr, seed="plate-a")
+original = instruments.modal(notes, sr, **take)
+```
+
+Change just the attack, or reuse the same mallet on another plate.
+
+```python
+soft = instruments.mallet(softness=0.8)
+gentle = instruments.modal(notes, sr, exciter=soft, **take)
+bright = instruments.modal(
+    notes, sr, exciter=soft, resonator=instruments.plate(glass=0.9), **take
+)
+```
+
+Each part is an ordinary callable. Configure the first two once. Pass
+`instruments.body` directly. All three receive the same per-note data.
+
+| Keyword | Default | Call and result |
+|---|---|---|
+| `exciter` | `mallet(softness=0.38)` | `exciter(note)` returns mono force. Higher softness spreads the impact and reduces noise. |
+| `resonator` | `plate(glass=0.62)` | `resonator(force, note)` returns mono ringing. Higher glass brightens upper modes and lengthens decay. |
+| `body` | `body` | `body(mono, note)` damps the sound after release and returns stereo. |
+
+Both controls range from 0 to 1. To replace the plate, keep the same force and
+send it to [synth.resonators](synth.md) with your own frequencies and decay times.
+
+```python
+from tactus import synth
+
+def fork(force, note):
+    return synth.resonators(
+        force, note.sample_rate,
+        freqs_hz=[note.tuned_hz, note.tuned_hz * 1.004],
+        decays_s=[2.0, 1.4], gains=[0.8, 0.2],
+    )
+
+custom = instruments.modal(notes, sr, exciter=soft, resonator=fork, **take)
+```
+
+- Notes are `(start_s, pitch, duration_s, velocity)`. Use nonnegative starts,
+  fractional MIDI pitches 0..127, positive durations and velocities 0..1.
+  The player rounds onsets to the nearest frame with ties up, skips silent or
+  out-of-window notes, sums overlaps with gain `velocity ** 1.17` and returns
+  exactly `(frames, 2)`. Leave headroom for overlapping strikes.
+- Each callback gets `note.pitch`, `velocity`, `duration_s`, `sample_rate`,
+  `frames`, `tuned_hz` (including slight tuning variation), `pan` and `rng`.
+  The string seed and original note index determine the random stream.
+  Use `note.rng` for repeatable variation inside a part.
+- Return finite real samples shaped `(note.frames,)` for mono or
+  `(note.frames, 2)` for stereo. The note window includes 0.65 seconds of
+  release. The stock body tapers the final 10 ms. A shorter delivery cuts
+  the mix without adding a fade.
+- The stock plate softens inharmonic modes in the bass and omits modes at
+  or above half the sample rate. Its tuned fundamental must fit below that
+  limit. Custom resonators choose their own modes.
+
+## Piano
+
+`tactus.instruments.piano` uses Python/NumPy/SciPy/Numba code adapted from DAWG
+under MIT, with no samples, weights, VST or JavaScript installation. An explicit
+seed is required. Lock dependencies and save renders for reproducibility.
 
 ```python
 from tactus import instruments
@@ -16,8 +85,6 @@ piano = instruments.piano(
     pedal=[(0, "down"), (1.8, "up")],
 )
 ```
-
-## Piano
 
 `piano(notes, sample_rate, *, frames, seed, family="grand", parameters=None,
 pedal=(), soft_pedal=(), tail_s=8.0, tail_fade_s=0.25)` returns `(frames, 2)`.
@@ -58,7 +125,7 @@ explicit tail window; tail_s defaults8 s, with a final tail_fade_s=0.25 s taper.
 A pedal held past the delivery rings to the delivery boundary. There is no hidden
 bar grid, tempo, normalization, shared sympathetic bank or prepared-piano support.
 
-## Source and verification
+### Source and verification
 
 The recorded original source is `github.com/hraness/dawg` at
 `13263790ade044979b6268059ec91567d793e04f`. Its public revision URL returned 404

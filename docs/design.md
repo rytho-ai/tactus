@@ -30,7 +30,7 @@ Outputs 共用一個 sample rate，可有不同長度；可以是 mix、stems �
 
 **樂理**　`tactus.theory` 用音名與音程保留作者的拼法。和弦、音階共用音程詞彙，別名在各自類別內解析。和弦符號分開保存根音、種類與指定低音，因為低音可以是和弦外音。自訂配方由作品傳入，不改變全域詞表。作者決定音域、聲部排列與調律，演奏時才轉成 MIDI 或頻率。見[樂理介面](../skills/tactus/references/theory.md)。
 
-**樂器與節奏**　`tactus.instruments` 提供取樣器、多重取樣、鼓墊和鋼琴。`tactus.timing.steps` 將格線轉為事件，交給樂器演奏。取樣器、多重取樣、鼓墊與步進器維持可單檔複製的契約。
+**樂器與節奏**　`tactus.instruments` 提供取樣器、多重取樣、鼓墊、鋼琴與[模態樂器](../skills/tactus/references/instruments.md#modal-instrument)。`modal` 負責排程、每個音的隨機序列與力度。槌頭 `mallet`、共振板 `plate`、琴身 `body` 都需要演奏資料，作者可個別替換；底層只接收波形與數值的共振器留在 `synth.resonators`。`tactus.timing.steps` 將格線轉為事件，交給樂器演奏。取樣器、多重取樣、鼓墊與步進器維持可單檔複製的契約。
 
 Pedalboard 內建效果（reverb、chorus 等）以 `plugin.process` 套用到完整素材：保留 Tactus 的陣列排列、先 reset、可保留尾音。Tactus 不另寫 reverb。Float WAV 匯出不帶時間戳，同樣的音訊產生同樣的檔案；`tactus analyze --brief` 只印結果欄位。
 
