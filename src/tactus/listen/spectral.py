@@ -33,9 +33,7 @@ from itertools import pairwise
 from typing import Any, TypedDict
 
 import numpy as np
-from scipy.fft import dct, set_workers
-from scipy.signal import find_peaks, welch
-from scipy.signal import stft as _scipy_stft
+import scipy
 
 from ..timing import frame_of
 from . import _features
@@ -112,7 +110,7 @@ def _spectrum(
     nperseg = max(nperseg, 1)
     noverlap = nperseg // 2
     n_fft_use = max(nperseg, nfft) if nfft else nperseg
-    freqs, power = welch(
+    freqs, power = scipy.signal.welch(
         x,
         fs=rate,
         window="hann",
@@ -131,8 +129,8 @@ def _stft(
     if len(x) >= n_fft and (1 + len(x) // hop) * n_fft >= _STFT_CHUNK_WORK:
         return _chunked_stft(x, rate, n_fft, hop)
     noverlap = n_fft - hop
-    with set_workers(fft_workers((1 + len(x) // hop) * n_fft)):
-        freqs, times_s, zxx = _scipy_stft(
+    with scipy.fft.set_workers(fft_workers((1 + len(x) // hop) * n_fft)):
+        freqs, times_s, zxx = scipy.signal.stft(
             x, fs=rate, window="hann", nperseg=n_fft, noverlap=noverlap, boundary="zeros"
         )
     # scipy's stft normalizes so a full-scale sine's peak bin magnitude is 0.5 (half the
@@ -151,7 +149,7 @@ def _chunked_stft(x, rate, n_fft, hop):
     count = 1 + (extended + tail - n_fft) // hop
     level_db = np.empty((n_fft // 2 + 1, count), order="F")
     chunk = max(1, (1 << 20) // n_fft)
-    with set_workers(fft_workers(count * n_fft)):
+    with scipy.fft.set_workers(fft_workers(count * n_fft)):
         for first in range(0, count, chunk):
             stop = min(count, first + chunk)
             left = first * hop - half
@@ -159,7 +157,7 @@ def _chunked_stft(x, rate, n_fft, hop):
             segment = x[max(0, left) : min(len(x), right)]
             if left < 0 or right > len(x):
                 segment = np.pad(segment, (max(0, -left), max(0, right - len(x))))
-            freqs, _, zxx = _scipy_stft(
+            freqs, _, zxx = scipy.signal.stft(
                 segment,
                 fs=rate,
                 window="hann",
@@ -353,7 +351,7 @@ def peaks(
     lv = level_db[valid]
     if len(lv) < 3:
         return {"peaks": []}
-    peak_idx, _ = find_peaks(lv)
+    peak_idx, _ = scipy.signal.find_peaks(lv)
     if len(peak_idx) == 0:
         return {"peaks": []}
     order = peak_idx[np.argsort(lv[peak_idx])[::-1]][:n]
@@ -682,7 +680,7 @@ def mfcc(
         raise ValueError("n_mfcc must not exceed n_mels")
     x = _features.mono(audio, sample_rate, average=False)
     power, _ = _features.mel_power(x, sample_rate, n_fft, hop, n_mels, fmin, fmax)
-    values = dct(_features.log_power(power), type=2, norm="ortho", axis=0)[:n_mfcc]
+    values = scipy.fft.dct(_features.log_power(power), type=2, norm="ortho", axis=0)[:n_mfcc]
     return {
         "times_s": _features.times(values.shape[1], sample_rate, hop),
         "coefficients": values,

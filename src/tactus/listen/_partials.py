@@ -14,7 +14,7 @@ import math
 from typing import Any
 
 import numpy as np
-from scipy.fft import rfft
+import scipy
 
 _FLOOR = 1e-12
 _PEAK_FRACTION = 0.45  # a probe never reaches past this share of the gap to its neighbour
@@ -32,7 +32,7 @@ def _spectrum(segment: np.ndarray, rate: int, *, normalised: bool = False):
     n = len(segment)
     window = np.hanning(n)
     size = 1 << (math.ceil(math.log2(max(n, 1))) + 2)
-    magnitude = np.abs(rfft(segment * window, size))
+    magnitude = np.abs(scipy.fft.rfft(segment * window, size))
     if normalised:
         magnitude *= 2.0 / max(float(window.sum()), _FLOOR)
     return magnitude, np.fft.rfftfreq(size, 1.0 / rate), rate / n

@@ -9,7 +9,7 @@ see LICENSE.pyloudnorm. No pyloudnorm or pymixtool imports are required here.
 from __future__ import annotations
 
 import numpy as np
-from scipy.signal import lfilter, sosfilt
+import scipy
 
 from tactus._biquad import coefficients
 
@@ -71,7 +71,7 @@ def k_weighting(sample_rate: int) -> np.ndarray:
 
 
 def sample_power(audio: np.ndarray, sample_rate: int, *, weighted: bool) -> np.ndarray:
-    x = sosfilt(k_weighting(sample_rate), audio, axis=0) if weighted else audio
+    x = scipy.signal.sosfilt(k_weighting(sample_rate), audio, axis=0) if weighted else audio
     with np.errstate(over="ignore", invalid="ignore"):
         if weighted:
             weights = np.asarray([1, 1, 1, 1.41, 1.41])[: x.shape[1]]
@@ -193,7 +193,7 @@ def integrated_loudness(audio, sample_rate):
         ("highpass", 38.0, 0.5, 0.0),
     ]:
         sos = coefficients(sample_rate, kind, frequency, q, gain)
-        x = lfilter(sos[:3], sos[3:], x, axis=0)
+        x = scipy.signal.lfilter(sos[:3], sos[3:], x, axis=0)
     count = int(np.round((len(x) / sample_rate - 0.4) / (0.4 * 0.25))) + 1
     powers = np.empty((count, x.shape[1]))
     with np.errstate(over="ignore", invalid="ignore"):

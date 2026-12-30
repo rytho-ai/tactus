@@ -268,7 +268,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
     library_run.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to run.py")
     analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
-        # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
+        # Building help inspects every measurement. Keep SciPy submodules lazy in the catalog.
         from .analyze import audio_files, measure
         from .listen import CATEGORIES
         from .listen._image import SUPPORTED as IMAGE_ANALYSES

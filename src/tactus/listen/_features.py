@@ -13,9 +13,7 @@ from __future__ import annotations
 import warnings
 
 import numpy as np
-from scipy.fft import rfft
-from scipy.signal import get_window
-from scipy.sparse import csr_matrix
+import scipy
 
 from ._acceleration import fft_workers
 
@@ -53,7 +51,7 @@ def _frames(x: np.ndarray, n_fft: int, hop: int):
     _validate_frames(n_fft, hop)
     padded = np.pad(x, (n_fft // 2, n_fft // 2))
     frames = np.lib.stride_tricks.sliding_window_view(padded, n_fft)[::hop]
-    window = get_window("hann", n_fft, fftbins=True)
+    window = scipy.signal.get_window("hann", n_fft, fftbins=True)
     return frames, window
 
 
@@ -62,7 +60,7 @@ def power_spectrum(x: np.ndarray, n_fft: int, hop: int) -> np.ndarray:
     power = np.empty((n_fft // 2 + 1, len(frames)), order="F")
     chunk = max(1, (1 << 20) // n_fft)
     for first in range(0, len(frames), chunk):
-        transformed = rfft(frames[first : first + chunk] * window, axis=1)
+        transformed = scipy.fft.rfft(frames[first : first + chunk] * window, axis=1)
         power[:, first : first + chunk] = (np.abs(transformed) ** 2).T
     if not np.isfinite(power).all():
         raise ValueError("audio magnitude is too large for finite spectral power")
@@ -73,9 +71,9 @@ def _project_bands(x, n_fft, hop, weights, *, power):
     """Project bounded FFT chunks using only nonzero triangular coefficients."""
     _validate_frames(n_fft, hop)
     count = 1 + len(x) // hop
-    window = get_window("hann", n_fft, fftbins=True)
+    window = scipy.signal.get_window("hann", n_fft, fftbins=True)
     # Promote AFTER filter construction, preserving the Mel float32 rounding steps.
-    sparse = csr_matrix(weights.astype(np.float64))
+    sparse = scipy.sparse.csr_matrix(weights.astype(np.float64))
     result = np.empty((weights.shape[0], count), order="F")
     chunk = max(1, (1 << 20) // n_fft)
     for first in range(0, count, chunk):
@@ -87,7 +85,7 @@ def _project_bands(x, n_fft, hop, weights, *, power):
         if left < 0 or right > len(x):
             segment = np.pad(segment, (max(0, -left), max(0, right - len(x))))
         frames = np.lib.stride_tricks.sliding_window_view(segment, n_fft)[::hop]
-        magnitudes = np.abs(rfft(frames * window, axis=1, workers=fft_workers(count * n_fft)))
+        magnitudes = np.abs(scipy.fft.rfft(frames * window, axis=1, workers=fft_workers(count * n_fft)))
         if power:
             np.square(magnitudes, out=magnitudes)
         # Check all bins, including those outside the selected frequency range.

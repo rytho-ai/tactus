@@ -30,8 +30,7 @@ from functools import wraps
 from typing import Any
 
 import numpy as np
-from scipy.linalg import solve_toeplitz
-from scipy.signal import butter, lfilter, sosfiltfilt
+import scipy
 
 from ..timing import frame_of
 from . import _level as _windows
@@ -170,7 +169,7 @@ def _lpc(fit, order):
     if r[0] <= 0:
         return None
     r[0] *= 1 + 1e-9  # diagonal loading keeps nearly periodic material solvable
-    return solve_toeplitz(r[:order], r[1:])
+    return scipy.linalg.solve_toeplitz(r[:order], r[1:])
 
 
 _PREDICTED = 1  # samples predicted past the boundary
@@ -188,10 +187,10 @@ def _residual_ratio(pre, post, order, fit_n):
     if a is None:  # digital silence: it predicts silence, so any sample past it is the error
         return 20 * math.log10(max(float(np.max(np.abs(post[:_PREDICTED]))), _FLOOR) / _FLOOR)
     inverse = np.concatenate(([1.0], -a))
-    inside = lfilter(inverse, 1, fit)[order:]
+    inside = scipy.signal.lfilter(inverse, 1, fit)[order:]
     sigma = max(math.sqrt(float(np.mean(np.square(inside)))), _FLOOR)
     across = np.concatenate((fit[-order:], post[:_PREDICTED]))
-    error = float(np.max(np.abs(lfilter(inverse, 1, across)[order:])))
+    error = float(np.max(np.abs(scipy.signal.lfilter(inverse, 1, across)[order:])))
     return 20 * math.log10(max(error, _FLOOR) / sigma)
 
 
@@ -218,7 +217,7 @@ def _seam(pre, post, *, window_n, click_n, order, fit_n, sos):
     c = min(click_n, len(pre), len(post))
     local = np.concatenate((pre, post))
     if len(local) > 30:
-        filtered = sosfiltfilt(sos, local, axis=0)
+        filtered = scipy.signal.sosfiltfilt(sos, local, axis=0)
         hf = float(np.mean(np.square(filtered[len(pre) - c : len(pre) + c])))
     return {
         "window_samples": w,
@@ -375,7 +374,7 @@ def seams(
     window_n = max(1, round(window_s * rate))
     click_n = max(1, round(click_window_s * rate))
     fit_n = max(1, round(lpc_fit_s * rate))
-    sos = butter(4, hf_hz, btype="highpass", fs=rate, output="sos")
+    sos = scipy.signal.butter(4, hf_hz, btype="highpass", fs=rate, output="sos")
     context_n = max(window_n, fit_n, 3 * click_n)
     options = {
         "window_n": window_n, "click_n": click_n, "order": order, "fit_n": fit_n, "sos": sos
@@ -397,7 +396,7 @@ def seams(
         energies = [r["hf_energy"] for r in references if r["hf_energy"] is not None]
         baseline, baseline_name = (float(np.median(energies)) if energies else None), "references"
     elif joins:
-        filtered = sosfiltfilt(sos, x, axis=0) if len(x) > 30 else None
+        filtered = scipy.signal.sosfiltfilt(sos, x, axis=0) if len(x) > 30 else None
         centres = np.arange(click_n, len(x) - click_n + 1, max(1, round(0.05 * rate)))
         if filtered is not None and len(centres):
             power = np.mean(np.square(filtered), axis=1)

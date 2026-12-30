@@ -552,3 +552,35 @@ assert first is importlib.import_module("tactus.listen")
         ],
         check=True,
     )
+
+
+@pytest.mark.parametrize("args", [
+    ["listen", "--help"],
+    ["analyze", "level", "rms", "--help"],
+    ["listen", "mix", "panning", "stereo.wav"],
+])
+def test_listen_discovery_and_simple_measurements_skip_heavy_imports(tmp_path, args):
+    import soundfile as sf
+
+    sf.write(tmp_path / "stereo.wav", [[0.5, 0.25], [-0.5, -0.25]], 48000)
+    # A fresh process distinguishes CLI startup from modules loaded by other tests.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from tactus.cli import main
+
+try:
+    status = main(sys.argv[1:])
+except SystemExit as exc:
+    status = exc.code
+assert status == 0
+assert not {"scipy.signal", "scipy.fft", "numba"} & sys.modules.keys()
+""",
+            *args,
+        ],
+        cwd=tmp_path,
+        check=True,
+    )

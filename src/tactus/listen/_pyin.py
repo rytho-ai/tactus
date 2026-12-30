@@ -13,9 +13,7 @@ Reads: numpy · scipy.fft/special
 from __future__ import annotations
 
 import numpy as np
-from scipy.fft import irfft, next_fast_len, rfft
-from scipy.signal.windows import triang
-from scipy.special import betainc
+import scipy
 
 _N_THRESHOLDS = 100
 _BETA = (2.0, 18.0)
@@ -48,7 +46,7 @@ def pyin(
     n_frames = 1 + (len(padded) - frame_length) // hop
 
     thresholds = np.linspace(0.0, 1.0, _N_THRESHOLDS + 1)
-    beta_probs = np.diff(betainc(_BETA[0], _BETA[1], thresholds))
+    beta_probs = np.diff(scipy.special.betainc(_BETA[0], _BETA[1], thresholds))
     below_mass = np.concatenate([[0.0], np.cumsum(beta_probs)])
 
     candidates: list[tuple[np.ndarray, np.ndarray]] = []
@@ -83,9 +81,9 @@ def pyin(
 def _normalised_difference(frames: np.ndarray, min_period: int, max_period: int) -> np.ndarray:
     """Cumulative mean normalised difference, shape (frames, max_period - min_period + 1)."""
     length = frames.shape[1]
-    size = next_fast_len(2 * length - 1, real=True)
-    power = np.abs(rfft(frames, n=size, axis=1)) ** 2
-    acf = irfft(power, n=size, axis=1)[:, : max_period + 1]
+    size = scipy.fft.next_fast_len(2 * length - 1, real=True)
+    power = np.abs(scipy.fft.rfft(frames, n=size, axis=1)) ** 2
+    acf = scipy.fft.irfft(power, n=size, axis=1)[:, : max_period + 1]
     energy = np.cumsum(np.square(frames), axis=1)
     diff = np.zeros((frames.shape[0], max_period + 1))
     diff[:, 1:] = 2 * (acf[:, :1] - acf[:, 1:]) - energy[:, :max_period]
@@ -161,7 +159,7 @@ def _frame_candidates(prob, shift, sample_rate, min_period, fmin, n_bins, per_se
 def _band(n: int, width: int) -> np.ndarray:
     """Row-normalised triangular pitch transition as (n, width) with column d = target - source + half."""
     half = width // 2
-    tri = triang(width)
+    tri = scipy.signal.windows.triang(width)
     band = np.zeros((n, 2 * half + 1))
     start = (n - width) // 2
     for i in range(n):

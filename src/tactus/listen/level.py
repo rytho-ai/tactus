@@ -25,7 +25,7 @@ import math
 from typing import Any, TypedDict
 
 import numpy as np
-from scipy.signal import resample_poly
+import scipy
 
 from . import _level as _windows
 from ._revision import revision as _revision
@@ -60,7 +60,7 @@ def _sample_peak_dbfs(audio: np.ndarray) -> float:
 
 def _true_peak_dbtp(audio: np.ndarray, sample_rate: int, factor: int) -> float:
     x = np.asarray(audio, dtype=np.float64)
-    up = resample_poly(x, factor, 1, axis=0)
+    up = scipy.signal.resample_poly(x, factor, 1, axis=0)
     peak = float(np.max(np.abs(up))) if up.size else 0.0
     return 20 * math.log10(peak) if peak > 0 else -math.inf
 

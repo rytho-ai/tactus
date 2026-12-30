@@ -9,21 +9,12 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy import signal
+import scipy
 
-from .. import process as dsp
-from ._level import window_grid
+from ._level import audio_frames, window_grid
 from ._operations import _finite
 from ._revision import revision
 from ._schema import describe
-
-
-def _input(audio, sample_rate):
-    dsp._rate(sample_rate)
-    x = dsp._audio(audio)
-    if not len(x):
-        raise ValueError("supply at least one frame")
-    return x.reshape(len(x), -1)
 
 
 @revision(1)
@@ -37,7 +28,7 @@ def panning(audio: np.ndarray, sample_rate: int) -> dict:
     side_share (fraction) is side power divided by mid plus side power.
     All three are null on silence.
     """
-    x = _input(audio, sample_rate)
+    x = audio_frames(audio, sample_rate)
     if x.shape[1] > 2:
         raise ValueError("panning requires mono or stereo")
     peak = np.max(np.abs(x))
@@ -90,7 +81,7 @@ def band_power_curve(
     window_samples (samples) defaults to the entire input and hop_samples
     (samples) defaults to the window. No padding or partial windows.
     """
-    x = _input(audio, sample_rate)
+    x = audio_frames(audio, sample_rate)
     return _power_grid(x, sample_rate, splits_hz, window_s, hop_s)
 
 
@@ -139,7 +130,7 @@ def band_side_share_curve(
     starts_s (seconds) and edges_hz (Hz) follow band_power_curve. window_samples
     (samples) defaults to the whole clip and hop_samples (samples) to one window.
     """
-    x = _input(audio, sample_rate)
+    x = audio_frames(audio, sample_rate)
     if x.shape[1] > 2:
         raise ValueError("band_side_share_curve requires mono or stereo")
     if not _finite(floor) or floor < 0:
@@ -158,7 +149,7 @@ def band_side_share_curve(
 
 
 def _bands(audio, sample_rate, splits_hz):
-    x = _input(audio, sample_rate)
+    x = audio_frames(audio, sample_rate)
     edges = _band_edges(sample_rate, splits_hz)
     # Sum channel powers in bounded, non-overlapping blocks. The final partial
     # block is zero-padded to the same frequency grid, so Parseval weights match.
@@ -274,7 +265,7 @@ def gammatone_filterbank(
     final window. rms (linear amplitude, bands by windows) uses causal filters
     starting at rest, without delay compensation or trailing ring-out.
     """
-    x = _input(audio, sample_rate)
+    x = audio_frames(audio, sample_rate)
     if isinstance(bands, bool) or not isinstance(bands, (int, np.integer)) or not 2 <= bands <= 256:
         raise ValueError("bands must be an integer from 2 to 256")
     if high_hz is None:
@@ -298,15 +289,15 @@ def gammatone_filterbank(
     centers[0], centers[-1] = low_hz, high_hz
     rms = np.empty((bands, len(starts)))
     for i, hz in enumerate(centers):
-        taps, _ = signal.gammatone(
+        taps, _ = scipy.signal.gammatone(
             hz, "fir", order=4, numtaps=max(2, round(0.08 * sample_rate)), fs=sample_rate
         )
-        gain = abs(signal.freqz(taps, worN=[hz], fs=sample_rate)[1][0])
+        gain = abs(scipy.signal.freqz(taps, worN=[hz], fs=sample_rate)[1][0])
         if not 0 < gain < math.inf:
             raise ValueError("cannot normalize this gammatone band")
         power = np.zeros(len(starts))
         for channel in x.T:
-            y = signal.oaconvolve(channel, taps / gain)[: len(x)]
+            y = scipy.signal.oaconvolve(channel, taps / gain)[: len(x)]
             power += np.add.reduceat(y * y, starts)
         rms[i] = np.sqrt(power / counts / x.shape[1])
     return {

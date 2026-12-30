@@ -5,7 +5,7 @@ Adapted from librosa (ISC); see LICENSE.librosa. NumPy/SciPy only, no learned mo
 """
 
 import numpy as np
-from scipy.ndimage import maximum_filter1d
+import scipy
 
 from ._features import log_power
 
@@ -14,7 +14,7 @@ def strength(power, n_fft, hop, lag, max_size, *, compressed=False):
     if power.shape[1] <= lag:
         return np.zeros(power.shape[1])
     spectrum = power if compressed else log_power(power, relative=True)
-    reference = maximum_filter1d(spectrum, max_size, axis=0) if max_size > 1 else spectrum
+    reference = scipy.ndimage.maximum_filter1d(spectrum, max_size, axis=0) if max_size > 1 else spectrum
     # The filtered reference is owned here: reuse it instead of allocating another
     # bands-by-time matrix. With filtering disabled, protect the caller's spectrum.
     positive = reference[:, :-lag] if max_size > 1 else np.empty_like(spectrum[:, lag:])
@@ -35,7 +35,7 @@ def pick(envelope, sample_rate, hop, delta, min_interval_s, backtrack):
     wait = int(min_interval_s * sample_rate // hop)
     # Only evaluate means for local maxima. Direct local sums avoid global prefix-sum
     # cancellation and preserve the reference's boundary truncation and greedy ordering.
-    maxima = maximum_filter1d(values, pre_max + 1, origin=pre_max // 2, mode="nearest")
+    maxima = scipy.ndimage.maximum_filter1d(values, pre_max + 1, origin=pre_max // 2, mode="nearest")
     events = []
     next_frame = 0
     for frame in np.flatnonzero(values == maxima):
