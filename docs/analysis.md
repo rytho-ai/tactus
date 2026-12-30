@@ -10,6 +10,7 @@ Python functions for arrays; the author decides how the results affect the work.
 Discover categories with `tactus listen --help`, then use category/command `--help` for
 available analyses, parameters and exact definitions in the installed version.
 
+- [Listening to a passage](#listening-to-a-passage)
 - [Playable listening views](#playable-listening-views)
 - [Custom listening views](#custom-listening-views)
 - [One-shot note candidates](#one-shot-note-candidates)
@@ -86,6 +87,37 @@ acoustic boundary guarantees. See the [WSTAG example](../examples/audio-models/R
 The checkout binds Torch, TorchAudio and its explicit TorchVision dependency to CPU
 wheels on Linux/Windows. Individual works own their uv source/index configuration.
 New works remain plain Tactus unless models are explicitly requested.
+
+## Listening to a passage
+
+Use `listen.audition` to prepare a self-contained WAV for a player or an audio
+input. Your host handles playback or delivery. The function returns bytes in
+memory and writes no files.
+
+```python
+from tactus import listen
+
+clip = listen.audition("mix.wav", range=[13, 15])
+drums = listen.audition("runs/a", output="drums", range=[13, 15])
+sides = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
+```
+
+- For a sound file, Tactus reads the selected frames at the file's sample rate.
+- For a run or saved excerpt, specify one published `output`. Each call verifies
+  all published outputs before slicing. Use `export.excerpt` to save a passage
+  with its source record.
+- For a NumPy array, pass the sample rate in Hz. Use frames first, mono or
+  stereo, with full scale at ±1. Apply [views](#playable-listening-views) before
+  encoding. For an A/B comparison, prepare each version with the same range.
+
+The default is the whole source. Times in `range=[start, end]` are seconds
+rounded to the nearest frame, with half ties going to the later frame. The end
+is exclusive and stops at the source length. Use `[start, None]` to hear the
+rest. Empty selections raise `ValueError`.
+
+The output preserves rate and channel count, with no normalization. PCM24
+encoding clips peaks outside full scale. Measure the original signal for
+headroom. For a byte-identical copy of an entire WAV, use `path.read_bytes()`.
 
 ## Playable listening views
 

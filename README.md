@@ -147,6 +147,16 @@ original arrays for lossless export and reuse; their disk use can be substantial
 
 ## Listen with measurements and models
 
+[Prepare a passage](docs/analysis.md#listening-to-a-passage) from a sound file,
+a published run or a NumPy array. `listen.audition` returns PCM24 WAV bytes for
+your player or audio input.
+
+```python
+from tactus import listen
+
+clip = listen.audition("mix.wav", range=[13, 15])
+```
+
 Use `tactus.listen.views` to hear a passage from a different perspective. For example,
 listen to the low end shared by the left and right channels:
 

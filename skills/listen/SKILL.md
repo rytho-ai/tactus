@@ -13,6 +13,24 @@ or [serve](../serve/SKILL.md) for live render requests.
 
 When audio is available, listen to the relevant passage first. Use measurements to verify a specific observation. Keep measured values distinct from judgments about the music.
 
+## Hear a passage
+
+Pass the WAV bytes from `listen.audition` to the host's audio input.
+Listen before describing what you heard. A file path or a successful
+encode alone gives no listening evidence. If the host cannot receive audio,
+say so and label any measurements separately.
+
+```python
+from tactus import listen
+
+clip = listen.audition("mix.wav", range=[13, 15])
+drums = listen.audition("runs/a", output="drums", range=[13, 15])
+side = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
+```
+
+For A/B, send each revision separately with the same interval in seconds.
+Use `export.excerpt` to keep a verified passage and its source record.
+
 ## Choose the evidence
 
 Start with a passage, a question and a comparison. Keep the input intact.

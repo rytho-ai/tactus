@@ -9,6 +9,7 @@ from importlib import import_module
 _MODULES = ("level", "mix", "pitch", "rhythm", "join", "spectral", "schema", "models", "views")
 _EXPORTS = {
     "CATEGORIES": "_catalog",
+    "audition": "_audition",
     "image": "_image",
     "band_power_curve": "mix",
     "column_stats": "_operations",
@@ -19,9 +20,9 @@ _EXPORTS = {
     "power_ratio_db": "_operations",
 }
 __all__ = [
-    "CATEGORIES", "band_power_curve", "column_stats", "compare", "event_reduce", "frequency_quantiles", "image",
-    "join", "level", "mean_spectrum", "mix", "models", "pitch", "power_ratio_db",
-    "rhythm", "schema", "spectral", "views",
+    "CATEGORIES", "audition", "band_power_curve", "column_stats", "compare", "event_reduce",
+    "frequency_quantiles", "image", "join", "level", "mean_spectrum", "mix", "models", "pitch",
+    "power_ratio_db", "rhythm", "schema", "spectral", "views",
 ]
 
 

@@ -1,7 +1,7 @@
 """Slice an existing run's published outputs into a new run directory, without re-rendering.
 
-`run` renders once; this module is the single owner of selecting and slicing what a run
-already published. A slice is a plain array slice of the verified, already-published full
+Exports and in-memory auditions share range validation and frame rounding here.
+An excerpt is a plain array slice of the verified, already-published full
 outputs — no padding, fade, re-normalization or re-render — so it is sample-identical to the
 same frames of the source run even when the work's render is nondeterministic (e.g. a VST3
 instrument whose oscillator phases differ every render). Provenance is the source run itself:
@@ -117,7 +117,7 @@ def parse_outputs(raw: str) -> list[str]:
     return names
 
 
-def _resolve_range(range_: Any) -> list[float | None]:
+def resolve_range(range_: Any) -> list[float | None]:
     """Request-phase shape/value validation for ``range``; the single owner of this rule."""
     if not isinstance(range_, (list, tuple)) or len(range_) != 2:
         raise ValueError("range must be [start_seconds, end_seconds]")
@@ -138,6 +138,12 @@ def _resolve_range(range_: Any) -> list[float | None]:
     if end is not None and end <= start:
         raise ValueError("range end must be greater than start")
     return [float(start), float(end) if end is not None else None]
+
+
+def frame_bounds(seconds: list[float | None], rate: int) -> tuple[int, int | None]:
+    """Map a validated listening or export interval to half-open frame bounds."""
+    start, end = seconds
+    return frame_of(start, rate), None if end is None else frame_of(end, rate)
 
 
 def _resolve_outputs(outputs_: Any) -> list[str]:
@@ -175,8 +181,7 @@ def _select_and_slice(
         selected = dict(outputs)
 
     start_seconds, end_seconds = range_spec
-    start_frame = frame_of(start_seconds, rate)
-    end_frame = frame_of(end_seconds, rate) if end_seconds is not None else None
+    start_frame, end_frame = frame_bounds(range_spec, rate)
     sliced: dict[str, np.ndarray] = {}
     source_frames: dict[str, int] = {}
     omitted: list[str] = []
@@ -256,7 +261,7 @@ def excerpt(
             if range is not None or beats is None or beat_grid is None:
                 raise ValueError("supply either range or both beat_grid and beats")
             range, beat_record = _beat_range(beat_grid, beats)
-        range = _resolve_range(range)
+        range = resolve_range(range)
         outputs = _resolve_outputs(outputs) if outputs is not None else None
     except (ValueError, TypeError, OSError, RecursionError) as exc:
         raise RunError("invalid_request", "request", str(exc)) from exc

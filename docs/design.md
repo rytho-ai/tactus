@@ -429,6 +429,8 @@ Audio handoff 明確處理 sample rate、channel layout、dtype 與 output encod
 
 **接受候選：**由作者或 Agent 自己完成：把參數值寫回 `render` 預設值、重跑，再用 Git commit。之前先比對候選 receipt 的 `git.commit` 與 `source_files` 是否仍是目前的 source；若 source 已經移動，聽者選中的版本已不存在，必須告知聽者，並在目前的 source 上重跑、取得重新確認。Tactus 不提供 `tactus accept` 之類的 guarded promotion，因為對照 probe 顯示清楚的指引就足以讓 fresh Agent 正確處理 source 移動。結構性的修改在 Git branch／worktree 上試，接受時用 Git 合併。
 
+**記憶體試聽：**`listen.audition` 將音檔、已發布的指定輸出或陣列轉為完整的 PCM24 WAV bytes，交由呼叫端播放或傳送。它與 `export.excerpt` 共用時間邊界與來源驗證，沿用發布時的量化與削波規則。需要保留來源紀錄時使用 `export.excerpt`；調整監聽內容時先用 `listen.views` 處理陣列。
+
 **區段試聽：**`tactus excerpt RUN_DIR --range START:END [--outputs a,b] --out NEW_DIR` 先驗證既有 run 的輸出，再剪下指定區段，不重新 render。即使作品用到每次 render 都不同的插件（如 OB-Xf），片段仍與聽者手上的那次候選 sample 完全一致；重新 render 再剪、或作品自行把 `render` 切成視窗，都會因外掛隨機性、處理狀態、loop 相位與整體 mix 處理而與成品不同，因此不提供 `run --range`。邊界硬切，不加 fade、pre-roll 或 tail。Excerpt 的 manifest 記錄 range、每個輸出的原始長度，以及來源 run 與其 manifest hash，不另外產生 receipt。公開名稱維持 `excerpt`，避免與 Python 內建 `slice` 混淆。
 
 Excerpt 也能以 `--beat-grid beats.json --beats 9:17` 選擇已採用拍點：拍點編號從 1 開始、結尾不包含（9:17 是第 9 到第 17 個拍點之間的八拍），以成品起點為時間原點，不自動分析、推斷小節或外推缺失拍點；manifest 保存完整採用陣列、JSON 檔案 hash 與換算後的秒數／frames。自由擷取、重組或處理陣列由作品的 Python／NumPy 表達，需要 CLI 入口時使用自訂 export。只計算部分區段的加速版本，要等實測等待時間證明需要、並能證明輸出一致後再做。見 [Listening to part of a run](../skills/references/runtime.md#listening-to-part-of-a-run)。
