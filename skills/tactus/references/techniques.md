@@ -6,15 +6,15 @@ synthesis in any proportion.
 
 | Technique | What you do | Reach for it when | Uses |
 |---|---|---|---|
-| Sample as instrument | Play one recorded note or sound at many pitches, with your own envelope and a sustain loop | A synthesized voice sounds plain; you want the timbre of a real piano, voice, bell or found sound carrying a melody or chords | [`devices.sampler`](devices.md) |
-| One-shot kit | Build drums and accents from single recorded hits, tuned, shaped and layered | Percussion needs weight and realism | [`devices.pads`](devices.md), `devices.steps` |
+| Sample as instrument | Play one recorded note or sound at many pitches, with your own envelope and a sustain loop | A synthesized voice sounds plain; you want the timbre of a real piano, voice, bell or found sound carrying a melody or chords | [`instruments.sampler`](devices.md) |
+| One-shot kit | Build drums and accents from single recorded hits, tuned, shaped and layered | Percussion needs weight and realism | [`instruments.pads`](devices.md), [`timing.steps`](devices.md) |
 | Chop and rearrange | Slice a loop or phrase and trigger the slices in a new order and rhythm: repeat one, skip some, change the ending | A source has character you want to keep while making the phrase your own | `pads.slices`, `pads.play` with `choke` |
-| Loop as a bed, then vary | Run a loop at its tempo and edit it across the form: filter, drop out, retrigger its first beat, let its tail ring | You need texture or harmony that evolves with the sections | `pads.play`, [`dsp`](dsp.md) |
+| Loop as a bed, then vary | Run a loop at its tempo and edit it across the form: filter, drop out, retrigger its first beat, let its tail ring | You need texture or harmony that evolves with the sections | `pads.play`, [`process`](dsp.md) |
 | Resample your own output | Render a part, then treat the render as new material: pitch it, reverse it, slice it, granulate it | Transitions, fills and textures should belong to this piece | Any device on your own arrays |
 | Texture from anything | Stretch, granulate or freeze a short recording into pads, risers and atmospheres | A section needs air or motion without a new melodic idea | [`synth.grains`](synth.md), `process.spectral` |
-| Layer recorded with synthesized | Put a sample's attack on a synthesized body, or a synthesized sub under a recorded bass | Each source lacks what the other has | `sampler`, `synth`, `dsp` |
+| Layer recorded with synthesized | Put a sample's attack on a synthesized body, or a synthesized sub under a recorded bass | Each source lacks what the other has | `sampler`, `synth`, `process` |
 | Section transitions and scenes | Replace only the short window before a downbeat with a move (stutter, reverse, brake, crush) punched in without moving time; colour a span with a filter, chorus and room, echo throw or wow | A form needs hand-made turns between sections and sections that sound different from one another | `timing.punch`, `process.varispeed`, `process.crush`, `process.svf`, `process.delay`; [example](../../examples/transitions.py) |
-| Step-sequenced pattern | Write rhythm as a grid with accents and swing | A part is a repeating figure best seen as steps | `devices.steps`, `timing.euclid` |
+| Step-sequenced pattern | Write rhythm as a grid with accents and swing | A part is a repeating figure best seen as steps | `timing.steps`, `timing.euclid` |
 
 ## Working with material you cannot hear
 

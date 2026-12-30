@@ -1,10 +1,10 @@
 """Resolve production inputs (pinned files, external executables) with a run-scoped record.
 
 `material` takes a `"sha256:<hex>"` file reference or a `"tree:sha256:<hex>"` folder
-reference (see `inputs.tree`) and returns a verified path into the shared pool
-(`inputs.pool`); `tool` takes a name, a file path, or a folder path (a plugin bundle)
+reference (see `_inputs.tree`) and returns a verified path into the shared pool
+(`_inputs.pool`); `tool` takes a name, a file path, or a folder path (a plugin bundle)
 and returns a verified, resolved path, hashing whatever it finds — a single file's
-bytes, or a folder's whole tree via `inputs.tree`. Both append to a process-local
+bytes, or a folder's whole tree via `_inputs.tree`. Both append to a process-local
 record that `run.py` reads after render returns, so a receipt can attribute every
 input a work actually resolved, in the order it resolved them, without either function
 needing to know it is running inside a receipted run. Calling `material` or `tool`
@@ -218,7 +218,7 @@ def tool(name_or_path: str) -> Path:
     """Resolve an executable by name (via PATH), a file path, or a folder (bundle) path.
 
     Hashes whatever it finds: a single file's bytes, or a folder's whole tree via
-    `inputs.tree`. Records `kind: "file"` or `kind: "tree"` accordingly, and returns the
+    `_inputs.tree`. Records `kind: "file"` or `kind: "tree"` accordingly, and returns the
     resolved path unchanged — a folder tool returns the folder, so
     `pedalboard.load_plugin(tool(".../Name.vst3"))` is one step.
     """

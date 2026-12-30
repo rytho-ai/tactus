@@ -689,6 +689,22 @@ stretching and reproducibility caveats, including clipping that the run report c
 
 ## Run results
 
+For measurements, pass the run directory directly to `tactus listen level rms runs/a`.
+For playback, resolve the WAV by output name. Filenames include a content hash.
+
+```python
+import json
+from pathlib import Path
+
+run = Path("runs/a")
+manifest = json.loads((run / "manifest.json").read_text())
+mix_wav = run / manifest["outputs"]["mix"]["file"]
+```
+
+To continue working with the original arrays, [pin the run and use
+`tactus.sources.load_render`](#reuse-saved-render-outputs). Pass the material reference returned by
+`tactus material add`.
+
 `tactus run --brief` prints `{status, run, manifest, receipt, outputs: count, peak_dbfs (the
 loudest output), clipped: [names], render_bytes}` plus `map`, `takes` and `source_changed`
 when present, for works with many outputs. Without it, success prints `{"status": "ok", "outputs": {name: wav_path}, "manifest": path, "receipt":

@@ -10,7 +10,7 @@ identities live in _source. RunError and parse_params remain available here.
 A worker loads the work (`_load`: inventory, Git record, take snapshot, import) and then
 renders one request (`_render`); a resident service (serve.py) keeps one load for many.
 
-Reads: _contracts · _source · inputs · stage · takes/render_store · store/revision
+Reads: _contracts · _source · _inputs · _stage · takes/render_store · store/revision
 """
 
 from __future__ import annotations
@@ -98,7 +98,7 @@ def run(
     result. Arbitrary author code is trusted, not sandboxed.
 
     `reuse=True` lets `@stage`-marked functions reuse an unchanged prior call's result
-    (see `stage.py`); without it, `@stage` is a transparent call.
+    (see `tactus.runtime.stage`); without it, `@stage` is a transparent call.
 
     `checkpoint=False` skips saving the original arrays (`render.json` and `render/`): the
     run keeps only its published PCM, as a pruned run does. The result's `render_bytes`

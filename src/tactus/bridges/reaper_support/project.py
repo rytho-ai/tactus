@@ -3,7 +3,7 @@
 Capture handles inline MIDI and ordinary file-backed takes. Collect plugin-owned
 samples/IRs separately as materials/tools. Wrapped (section/reverse) sources and
 subprojects need a work-authored capture recipe; they are rejected explicitly.
-Reads: packaged project.lua; inputs.material/tool; audio.render; file hashes/copies.
+Reads: packaged project.lua; sources.material and runtime.tool; audio.render; file hashes/copies.
 """
 
 import hashlib

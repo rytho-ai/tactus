@@ -2,7 +2,7 @@
 
 Owns scratch lifetime, native render completion and WAV validation. Caller chooses
 the entire native setup, duration, rate and channels; no gain, trimming or silence
-test is applied. Reads: packaged render.lua; inputs.tool; SoundFile/NumPy.
+test is applied. Reads: packaged render.lua; runtime.tool; SoundFile/NumPy.
 """
 
 import math

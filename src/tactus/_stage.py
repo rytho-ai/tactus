@@ -12,9 +12,9 @@ an object-dtype array, a non-finite float, a non-string dict key) raises, and th
 falls back to running normally with that reason recorded. Outside a `--reuse` run
 (`_context is None`), `@stage` is a plain call — no key, no I/O, no timing.
 
-A hit replays the original call's recorded materials/tools (`inputs._replay`) after
-re-verifying every recorded tool (`inputs._tool_matches`); a miss (or nested stage call)
-records and stores its own capture frame (`inputs._begin_capture`/`_end_capture`), so a
+A hit replays the original call's recorded materials/tools (`_inputs._replay`) after
+re-verifying every recorded tool (`_inputs._tool_matches`); a miss (or nested stage call)
+records and stores its own capture frame (`_inputs._begin_capture`/`_end_capture`), so a
 reused outer stage's replayed frame already covers calls its never-re-executed inner
 stages would have made. Storage is `$TACTUS_POOL/stages/<key>/`: `entry.json` (the
 result's tagged structure, plus the captured materials/tools) beside `arr-<n>.npy` files

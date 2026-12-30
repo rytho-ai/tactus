@@ -22,7 +22,7 @@ piano = instruments.piano(
 `piano(notes, sample_rate, *, frames, seed, family="grand", parameters=None,
 pedal=(), soft_pedal=(), tail_s=8.0, tail_fade_s=0.25)` returns `(frames, 2)`.
 Sample rate is an integer >=8000. Notes are `(start_s, pitch, duration_s, velocity)`
-tuples, as in `devices.sampler`: nonnegative start, positive duration, MIDI pitch
+tuples, as in `instruments.sampler`: nonnegative start, positive duration, MIDI pitch
 21..108 (fractions allowed), velocity 0..1. Velocity zero is silent. The fundamental
 must lie below 0.45 * sample_rate. Onsets and durations round to nearest frames,
 half up. Notes overlap without automatic stealing; frames cuts the delivery.

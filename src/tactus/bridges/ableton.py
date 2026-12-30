@@ -2,7 +2,7 @@
 
 Transport, completion, errors, fresh reads and guarded selected-note edits belong here.
 Work-authored code owns musical values and Max/VST operations. Live state is external input.
-Reads: standalone Remote Script's local JSON queue; shared finite JSON; inputs.tool.
+Reads: standalone Remote Script's local JSON queue; shared finite JSON; runtime.tool.
 """
 
 from __future__ import annotations

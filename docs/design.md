@@ -286,7 +286,7 @@ Temporal abstraction 把 placement、repetition、時間變換與 automation 展
 
 ## Pattern：選用的局部規律工具
 
-Tactus 不提供 Pattern 型別或必要的編排模型；週期規律以原生 Python 加 `tactus.timing` 表達，共用 `timing.euclid` 與 `timing.cycle` 兩個慣例。Step sequencing 以可選的 device（`devices.steps`）提供：它只把格子轉成普通的事件 tuple，目的是讓這種做法看得見，不是減少錯誤。
+Tactus 不提供 Pattern 型別或必要的編排模型；週期規律以原生 Python 加 `tactus.timing` 表達，共用 `timing.euclid` 與 `timing.cycle` 兩個慣例。Step sequencing 以可選的 device（`timing.steps`）提供：它只把格子轉成普通的事件 tuple，目的是讓這種做法看得見，不是減少錯誤。
 
 Pattern 指可命名、組合與重用的規律，例如 cycle、phase、Euclidean distribution、polymeter、rotation、reverse 與週期性 transformation。一次性的 fill、section 選擇與音樂例外留在 Python；例外本身形成作品要保留的週期時，才值得用 Pattern 表達。方向是把局部 Pattern 展開成普通事件，再與手寫 Python 或其他 generator 產生的事件使用同樣的時間與 placement 能力，下游不必因事件來源不同而採用不同編排模型。
 
@@ -476,7 +476,7 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 
 **One-shot 的音名候選：**`spectral note_candidates` 針對使用者選定的穩定片段，將既有 spectral peaks 標成音名／八度、fractional MIDI 與 cents，記錄實際起訖時間，供確認後填入 sampler root。候選依頻譜峰值排序，不選根音、不回報虛構的信心分數；較強的第二泛音不能直接變成 root。這省掉頻率換算與切片腳本，但不取代缺失基頻、疊層音或音高漂移的判斷。見 [量測指令](analysis.md#one-shot-note-candidates)。
 
-**音高量測：**`listen.analysis.pitch` 提供單音 `pyin`、已知音符的 `note_check` 與指定音級集合的 `pitch_class_fit`。
+**音高量測：**`listen.pitch` 提供單音 `pyin`、已知音符的 `note_check` 與指定音級集合的 `pitch_class_fit`。
 這些回傳觀察，不能把單音估計當成多音轉譜或品質保證；`pyin` 在強泛音／次八度疊層仍可能錯八度。
 Python 使用 `tactus.listen`，CLI 使用 `tactus listen`，保留 `tactus analyze` 別名。
 

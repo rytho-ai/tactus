@@ -25,7 +25,7 @@ def piano(
 ) -> np.ndarray:
     """Modelled acoustic piano: `(frames, 2)` float64 from `(start_s, pitch, duration_s, velocity)` tuples, retaining headroom.
 
-    Notes are `(start_s, pitch, duration_s, velocity)` tuples, like devices.sampler;
+    Notes are `(start_s, pitch, duration_s, velocity)` tuples, like instruments.sampler;
     MIDI pitches 21..108 may be fractional, velocity 0..1 (zero is silent).
     Seed is an explicit string; each input note index derives its own strike seed.
     Pedal lanes are chronological `(time_s, 'up'|'half'|'down')` tuples. Sustain

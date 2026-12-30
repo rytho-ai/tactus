@@ -19,7 +19,7 @@ dB reference for the original five measurements: 0 dB = the power of a full-scal
 (amplitude 1.0) sine wave, i.e. mean-square 0.5. The owned feature functions `mel`,
 `chroma` and `mfcc` have their own units, documented individually, and return NumPy
 arrays for Python; STFT also returns its matrix directly. The CLI saves matrix arrays
-as attachments with `--out DIR`; analysis.image adds an optional SVG view.
+as attachments with `--out DIR`; listen.image adds an optional SVG view.
 
 Large STFT inputs use bounded SciPy chunks; STFT/Mel share a native FFT worker policy.
 
@@ -459,7 +459,7 @@ def stft(
     `level_db` is power in dB relative to a full-scale sine (see module docstring), computed
     from the STFT magnitude as `|X|^2` scaled so a full-scale sine bin reads ~0 dB.
 
-    Returns NumPy arrays directly; use analysis.image(result) for an SVG view. The CLI
+    Returns NumPy arrays directly; use listen.image(result) for an SVG view. The CLI
     requires --out DIR for arrays and accepts --image to save both views. Silence remains
     -inf in the numeric matrix. Channels are summed; short inputs are zero-padded to keep
     the requested FFT size. Frames include the final padded hop, possibly past duration_s.

@@ -18,7 +18,7 @@ two-pole modal resonators with T60 decay (Csound mode, SC Ringz/Klank),
 Karplus-Strong with a first-order allpass tuning stage (Jaffe-Smith; Csound pluck,
 SC Pluck), and windowed-grain overlap-add (Csound partikkel, SC GrainBuf).
 
-Reads: numpy · scipy.signal.lfilter · dsp validation · timing.frame_of ·
+Reads: numpy · scipy.signal.lfilter · process validation · timing.frame_of ·
 _synth_kernels.karplus_strong/overlap_grains
 """
 

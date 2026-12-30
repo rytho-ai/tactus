@@ -141,7 +141,7 @@ def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarra
     """Read at a positive speed ratio with pitch following speed, keeping the output length.
 
     Slow rates play a prefix. Fast rates leave silence after the last source frame
-    and can alias. Uses dsp.varispeed's float32 linear interpolation.
+    and can alias. Uses process.varispeed's float32 linear interpolation.
     """
     dsp._rate(sample_rate)
     x = dsp._audio(audio)

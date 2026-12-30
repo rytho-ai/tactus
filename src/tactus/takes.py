@@ -5,7 +5,7 @@ bundle into the ordinary input pool; playback records that material without reso
 its historical tools. Source refs, rather than a mutable registry, choose the take.
 Source snapshots are ZIP bytes, so archived Python does not join later source inventories.
 
-Reads: inputs.material/pool/tree · store.validate_name · numpy (pickle disabled)
+Reads: _inputs.material/pool/tree · store.validate_name · numpy (pickle disabled)
 """
 
 from __future__ import annotations

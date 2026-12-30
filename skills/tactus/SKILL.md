@@ -8,7 +8,9 @@ description: Use Tactus to create, revise, render and deliver music in Python, w
 Start with the user's musical goal. For an existing work, read its entry point and
 the relevant section or voice before editing. Keep the author's structure and sound
 unless the request calls for a change. For a new work, start with `tactus init`
-and a [minimal render](../examples/minimal.py). The plugin and the Python
+and a [minimal render](../examples/minimal.py). Before the first render, commit
+the source, work-local assets, `pyproject.toml` and `uv.lock` so the receipt points
+to a recoverable version. The plugin and the Python
 [runtime](../references/runtime.md#creating-a-work) install separately.
 
 ## Make the next edit easy
@@ -32,7 +34,7 @@ specialists can also be opened directly. Reading a guide requires no second comm
 | Compose, revise, run candidates or adopt a version | [Composition](references/compose.md) · [work layout](references/work-layout.md) · [adoption](references/adopt-a-candidate.md) |
 | Use the Python API, CLI, custom analysis or export | [Runtime contract](../references/runtime.md) · [commands](../references/project-commands.md) · [package guide](../references/packages.md) |
 | Spell notes, edit chord symbols or turn intervals into MIDI keys | [Music theory](references/theory.md) |
-| Design a voice, instrument or effect | [Synthesis](references/synth.md) · [instruments](references/instruments.md) · [devices](references/devices.md) · [processing](references/dsp.md) |
+| Design a voice, instrument or effect | [Synthesis](references/synth.md) · [piano](references/instruments.md) · [sampler, pads and steps](references/devices.md) · [processing](references/dsp.md) |
 | Reuse local code or samples across works | [Personal library](references/deep-modules.md#keep-a-reusable-copy) |
 | Hear a detail, measure a mix or compare sounds | [Listen](../listen/SKILL.md) · [mix measurements](../listen/references/metrics.md) · [loop checks](../listen/references/joins.md) |
 | Find, verify and pin external audio or plugins | [Resources](../resources/SKILL.md) · [samples](../resources/references/audio-sources.md) · [free VSTs](../resources/references/vst-sources.md) |
@@ -43,7 +45,11 @@ specialists can also be opened directly. Reading a guide requires no second comm
 ## Verify the change
 
 Run the work into a fresh directory, for example `tactus run song.py --out runs/a`.
-Keep the source, pinned inputs and dependency lock reproducible. Check the receipt,
-outputs and levels. Compare the same passage at matched listening gain when
-revising. Report what you heard separately from measurements and anything untested.
+Check the receipt, outputs and levels. Measure a saved run directly with
+`tactus listen level rms runs/a`. Look up WAV filenames in the
+[run manifest](../references/runtime.md#run-results). To reuse original arrays,
+[pin the run and use `tactus.sources.load_render`](../references/runtime.md#reuse-saved-render-outputs).
+
+Compare the same passage at matched listening gain when revising. Report what
+you heard separately from measurements and anything untested.
 Deliver audio from the verified run or an export derived from it.

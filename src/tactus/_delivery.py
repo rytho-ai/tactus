@@ -7,7 +7,7 @@ count and offset), `srt` writes a spans lane as subtitles, `curves` samples leve
 and the map at video-frame times. Picture aesthetics (decay, normalization, smoothing) stay
 with the work. `waveform_peaks` is the one owner of the bundle's waveform outline.
 
-Reads: listen.analysis.level · inputs.tool · store.encode_pcm24 · timemap
+Reads: listen.level · runtime.tool · store.encode_pcm24 · timing.timemap
 """
 
 from __future__ import annotations

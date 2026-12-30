@@ -10,14 +10,14 @@ Installed with the current Tactus runtime:
 
 | Tool | Useful for | Read before connecting it |
 |---|---|---|
-| `tactus.sources` | Read materials, takes and rendered audio | [Runtime](runtime.md) |
+| `tactus.sources` | Read materials, takes and rendered audio | [Load original arrays with `sources.load_render`](runtime.md#reuse-saved-render-outputs) |
 | `tactus.runtime` | Run a work, reuse stages and track external tools | [Runtime](runtime.md) |
 | `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](../tactus/references/dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
 | `tactus.plugin` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-plugin) and the MIDI/plugin notes below. |
 | `tactus.theory` | Written notes, chord symbols, scales and interval formulas | [Music theory](../tactus/references/theory.md) |
-| `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
+| `tactus.timing` | Clocks, placement, envelopes, groove and step sequencing with `timing.steps`; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
 | `tactus.listen` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [listen](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
-| `tactus.synth`, `tactus.instruments` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](../tactus/references/synth.md) and [Devices](../tactus/references/devices.md). |
+| `tactus.synth`, `tactus.instruments` | Synthesis blocks and a physical piano model; a sampler, multisample zones and pads | [Synthesis](../tactus/references/synth.md) and [Devices](../tactus/references/devices.md). |
 | `tactus.daw.reaper` | Native Lua plus shared selected-note guards, private rendering, project capture/rebuild and saved-audio handoff | [REAPER bridge](../daw/references/reaper.md): setup, explicit live state, completion and handoff. |
 | `tactus.daw.ableton` | Native Python and shared scoped reads in Live; shared selected-note/device/playback/recording/project mechanics and optional Max/visual/similarity support | [Ableton bridge](../daw/references/ableton.md): setup, explicit data, completion and native API limits. |
 | `tactus.daw.bitwig` | Native JavaScript Controller API access, scoped MIDI/device operations and real-time capture | [Bitwig bridge](../daw/references/bitwig.md): connection setup, native units, asynchronous completion and capacity limits. |
@@ -30,7 +30,7 @@ Installed with the current Tactus runtime:
 | Pedalboard (`pedalboard`) | Native effects and VST3 / macOS Audio Unit instrument/effect hosting | Channel layout, reset behavior, tails, plugin availability and parameter scales below. |
 | pytimestretch | Pitch-preserving stretch, pitch shift, marker warps and spectral textures | Duration ratio, marker units, engine availability and extreme-stretch behavior below. |
 | Mido (`mido`) | MIDI messages and files | MIDI track delta ticks versus absolute render seconds below. It does not synthesize sound. |
-| pyqmdsp | QM-DSP beat analysis | Tactus exposes beat tracking through `analysis.rhythm.beats`. Beat estimates are not downbeats or exact transient boundaries. |
+| pyqmdsp | QM-DSP beat analysis | Tactus exposes beat tracking through `listen.rhythm.beats`. Beat estimates are not downbeats or exact transient boundaries. |
 | Numba | Compile sequential numerical loops | [DSP acceleration](../tactus/references/compose.md#custom-pythonnumba-dsp--sound-design): compilation/cache cost, supported types and measured benefit. |
 
 Learned audio-model adapters are optional. Use the [model reference](../listen/references/models.md)

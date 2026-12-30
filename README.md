@@ -109,6 +109,10 @@ tactus run song.py --out runs/quiet --params '{"gain": 0.1}'
 
 Each output directory must be new. A run returns WAV paths and measurements, and saves
 a receipt describing source, parameters, materials, dependencies and declared tools.
+To find a WAV later, read its filename from the [run manifest](skills/references/runtime.md#run-results).
+To use the original arrays in another render, [pin the run and use
+`tactus.sources.load_render`](skills/references/runtime.md#reuse-saved-render-outputs).
+
 Play the WAVs with your audio tools, compare the candidates, then adopt your chosen
 parameters in the source. See the [candidate adoption workflow](skills/tactus/references/adopt-a-candidate.md).
 
