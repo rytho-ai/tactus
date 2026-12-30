@@ -102,6 +102,22 @@ drums = listen.audition("runs/a", output="drums", range=[13, 15])
 sides = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
 ```
 
+If the host accepts bytes, send `clip` as `audio/wav`. For a file-based audio
+reader such as Gemini Neon's `read_file` in Antigravity CLI (`agy`), write
+the bytes unchanged to a fresh WAV in the workspace:
+
+```python
+from tempfile import NamedTemporaryFile
+
+with NamedTemporaryFile(dir=".", suffix=".wav", delete=False) as preview:
+    preview.write(clip)
+print(preview.name)
+```
+
+Ask the reader to open the printed path as audio. The entire file is the
+selected passage, so applying the original time range again would skip audio.
+Remove the temporary file after listening.
+
 - For a sound file, Tactus reads the selected frames at the file's sample rate.
 - For a run or saved excerpt, specify one published `output`. Each call verifies
   all published outputs before slicing. Use `export.excerpt` to save a passage

@@ -15,18 +15,33 @@ When audio is available, listen to the relevant passage first. Use measurements 
 
 ## Hear a passage
 
-Pass the WAV bytes from `listen.audition` to the host's audio input.
-Listen before describing what you heard. A file path or a successful
-encode alone gives no listening evidence. If the host cannot receive audio,
-say so and label any measurements separately.
+Open a whole WAV directly when the host supports it. For a passage,
+call `listen.audition` and send its returned bytes as `audio/wav` if the
+host accepts audio directly.
+
+**File-based hosts, including Gemini Neon in Antigravity CLI (agy).**
+Run this in the work's Python environment. Choose one source and save the
+bytes unchanged in the workspace.
 
 ```python
+from tempfile import NamedTemporaryFile
 from tactus import listen
 
 clip = listen.audition("mix.wav", range=[13, 15])
-drums = listen.audition("runs/a", output="drums", range=[13, 15])
-side = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
+# For a published stem or a processed view, replace the line above:
+# clip = listen.audition("runs/a", output="drums", range=[13, 15])
+# clip = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
+
+with NamedTemporaryFile(dir=".", suffix=".wav", delete=False) as preview:
+    preview.write(clip)
+print(preview.name)
 ```
+
+Call the host's multimodal `read_file` on the printed path. Read the whole
+preview as audio. Its time starts at zero, so do not apply the range again.
+Remove only your temporary previews after listening. If the tool returns
+only text, metadata or a path, say you received no audio and keep any
+measurements separate from listening judgments.
 
 For A/B, send each revision separately with the same interval in seconds.
 Use `export.excerpt` to keep a verified passage and its source record.
