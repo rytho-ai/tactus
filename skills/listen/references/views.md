@@ -18,6 +18,10 @@ Use `highpass`, `notch`, `low_shelf` or `high_shelf` for other responses. Monito
 `left`, `right`, `mid` or `side` in both ears. Use `mono` for a channel mean. Align arrays
 before subtraction. Half speed plays only the first half, double speed ends in silence.
 
+For a side-only monitor, `views.side` sends `S = (L - R) / 2` to both ears.
+A mono fold-down still plays S. Use `(S, -S)` only to reconstruct the stereo
+side component, which cancels when summed to mono.
+
 For percussive, harmonic or attack estimates, copy [estimated_views.py](../examples/estimated_views.py)
 into the work and call its local registry, e.g. `estimates.render("attacks", mix, None, sr)`
 after `from estimated_views import estimates`. Expect leakage. Use `rhythm.onsets` for timestamps.

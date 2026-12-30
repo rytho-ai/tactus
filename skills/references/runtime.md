@@ -122,7 +122,8 @@ Install the CLI from a published Git revision as described in
 `init` pins the running Git installation’s exact source revision. Use an editable
 installation and `--tactus-path TACTUS_CHECKOUT` for deliberate local development,
 or select another published revision with `--tactus URL@REV`. Inside the work, plain
-`tactus ...` uses its locked environment.
+`tactus ...` uses its locked environment. After moving a local development work,
+[check the checkout path and lock](project-commands.md#moving-a-local-development-work).
 New works depend on plain `tactus`. Add `--models` (or use `init(models=True)`)
 to opt into learned models; `--no-models` explicitly selects the default. Model weights
 are downloaded only on explicit download/load or first inference. A work owns its uv
@@ -688,6 +689,10 @@ json.dump(lines, open("bars.json", "w"))  # then: tactus excerpt RUN --beat-grid
 stretching and reproducibility caveats, including clipping that the run report cannot see.
 
 ## Run results
+
+If you launch `tactus run` in the background, wait for exit code 0 before
+opening the returned `manifest` or `receipt`. The output directory appears
+before the files are ready.
 
 For measurements, pass the run directory directly to `tactus listen level rms runs/a`.
 For playback, resolve the WAV by output name. Filenames include a content hash.

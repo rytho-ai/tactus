@@ -114,7 +114,11 @@ def mid(audio: np.ndarray, sample_rate: int) -> np.ndarray:
 
 
 def side(audio: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Monitor (left - right)/2 in both ears. Requires stereo."""
+    """Monitor the side signal S = (left - right) / 2 from stereo input.
+
+    Both output channels carry S, so averaging them to mono preserves S.
+    A stereo side component with channels (S, -S) would cancel in mono.
+    """
     x = _stereo(audio, sample_rate)
     return _both(0.5 * x[:, 0] - 0.5 * x[:, 1])
 

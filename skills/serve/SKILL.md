@@ -28,8 +28,19 @@ For a completed render with no live requests, see [offline delivery](../tactus/r
 
 ## Exercise a local service
 
-Use a trusted work with the `tactus[serve]` extra. The built-in FastAPI service
-binds to loopback. Use a fresh output directory. With the
+In the trusted work directory, check the dependencies before starting the server:
+
+```bash
+uv run --locked python -c "import fastapi, uvicorn"
+```
+
+If the lock is stale after a move, [check the work path](../references/project-commands.md#moving-a-local-development-work).
+If either import is missing, run `uv add 'tactus[serve]'` in the work and repeat
+the check. Offline, a missing cache entry requires a prepared environment or
+a later online install. Report the missing package and keep the work isolated
+from other projects' site-packages.
+
+The service binds to loopback. Use a fresh output directory. With the
 [minimal example](../examples/minimal.py) copied into the work as `song.py`:
 
 ```bash

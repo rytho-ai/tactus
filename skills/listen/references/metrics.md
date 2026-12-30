@@ -16,6 +16,8 @@ For stereo balance and band energy, use `tactus listen mix --help`.
 Keep the category name distinct from your audio array, e.g.
 `from tactus.listen import mix as measurements`.
 Use `measurements.panning(mix, sr)["side_share"]` for the side power fraction.
+Measure the original mix. To audition the side signal in both ears, use
+`from tactus import listen` and [`listen.views.side(mix, sr)`](views.md).
 Use `measurements.tonal_balance(mix, sr, reference_audio=target)["delta_db"]` for a
 recording at the same sample rate. Name the reference and leave missing or
 negligible bands as `None`. For explicit positive weights, use `reference=` instead.

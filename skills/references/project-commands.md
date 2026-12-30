@@ -71,6 +71,17 @@ before the subcommand. File arguments remain relative to your invoking directory
 pinned to an older Tactus exposes that version's commands; update its dependency deliberately
 to adopt new commands. `uv run tactus ...` remains usable but is unnecessary for daily use.
 
+### Moving a local development work
+
+For a work created with `--tactus-path`, check that the Tactus path in
+`[tool.uv.sources]` still points to the intended checkout. Run `uv sync --locked`
+from the moved work. A change in directory depth can invalidate relative paths
+in `uv.lock` even when the checkout itself has stayed in place.
+
+If uv reports a stale lock, confirm the source path first, then run `uv lock`.
+Review `git diff -- pyproject.toml uv.lock` for unintended dependency changes
+and retry `uv sync --locked` before rendering.
+
 ## Selecting a work's environment
 
 From another directory, choose the work explicitly and keep file paths unambiguous:

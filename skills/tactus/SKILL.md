@@ -46,8 +46,9 @@ specialists can also be opened directly. Reading a guide requires no second comm
 ## Verify the change
 
 Run the work into a fresh directory, for example `tactus run song.py --out runs/a`.
-Check the receipt, outputs and levels. Measure a saved run directly with
-`tactus listen level rms runs/a`. Look up WAV filenames in the
+Wait for the command to exit successfully before reading files. The directory
+can appear while rendering. Check the receipt, outputs and levels.
+Measure the saved run with `tactus listen level rms runs/a`. Look up WAV filenames in the
 [run manifest](../references/runtime.md#run-results). To reuse original arrays,
 [pin the run and use `tactus.sources.load_render`](../references/runtime.md#reuse-saved-render-outputs).
 
