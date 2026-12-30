@@ -14,6 +14,7 @@ Installed with the current Tactus runtime:
 | `tactus.runtime` | Run a work, reuse stages and track external tools | [Runtime](runtime.md) |
 | `tactus.process` | Gain, fades, pan, filters, ducking, delays, saturation and band splitting | [DSP contracts](../tactus/references/dsp.md): whole-clip reset versus explicit biquad state; output shape and tails. |
 | `tactus.plugin` | Plugin parameters, native curves, explicit audio/MIDI buses, instrument rendering and legacy block automation | [Helpers](runtime.md#helpers-from-tactus-import-plugin) and the MIDI/plugin notes below. |
+| `tactus.theory` | Written notes, chord symbols, scales and interval formulas | [Music theory](../tactus/references/theory.md) |
 | `tactus.timing` | Optional clocks, placement, envelopes, groove and rhythmic helpers; `Clock.grid` for a map, `fit_tempo`, `warp_markers` and `fold` to fit a recording to a grid | [Musical time](runtime.md#musical-time-optional): 0-based quarter-note beats, bar numbering and rounding. |
 | `tactus.listen` | Defined level/spectral observations, beat/onset estimates and curves, and `join` measurements at seams and loop wraps | [listen](../listen/SKILL.md); installed `tactus listen ... --help` supplies definitions. |
 | `tactus.synth`, `tactus.instruments` | Synthesis blocks and a physical piano model; a sampler, multisample zones, pads and a step sequencer | [Synthesis](../tactus/references/synth.md) and [Devices](../tactus/references/devices.md). |

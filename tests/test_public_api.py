@@ -11,7 +11,7 @@ import tactus
 
 def test_public_entry_points():
     assert set(tactus.__all__) == {
-        "sources", "timing", "synth", "instruments", "process",
+        "sources", "theory", "timing", "synth", "instruments", "process",
         "plugin", "listen", "runtime", "export", "daw",
     }
     for name in tactus.__all__:
@@ -46,7 +46,8 @@ def test_retired_paths_do_not_shadow_modules(name):
 def test_lightweight_imports():
     subprocess.run([sys.executable, "-c", """
 import sys
-from tactus import listen, plugin, sources, timing
+from tactus import listen, plugin, sources, theory, timing
 assert not {"scipy.signal", "torch", "numba"} & set(sys.modules)
+assert callable(theory.Chord.parse)
 assert callable(timing.timemap.validate)
 """], check=True)

@@ -12,13 +12,13 @@ an interactive player or visuals that follow its musical time.
 The author chooses the notes, sounds, arrangement and mix. Tactus provides execution,
 audio tools and traceable results; it does not require a shared Track/Bus/Session model.
 
-**Upgrading to 0.3.0?** See the [Python migration guide](docs/migration-0.3.md) for the ten public modules and replacements for old imports.
+**Upgrading to 0.3.0?** See the [Python migration guide](docs/migration-0.3.md) for the public modules and replacements for old imports.
 
 ## What you can do
 
 | Work | Tools |
 |---|---|
-| Compose and perform | Musical clocks, swing, seeded timing/velocity variation, sample-based instruments, multisamples, pads, step sequences and physical synthesis |
+| Compose and perform | [Chord symbols, scales and spelled intervals](skills/tactus/references/theory.md), musical clocks, swing, seeded timing/velocity variation, sample-based instruments, multisamples, pads, step sequences and physical synthesis |
 | Reuse favorites | [Personal Library](docs/library.md) for collecting samples, instruments and scripts, then copying them into a work |
 | Shape sound | Builtin DSP, time stretching, pitch shifting, bit/sample-rate reduction, custom NumPy/Numba code and local audio libraries |
 | Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |

@@ -28,6 +28,8 @@ Outputs 共用一個 sample rate，可有不同長度；可以是 mix、stems �
 
 **作品檢查設定：**`init` 在作品的 `pyproject.toml` 寫入可自行修改的本地 pytest／Ruff 預設：recursive checks 略過 runs、excerpts、pool、analyses、exports 與 Git 恢復用的 worktree，Ruff 規則屬於作品本身，不繼承外層 repo 的 lint policy。pytest／Ruff 不是 runtime dependencies；需要固定版本時加入作品的 dev group。舊作品手動合併設定，runtime lock 不隨之升級。見 [作品測試與 lint](../skills/references/project-commands.md#test-and-lint-a-work)。
 
+**樂理**　`tactus.theory` 用音名與音程保留作者的拼法。和弦、音階共用音程詞彙，別名在各自類別內解析。和弦符號分開保存根音、種類與指定低音，因為低音可以是和弦外音。自訂配方由作品傳入，不改變全域詞表。作者決定音域、聲部排列與調律，演奏時才轉成 MIDI 或頻率。見[樂理介面](../skills/tactus/references/theory.md)。
+
 **樂器與節奏**　`tactus.instruments` 提供取樣器、多重取樣、鼓墊和鋼琴。`tactus.timing.steps` 將格線轉為事件，交給樂器演奏。取樣器、多重取樣、鼓墊與步進器維持可單檔複製的契約。
 
 Pedalboard 內建效果（reverb、chorus 等）以 `plugin.process` 套用到完整素材：保留 Tactus 的陣列排列、先 reset、可保留尾音。Tactus 不另寫 reverb。Float WAV 匯出不帶時間戳，同樣的音訊產生同樣的檔案；`tactus analyze --brief` 只印結果欄位。

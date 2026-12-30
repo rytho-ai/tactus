@@ -31,6 +31,7 @@ specialists can also be opened directly. Reading a guide requires no second comm
 |---|---|
 | Compose, revise, run candidates or adopt a version | [Composition](references/compose.md) · [work layout](references/work-layout.md) · [adoption](references/adopt-a-candidate.md) |
 | Use the Python API, CLI, custom analysis or export | [Runtime contract](../references/runtime.md) · [commands](../references/project-commands.md) · [package guide](../references/packages.md) |
+| Spell notes, edit chord symbols or turn intervals into MIDI keys | [Music theory](references/theory.md) |
 | Design a voice, instrument or effect | [Synthesis](references/synth.md) · [instruments](references/instruments.md) · [devices](references/devices.md) · [processing](references/dsp.md) |
 | Reuse local code or samples across works | [Personal library](references/deep-modules.md#keep-a-reusable-copy) |
 | Hear a detail, measure a mix or compare sounds | [Listen](../listen/SKILL.md) · [mix measurements](../listen/references/metrics.md) · [loop checks](../listen/references/joins.md) |

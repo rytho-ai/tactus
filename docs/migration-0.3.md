@@ -11,6 +11,7 @@ scripts, saved recipes and Python strings that generate modules.
 |---|---|---|
 | Root `material`, `load_audio`, `load_take`, `load_render` | `sources` | Resolve and load audio |
 | `timing`, `devices.steps`, `timemap` | `timing`, `timing.steps`, `timing.timemap` | Schedule events and interpret maps |
+| New | [`theory`](../skills/tactus/references/theory.md) | Spell pitches, read chord symbols and derive MIDI keys |
 | `synth` except piano | `synth` | Generate signals |
 | `devices.sampler`, `devices.multisample`, `devices.pads`, `synth.piano` | `instruments` | Play notes and samples |
 | `dsp`, `fx.fit_rms`, `fx.varispeed` | `process` | Transform arrays |
@@ -23,7 +24,7 @@ scripts, saved recipes and Python strings that generate modules.
 
 Import `AudioRef`, `LoadedRender` and `MaterialError` from `tactus.sources`.
 Import `InvalidParameters`, `RenderResult`, `RunError` and `ToolError` from
-`tactus.runtime`. The ten entries in `tactus.__all__` are the supported
+`tactus.runtime`. The entries in `tactus.__all__` are the supported
 starting points. Internal modules and bridge support packages can change.
 
 ## Migrate a work
