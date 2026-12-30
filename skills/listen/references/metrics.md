@@ -28,10 +28,15 @@ linear powers and summarize intervals around events. For spectral bounds pass
 Use `measurements.band_side_share_curve(mix, sr, window_s=0.1)["side_share"]`
 for side power fractions on that same grid. Antiphase gives 1, so avoid
 inferring perceived width from this number alone.
+For two measurement results, use `listen.compare(current, reference, field="side_share")`
+after `from tactus import listen`. Multiply the difference by 100 for percentage points.
+Use `field="power", mode="power_db", floor=1e-12` for linear power ratios in dB.
+The selected field descriptors, data shapes, time coordinates, window widths and
+all band edges must match exactly or the call raises `ValueError`. Align music first.
 For a reference set, pass one row of matched features per recording to
 `tactus.listen.column_stats(rows)`. Report the per-column `counts` alongside
 `values` (10th, 50th and 90th percentiles by default). See the
-[copyable mix recipes](../examples/mix_measurements.py) for a multi-track
+[copyable mix recipes](../examples/mix_measurements.py) for `compare_mix`, a multi-track
 profile, event prominence and aligned spectral and envelope differences.
 State the chosen splits, thresholds and time offsets.
 

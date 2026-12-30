@@ -53,3 +53,19 @@ def test_envelope_distinguishes_matching_shape_from_gain(recipes):
     assert np.isnan(compare(np.ones_like(x), x, 8000)["correlation"])
     with pytest.raises(ValueError, match="length"):
         compare(x, x[:-1], 8000)
+
+
+def test_compare_mix_reports_whole_song_changes_without_matching_duration(recipes):
+    compare_mix = recipes["compare_mix"]
+    dc = np.ones((800, 2))
+    high = (-1.0) ** np.arange(1600)
+    antiphase = 2 * np.column_stack((high, -high))
+    report = compare_mix(antiphase, dc, 8000, splits_hz=[500])
+    assert report["rms_db"] == pytest.approx(6.020599913)
+    assert report["side_pp"] == pytest.approx(100.0)
+    assert report["edges_hz"] == [0, 500, 4000]
+    np.testing.assert_allclose(report["bands_pp"], [-100, 100])
+    silent = compare_mix(dc * 0, dc, 8000, splits_hz=[500])
+    assert np.isnan(silent["rms_db"])
+    assert np.isnan(silent["side_pp"])
+    assert np.isnan(silent["bands_pp"]).all()

@@ -151,3 +151,41 @@ def column_stats(
                 raise ValueError("reduce must return a scalar")
             values[0, j] = value
     return {"values": values, "counts": counts}
+
+
+def compare(
+    current: dict,
+    reference: dict,
+    *,
+    field: str,
+    mode: Literal["difference", "power_db"] = "difference",
+    floor: float = 0.0,
+) -> float | np.ndarray:
+    """Return current minus reference in field units, or the dB ratio of linear powers.
+
+    Require identical selected descriptors, shapes, coordinates and interval support.
+    No broadcasting or musical alignment. Missing and nonfinite pairs yield NaN.
+    For power_db, either power at or below floor also yields NaN.
+    """
+    from .schema import _comparison_field
+
+    if mode not in ("difference", "power_db"):
+        raise ValueError("mode must be 'difference' or 'power_db'")
+    if mode == "difference" and floor != 0:
+        raise ValueError("floor applies only to mode='power_db'")
+    desc, x, axes = _comparison_field(current, field)
+    other, y, ref_axes = _comparison_field(reference, field)
+    if desc != other:
+        raise ValueError(f"{field}: different field descriptions")
+    if x.shape != y.shape:
+        raise ValueError(f"{field}: different data shapes")
+    for axis, coordinates in axes.items():
+        pairs = zip(coordinates, ref_axes[axis], strict=True)
+        if any(not np.array_equal(u, v) for u, v in pairs):
+            raise ValueError(f"{field}: different {axis} coordinates or window support")
+    if mode == "power_db":
+        delta = power_ratio_db(x, y, floor=floor)
+    else:
+        valid = np.isfinite(x) & np.isfinite(y)
+        delta = np.subtract(x, y, where=valid, out=np.full_like(x, np.nan))
+    return float(delta) if delta.ndim == 0 else delta

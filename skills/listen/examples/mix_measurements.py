@@ -1,12 +1,29 @@
 """Copy these measurement recipes into a project and adjust the comparison rules.
 
-Use recordings at the same sample rate. For A/B comparisons, align both versions
-to the same start and length first. Differences are always current minus reference.
+Use recordings at the same sample rate. For windowed comparisons, align both
+versions to the same start and length first. Differences are always current minus reference.
 """
 
 import numpy as np
 
 from tactus import listen
+
+
+def compare_mix(audio, reference, sr, *, splits_hz=None):
+    """Compare whole stereo recordings of any duration without normalizing gain.
+
+    RMS changes are in dB. Side and band share changes are in percentage points.
+    """
+    pair = (audio, reference)
+    levels = [listen.level.rms(x, sr) for x in pair]
+    stereo = [listen.mix.panning(x, sr) for x in pair]
+    bands = [listen.mix.band_energy_ratio(x, sr, splits_hz=splits_hz) for x in pair]
+    return {
+        "rms_db": listen.compare(*levels, field="rms_dbfs"),
+        "side_pp": 100 * listen.compare(*stereo, field="side_share"),
+        "edges_hz": bands[0]["edges_hz"],
+        "bands_pp": 100 * listen.compare(*bands, field="shares"),
+    }
 
 
 def reference_profile(references, sr, *, splits_hz=None, percentiles=(10, 50, 90)):
@@ -45,7 +62,7 @@ def spectral_difference(audio, reference, sr, *, splits_hz=None, window_s=0.1, f
     return {
         "starts_s": current["starts_s"],
         "edges_hz": current["edges_hz"],
-        "delta_db": listen.power_ratio_db(current["power"], target["power"], floor=floor),
+        "delta_db": listen.compare(current, target, field="power", mode="power_db", floor=floor),
     }
 
 

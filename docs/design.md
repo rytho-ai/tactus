@@ -454,6 +454,8 @@ Runtime 只檢查技術契約，分析只回報數值，音樂判斷留給 Agent
 
 數值定義、單位與限制由 [analysis 文件](analysis.md) 維護；以下只記錄設計邊界。
 
+**兩份量測的比較**由 [`listen.compare`](analysis.md#compare-two-measurements) 共用欄位與座標檢查。即使矩陣一樣大，頻帶邊界或視窗範圍也可能不同。只比較指定欄位，讓其他欄位或輸入總長可以不同。作品自行對齊音樂、選擇比較項目與單位換算，整首歌的報表留在範例。
+
 **分析的 CLI 輸出：**預設保留每筆結果一行 JSON；`--json` 把所有檔案／run outputs 的結果合成單一 JSON array，單筆也維持 array，方便程式一次讀取。`--brief` 保留 path／output／analysis 與量測值，省略 provenance、params 與 `result.schema`；完整 stdout、Python 回傳與 `--out` 保存的結果仍保留 schema。分析數值與 revision 不因此改變。
 
 **分析資料的自我描述：**所有內建分析在既有回傳 dict 新增 `schema`，Python 與 CLI 共用同一份宣告；以獨立版本記錄資料形狀、軸與矩陣維度、單位、時間位置、實際視窗寬度和特殊值編碼。現有數值、欄位位置與分析 revision 保留，參數與座標由 schema 的欄位角色清單辨識，不要求下游猜測。時間以這次輸入起點為原點，不推定 render／原曲位置、小節或未宣告的語意。中心視窗、結尾視窗、補償後的 onset 格點與逐頻率 Q 視窗分別描述。`tactus.listen.schema` 是內建與自訂分析共用的公開介面：用普通 dict 宣告資料，`attach` 複製 metadata 並檢查結構，`validate` 核對宣告與資料形狀，`coordinates` 解讀明確的 selector 與換算因子。檢查不代替演算法正確性驗證；自訂分析仍可不宣告，裸資料與未宣告的語意不會被猜測。宣告只指向資料、不抄資料：selector 可加 `slice`，軸可用 `end` selector 給區間終點，`ends` 解讀終點；用到這兩項的宣告標為 version 2（目前有 `rhythm.beats`、`mix.band_energy_ratio`、`mix.band_power_curve` 和 `mix.tonal_balance`），其餘維持 v1，只認 v1 的讀者會拒絕而不是讀錯。理由：拍點的說明把 `beats_s` 與間隔整串再寫一次，〈POV〉整首 41.5 KB 的結果有 19.9 KB 是複本；測試讓每個內建分析在短、長兩種輸入下比對宣告大小，防止再犯。不另外建立跨工具套件或資料物件框架。基本分析圖片繼續提供；標記與跨工具診斷 workflow 由下游工具負責，schema 不依賴特定產品。契約及逐分析核對表見 [data schema](analysis.md#data-schema)。

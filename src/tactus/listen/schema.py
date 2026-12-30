@@ -237,16 +237,7 @@ def validate(result: dict) -> None:
                 _semantics(y, where + ".y")
                 if layout:
                     _select(result, field, desc, y, where + ".y")
-        for name in axes:
-            if name not in desc:
-                continue
-            spec = desc[name]
-            location = f"{where}.{name}"
-            _semantics(spec, location)
-            coords = _select(result, field, desc, spec, location)
-            if len(coords) != lengths[name]:
-                _fail(location, "coordinate length must match the data dimension")
-            _axis_support(result, field, desc, spec, coords, lengths, location)
+        _validated_axes(result, field, desc, axes, lengths, where)
         attributes = desc.get("attributes", {})
         if not isinstance(attributes, dict):
             _fail(where + ".attributes", "must be an object")
@@ -256,6 +247,63 @@ def validate(result: dict) -> None:
             if layout:
                 selector = spec if "key" in spec or "column" in spec else {**spec, "key": name}
                 _select(result, field, desc, selector, location)
+
+
+def _comparison_field(result, field):
+    """Resolve one numeric field without requiring unrelated attachments or parameters."""
+    desc = _declaration(result)["fields"].get(field)
+    where = f"schema.fields.{field}"
+    if not isinstance(desc, dict) or field not in result:
+        _fail(where, "unknown measurement")
+    shape = desc.get("shape")
+    if shape == "grid":
+        dims = desc.get("dimensions")
+        if dims not in (["x", "y"], ["y", "x"]):
+            _fail(where, "invalid grid dimensions")
+    elif shape == "series" and not desc.get("layout"):
+        dims = ["x"]
+    elif shape == "summary":
+        dims = []
+    else:
+        _fail(where, "expected a numeric summary, series or grid")
+    _semantics(desc.get("y" if shape == "series" else "value", {}), where)
+    data = result[field]
+    if _attachment(data):
+        _fail(where, "load NPZ attachments before comparing data")
+    values = np.asarray(data)
+    if values.dtype.kind == "O":
+        # Missing JSON numbers arrive as None, including in otherwise numeric lists.
+        for item in values.flat:
+            if item is not None and (
+                isinstance(item, bool) or not isinstance(item, (int, float, np.integer, np.floating))
+            ):
+                _fail(where, "expected numeric data or None")
+    elif values.dtype.kind not in "iuf":
+        _fail(where, "expected real numeric data")
+    if values.ndim != len(dims):
+        _fail(where, "data shape does not match the declaration")
+    lengths = dict(zip(dims, values.shape, strict=True))
+    axes = _validated_axes(result, field, desc, dims, lengths, where)
+    if len(axes) != len(dims):
+        _fail(where, "missing coordinate axis")
+    return desc, values.astype(float, copy=False), axes
+
+
+def _validated_axes(result, field, desc, axes, lengths, where):
+    """Resolve each declared axis together with its actual window widths and ends."""
+    resolved = {}
+    for name in axes:
+        if name not in desc:
+            continue
+        spec = desc[name]
+        location = f"{where}.{name}"
+        _semantics(spec, location)
+        coords = _select(result, field, desc, spec, location)
+        if len(coords) != lengths[name]:
+            _fail(location, "coordinate length must match the data dimension")
+        support = _axis_support(result, field, desc, spec, coords, lengths, location)
+        resolved[name] = (coords, *support)
+    return resolved
 
 
 def _fail(where, message):
@@ -399,11 +447,13 @@ def _axis_support(result, field, desc, spec, coords, lengths, where):
         or spec["width_axis"] not in lengths
     ):
         _fail(where + ".width_axis", "must name an existing dimension with width supplied")
+    support = []
     if "width" in spec:
         width = spec["width"]
         if isinstance(width, dict):
             width = _select(result, field, desc, width, where + ".width")
         widths = np.asarray(width)
+        support.append(widths)
         if widths.dtype.kind not in "iuf" or not np.isfinite(widths).all() or np.any(widths < 0):
             _fail(where + ".width", "must contain finite nonnegative seconds")
         count = lengths[spec["width_axis"]] if "width_axis" in spec else len(coords)
@@ -415,6 +465,7 @@ def _axis_support(result, field, desc, spec, coords, lengths, where):
         ends = _select(result, field, desc, spec["end"], where + ".end")
         if len(ends) != len(coords) or ends.dtype.kind not in "iuf" or not np.isfinite(ends).all():
             _fail(where + ".end", "interval ends must be finite and match coordinates")
+        support.append(ends)
         if np.any(ends < coords):
             _fail(where + ".end", "interval ends must not precede starts")
     if "end_key" in spec:
@@ -424,5 +475,7 @@ def _axis_support(result, field, desc, spec, coords, lengths, where):
         ends = _select(result, field, desc, selector, where + ".end_key")
         if len(ends) != len(coords) or ends.dtype.kind not in "iuf" or not np.isfinite(ends).all():
             _fail(where + ".end_key", "interval ends must be finite and match coordinates")
+        support.append(ends)
         if np.any(ends < coords):
             _fail(where + ".end_key", "interval ends must not precede starts")
+    return support

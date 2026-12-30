@@ -334,6 +334,36 @@ bounds = a.frequency_quantiles(stft["freqs_hz"], mass, [0.05, 0.95])
   fraction in (0, 1] of nonnegative mass. Zero mass gives NaN. No interpolation
   is applied.
 
+### Compare two measurements
+
+Use `listen.compare` with two Python results and one numeric field. For example,
+measure two aligned edits with the same settings, or reuse loaded results.
+
+```python
+from tactus import listen
+
+settings = dict(splits_hz=[150, 2000], window_s=0.1, hop_s=0.05)
+current = listen.band_power_curve(audio, sr, **settings)
+target = listen.band_power_curve(reference, sr, **settings)
+delta_db = listen.compare(current, target, field="power", mode="power_db", floor=1e-12)
+```
+
+- The default `mode="difference"` subtracts reference from current in the field's
+  units. For example, multiply side share differences by 100 for percentage points.
+  A summary returns a float. A numeric series or grid returns a same-shaped array.
+  A pair containing `None`, NaN or infinity yields NaN.
+- Choose `mode="power_db"` only for linear powers. This uses `power_ratio_db`
+  with an absolute floor (default zero). Either power at or below it yields NaN.
+  For readings already in dB, use the default subtraction.
+- The selected schema descriptors (including quantity, unit and dimension order),
+  data shapes, actual coordinates, window widths and interval ends must match
+  exactly. Mismatches raise `ValueError`. Load any required NPZ arrays first.
+  Other fields and total input length can differ. Equal coordinates relative to
+  the input start cannot establish musical alignment. Align the recordings first
+  for time-based comparisons.
+
+For bare arrays or deliberate broadcasting, use NumPy or `listen.power_ratio_db`.
+
 ### Compare several references
 
 Use `listen.column_stats` on a two-dimensional matrix. Here each row is one
@@ -360,7 +390,8 @@ rows, use NumPy and filter the matching weights with each value mask.
 Array operations such as `column_stats` are Python-only.
 
 [Copyable mix recipes](../skills/listen/examples/mix_measurements.py) show
-`reference_profile` for raw recordings, `transient_prominence` for supplied
+`compare_mix` for whole-song RMS, side and band share differences,
+`reference_profile` for a set of recordings, `transient_prominence` for supplied
 event times, and `spectral_difference` and `envelope_difference` for aligned
 A/B comparisons. Copy the file to customize the windows, thresholds and statistics.
 These examples do not register commands or assign quality scores.
