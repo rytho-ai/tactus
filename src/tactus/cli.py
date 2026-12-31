@@ -8,12 +8,12 @@ import json
 import platform
 import sys
 import sysconfig
-import tempfile
 from collections.abc import Sequence
 from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from ._contracts import RunError, parse_params
 from ._excerpt import parse_beats, parse_outputs, parse_range
@@ -628,8 +628,10 @@ def _project_imports(root):
     before = set(sys.modules)
     original = sys.path[:]
     old_cache_prefix, old_dont_write = sys.pycache_prefix, sys.dont_write_bytecode
-    cache = tempfile.TemporaryDirectory(prefix="tactus-import-")
-    sys.pycache_prefix, sys.dont_write_bytecode = cache.name, True
+    # A fresh lookup path ignores stale bytecode. With writes disabled the
+    # directory need never exist, even for a fully read-only CLI invocation.
+    sys.pycache_prefix = str(Path(sys.prefix) / f"tactus-import-{uuid4().hex}")
+    sys.dont_write_bytecode = True
     if root:
         sys.path.insert(0, str(root))
     try:
@@ -637,7 +639,6 @@ def _project_imports(root):
     finally:
         sys.path[:] = original
         sys.pycache_prefix, sys.dont_write_bytecode = old_cache_prefix, old_dont_write
-        cache.cleanup()
         # Keep repeated in-process CLI calls from reusing another work's local modules.
         # A project's own .venv also lives under its root; installed packages (C
         # extensions cannot be imported twice) stay loaded.

@@ -510,6 +510,41 @@ def test_analyze_brief_prints_only_the_result_fields(tmp_path, capsys):
     assert report["analysis"] == "level.sample_peak"
 
 
+def test_listen_works_without_a_writable_temp_directory(tmp_path, monkeypatch, capsys):
+    import tempfile
+
+    import numpy as np
+    import soundfile as sf
+
+    def unavailable(*args, **kwargs):
+        raise FileNotFoundError("No usable temporary directory")
+
+    wav = tmp_path / "tone.wav"
+    sf.write(wav, np.full(4800, 0.25), 48000)
+    monkeypatch.setattr(tempfile, "mkdtemp", unavailable)
+    assert main(["listen", "level", "rms", str(wav), "--brief"]) == 0
+    assert json.loads(capsys.readouterr().out)["result"]["rms_dbfs"] == pytest.approx(-12.0412)
+
+
+def test_imports_ignore_stale_bytecode_without_leaving_cache_files(tmp_path):
+    import importlib
+    import py_compile
+
+    from tactus import cli
+
+    module = "tactus_stale_import_probe"
+    source = tmp_path / f"{module}.py"
+    source.write_text("VALUE = 1\n")
+    py_compile.compile(str(source), invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    source.write_text("VALUE = 2\n")
+    before = set(tmp_path.rglob("*"))
+    settings = sys.pycache_prefix, sys.dont_write_bytecode
+    with cli._project_imports(tmp_path.resolve()):
+        assert importlib.import_module(module).VALUE == 2
+    assert (sys.pycache_prefix, sys.dont_write_bytecode) == settings
+    assert set(tmp_path.rglob("*")) == before
+
+
 def test_project_import_cleanup_keeps_packages_installed_under_the_project(
     tmp_path, monkeypatch
 ):
