@@ -103,7 +103,9 @@ def test_layout_silence_and_validation(name, frames):
         x = np.zeros(shape, dtype=np.float32)
         x.setflags(write=False)
         y = fn(x, RATE, **kw)
-        assert y.shape == shape and y.dtype == np.float64
+        expected_frames = {0: 0, 1: 2, 333: 444}[frames] if name == "varispeed" else frames
+        expected_shape = (expected_frames, *shape[1:])
+        assert y.shape == expected_shape and y.dtype == np.float64
         assert not np.shares_memory(x, y) and not y.any()
     with pytest.raises(ValueError):
         fn(np.zeros((8, 2)), 0, **kw)
@@ -152,16 +154,66 @@ def test_subtraction_keeps_polarity_and_refuses_broadcasting():
             views.difference(x, RATE, reference=bad)
 
 
-def test_time_views_change_position_only():
+def test_reverse_and_varispeed_preserve_channel_order():
     x = np.arange(10).reshape(5, 2)
     np.testing.assert_array_equal(views.reverse(x, RATE), x[::-1])
     np.testing.assert_array_equal(views.varispeed(x, RATE, speed=1), x)
     np.testing.assert_array_equal(
-        views.varispeed(x, RATE, speed=0.5), [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]]
+        views.varispeed(x, RATE, speed=0.5),
+        [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [8, 9]],
     )
     np.testing.assert_array_equal(
-        views.varispeed(x, RATE, speed=2), [[0, 1], [4, 5], [8, 9], [0, 0], [0, 0]]
+        views.varispeed(x, RATE, speed=2), [[0, 1], [4, 5], [8, 9]]
     )
+
+
+def test_varispeed_plays_the_whole_clip_at_half_speed():
+    x = np.array([1, 3, 5, 7], dtype=np.float64)
+    np.testing.assert_array_equal(
+        views.varispeed(x, RATE, speed=0.5), [1, 2, 3, 4, 5, 6, 7, 7]
+    )
+
+
+@pytest.mark.parametrize("speed", [np.nextafter(0.0, 1.0), 1e-20, 1e-18])
+def test_varispeed_rejects_nonrepresentable_output_sizes(speed):
+    with pytest.raises(ValueError, match="output.*large"):
+        views.varispeed(np.ones((4, 2)), RATE, speed=speed)
+
+
+@pytest.mark.parametrize("frames, speed, expected", [(29, 0.29, 100), (7, 0.7, 10)])
+def test_varispeed_avoids_an_extra_frame_at_integer_duration(frames, speed, expected):
+    assert views.varispeed(np.ones(frames), RATE, speed=speed).shape == (expected,)
+
+
+@pytest.mark.parametrize(
+    "speed, expected", [(0.75, [1, 2.5, 4, 5.5, 7, 7]), (1.5, [1, 4, 7]), (1e308, [1])]
+)
+def test_varispeed_fractional_rates_keep_channels_and_end_without_silence(speed, expected):
+    x = np.column_stack(([1, 3, 5, 7], [-1, -3, -5, -7]))
+    np.testing.assert_array_equal(
+        views.varispeed(x, RATE, speed=speed), np.column_stack((expected, -np.array(expected)))
+    )
+
+
+def test_varispeed_single_frame_holds_the_sample_for_the_whole_duration():
+    np.testing.assert_array_equal(
+        views.varispeed([[2, -3]], RATE, speed=0.4), [[2, -3], [2, -3], [2, -3]]
+    )
+
+
+def test_varispeed_unit_speed_is_an_exact_independent_copy():
+    x = np.array([0.123456789012345, -0.987654321098765])
+    y = views.varispeed(x, RATE, speed=1)
+    np.testing.assert_array_equal(y, x)
+    assert not np.shares_memory(y, x)
+
+
+@pytest.mark.parametrize("speed, expected_hz", [(0.5, 50), (2, 200)])
+def test_varispeed_pitch_follows_playback_speed(speed, expected_hz):
+    x = np.sin(2 * np.pi * 100 * np.arange(RATE) / RATE)
+    y = views.varispeed(x, RATE, speed=speed)
+    hz = np.fft.rfftfreq(len(y), 1 / RATE)
+    assert hz[np.argmax(np.abs(np.fft.rfft(y)))].item() == expected_hz
 
 
 def test_eq_response_on_known_tones():

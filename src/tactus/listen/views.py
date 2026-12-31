@@ -1,10 +1,13 @@
 """Deterministic monitoring operations and a registry for project-specific views.
 
 Inputs use finite real (frames,) or (frames, channels) arrays at a positive
-integer sample rate in Hz. Results are independent float64 arrays of the same
-shape, without normalization. Filters can change phase. Reverse and varispeed
-change the input position heard at each output frame.
+integer sample rate in Hz. Results are independent float64 arrays without
+normalization, preserving channel layout. Only varispeed changes frame count.
+Filters can change phase. Reverse and varispeed change the input position heard
+at each output frame.
 """
+
+import math
 
 import numpy as np
 
@@ -142,10 +145,11 @@ def reverse(audio: np.ndarray, sample_rate: int) -> np.ndarray:
 
 
 def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarray:
-    """Read at a positive speed ratio with pitch following speed, keeping the output length.
+    """Play the complete input at a positive speed ratio, with pitch following speed.
 
-    Slow rates play a prefix. Fast rates leave silence after the last source frame
-    and can alias. Uses process.varispeed's float32 linear interpolation.
+    Output has ceil(frames / speed) frames at the same sample rate, preserving
+    channels. Linear interpolation reads at output index * speed and holds the
+    last sample for the fractional remainder. Fast rates can alias.
     """
     dsp._rate(sample_rate)
     x = dsp._audio(audio)
@@ -154,8 +158,22 @@ def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarra
         raise ValueError("speed must be positive")
     if rate == 1 or not len(x):
         return x.copy()
-    y = dsp.varispeed(x, int(sample_rate), np.full(len(x), rate))
-    return dsp._finite_result(y.astype(np.float64))
+    duration_frames = len(x) / rate
+    if not math.isfinite(duration_frames):
+        raise ValueError("varispeed output is too large")
+    # Ignore one division-rounding ULP above an integer duration.
+    frames = math.ceil(math.nextafter(duration_frames, 0.0))
+    channels = 1 if x.ndim == 1 else x.shape[1]
+    if frames > np.iinfo(np.intp).max // (x.dtype.itemsize * channels):
+        raise ValueError("varispeed output is too large")
+    position = np.arange(frames, dtype=np.float64) * rate
+    grid = np.arange(len(x), dtype=np.float64)
+    if x.ndim == 1:
+        return dsp._finite_result(np.interp(position, grid, x))
+    y = np.empty((frames, x.shape[1]), dtype=np.float64)
+    for channel in range(x.shape[1]):
+        y[:, channel] = np.interp(position, grid, x[:, channel])
+    return dsp._finite_result(y)
 
 
 def difference(audio: np.ndarray, sample_rate: int, *, reference: np.ndarray) -> np.ndarray:
