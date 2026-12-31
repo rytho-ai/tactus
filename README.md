@@ -24,7 +24,7 @@ audio tools and traceable results; it does not require a shared Track/Bus/Sessio
 | Use native DSP | [Call C or C++ audio functions](skills/tactus/references/native.md) with named controls and per-instance state |
 | Host plugins | VST3 effects and instruments, parameter automation, latency-aware processing, explicit audio buses, sidechains, MIDI and transport data |
 | Render and revise | Parameterized runs, pinned materials, source/environment receipts, saved takes, stage reuse, selective loading and excerpts |
-| Audition audio | [Listening views](docs/analysis.md#playable-listening-views) for filters, EQ, channels, playback speed, reversal and signal subtraction |
+| Audition audio | [Listening views](docs/analysis.md#playable-listening-views) for trimming, filters, EQ, channels, playback speed, reversal and signal subtraction |
 | Measure audio | Loudness, true peak, spectra, rhythm, pitch, note checks and loop/join measurements, with numeric results and optional images |
 | Use audio models | Optional audio/text embeddings, classification, conditioned queries and time-local sound descriptions |
 | Work with DAWs | Native REAPER, Ableton Live and Bitwig bridges; audio/MIDI `.dawproject` exchange; handoff, live push and explicitly adopted edits |

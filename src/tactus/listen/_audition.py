@@ -6,16 +6,8 @@ import numpy as np
 import soundfile as sf
 
 from .. import render_store
-from .._excerpt import frame_bounds, resolve_range
+from .._excerpt import passage_bounds, resolve_range
 from ..store import encode_pcm24
-
-
-def _bounds(seconds: list[float | None], rate: int, length: int) -> tuple[int, int]:
-    start, end = frame_bounds(seconds, rate)
-    stop = length if end is None else min(end, length)
-    if start >= stop:
-        raise ValueError("range selects no audio frames")
-    return start, stop
 
 
 def audition(
@@ -67,9 +59,9 @@ def audition(
     else:
         with sf.SoundFile(path) as stream:
             rate = stream.samplerate
-            start, stop = _bounds(seconds, rate, len(stream))
+            start, stop = passage_bounds(seconds, rate, len(stream))
             stream.seek(start)
             return encode_pcm24(stream.read(stop - start), rate)[0]
 
-    start, stop = _bounds(seconds, rate, len(audio))
+    start, stop = passage_bounds(seconds, rate, len(audio))
     return encode_pcm24(audio[start:stop], rate)[0]

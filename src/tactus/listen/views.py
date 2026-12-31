@@ -2,19 +2,24 @@
 
 Inputs use finite real (frames,) or (frames, channels) arrays at a positive
 integer sample rate in Hz. Results are independent float64 arrays without
-normalization, preserving channel layout. Stretch and varispeed change the
-frame count. Filters can change phase.
+normalization, preserving channel layout. Trimming and playback speed can
+change the frame count. Filters can change phase.
 """
 
 import math
+from collections.abc import Callable
+from functools import partial
+from typing import overload
 
 import numpy as np
 
 from .. import process as dsp
+from .._excerpt import passage_bounds, resolve_range
 from ._view_registry import ViewRegistry
 
 __all__ = [
     "ViewRegistry",
+    "apply",
     "bandpass",
     "difference",
     "high_shelf",
@@ -29,19 +34,110 @@ __all__ = [
     "reverse",
     "right",
     "side",
+    "speed",
     "stretch",
+    "tempo",
+    "trim",
     "varispeed",
 ]
 
 
-def lowpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.ndarray:
-    """Keep lows with a two-pole filter. Cutoff in Hz must be between zero and Nyquist."""
-    return dsp.biquad(audio, sample_rate, kind="lowpass", frequency_hz=cutoff_hz)[0]
+_Effect = Callable[[np.ndarray, int], np.ndarray]
 
 
-def highpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.ndarray:
-    """Keep highs with a two-pole filter. Cutoff in Hz must be between zero and Nyquist."""
-    return dsp.biquad(audio, sample_rate, kind="highpass", frequency_hz=cutoff_hz)[0]
+def apply(
+    audio: np.ndarray, sample_rate: int, *effects: _Effect | list[_Effect] | tuple[_Effect, ...]
+) -> np.ndarray:
+    """Run effects in order, passed separately or as one list or tuple.
+
+    Each callable receives (read-only audio, sample_rate) and returns audio
+    with the same channel layout. Each step sees the previous step's timeline.
+    """
+    dsp._rate(sample_rate)
+    source = x = dsp._audio(audio)
+    steps = effects[0] if len(effects) == 1 and isinstance(effects[0], (list, tuple)) else effects
+    for step in steps:
+        if not callable(step):
+            raise TypeError("each effect must be callable as effect(audio, sample_rate)")
+        samples = x.view()
+        samples.flags.writeable = False
+        x = dsp._audio(step(samples, sample_rate))
+        if x.shape[1:] != source.shape[1:]:
+            raise ValueError("effects must preserve the channel layout")
+    if x is source or not x.flags.writeable or np.shares_memory(source, x):
+        return x.copy()
+    return x
+
+
+def trim(start: float, *, end: float | None = None, duration: float | None = None) -> _Effect:
+    """Select seconds on the current timeline. Give exactly one of end or duration.
+
+    trim(8, end=10) and trim(8, duration=2) both take [8, 10). As with
+    listen.audition, the end is capped at the input length. Empty cuts fail.
+    """
+    if (end is None) == (duration is None):
+        raise ValueError("trim requires exactly one of end or duration")
+    start = dsp._scalar(start, "start")
+    if duration is not None:
+        end = start + dsp._scalar(duration, "duration")
+    seconds = resolve_range([start, dsp._scalar(end, "end")])
+
+    def select(audio: np.ndarray, sample_rate: int) -> np.ndarray:
+        dsp._rate(sample_rate)
+        x = dsp._audio(audio)
+        first, stop = passage_bounds(seconds, int(sample_rate), len(x))
+        return x[first:stop].copy()
+
+    return select
+
+
+def tempo(factor: float) -> _Effect:
+    """Change playback speed while keeping pitch. A factor of 0.5 doubles duration."""
+    return partial(stretch, speed=factor)
+
+
+def speed(factor: float) -> _Effect:
+    """Change playback speed and pitch together. A factor of 0.5 lowers pitch one octave."""
+    return partial(varispeed, speed=factor)
+
+
+def _pass_filter(kind, audio, sample_rate, cutoff_hz):
+    if sample_rate is None and cutoff_hz is None:
+        frequency = dsp._scalar(audio, "cutoff_hz")
+        return partial(_pass_filter, kind, cutoff_hz=frequency)
+    if sample_rate is None or cutoff_hz is None:
+        raise TypeError(f"use {kind}(hz) or {kind}(audio, sample_rate, cutoff_hz=hz)")
+    return dsp.biquad(audio, sample_rate, kind=kind, frequency_hz=cutoff_hz)[0]
+
+
+@overload
+def lowpass(cutoff_hz: float, /) -> _Effect: ...
+
+
+@overload
+def lowpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.ndarray: ...
+
+
+def lowpass(
+    audio: np.ndarray | float, sample_rate: int | None = None, *, cutoff_hz: float | None = None
+) -> np.ndarray | _Effect:
+    """Keep lows with a two-pole filter. Pass just the cutoff in Hz to build an effect."""
+    return _pass_filter("lowpass", audio, sample_rate, cutoff_hz)
+
+
+@overload
+def highpass(cutoff_hz: float, /) -> _Effect: ...
+
+
+@overload
+def highpass(audio: np.ndarray, sample_rate: int, *, cutoff_hz: float) -> np.ndarray: ...
+
+
+def highpass(
+    audio: np.ndarray | float, sample_rate: int | None = None, *, cutoff_hz: float | None = None
+) -> np.ndarray | _Effect:
+    """Keep highs with a two-pole filter. Pass just the cutoff in Hz to build an effect."""
+    return _pass_filter("highpass", audio, sample_rate, cutoff_hz)
 
 
 def bandpass(
@@ -138,8 +234,20 @@ def mono(audio: np.ndarray, sample_rate: int) -> np.ndarray:
     return np.repeat(mean, x.shape[1], axis=1)
 
 
-def reverse(audio: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Reverse frame order without swapping channels."""
+@overload
+def reverse() -> _Effect: ...
+
+
+@overload
+def reverse(audio: np.ndarray, sample_rate: int) -> np.ndarray: ...
+
+
+def reverse(
+    audio: np.ndarray | None = None, sample_rate: int | None = None
+) -> np.ndarray | _Effect:
+    """Reverse frames without swapping channels. Call reverse() to build an effect."""
+    if audio is None and sample_rate is None:
+        return reverse
     dsp._rate(sample_rate)
     return dsp._audio(audio)[::-1].copy()
 

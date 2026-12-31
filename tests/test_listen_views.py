@@ -80,7 +80,9 @@ def test_attacks_limit_sustain_and_follow_duration(estimates):
 
 
 @pytest.mark.parametrize("frames", [0, 1, 333])
-@pytest.mark.parametrize("name", [n for n in views.__all__ if n != "ViewRegistry"])
+@pytest.mark.parametrize(
+    "name", [n for n in views.__all__ if n not in {"ViewRegistry", "trim", "tempo", "speed"}]
+)
 def test_layout_silence_and_validation(name, frames):
     assert listen.views is views
     fn = getattr(views, name)
@@ -273,3 +275,87 @@ def test_eq_limits(fn):
         fn(x, RATE, frequency_hz=RATE / 2, **opts)
     with pytest.raises(ValueError):
         fn(x, RATE, frequency_hz=1000, q=0, **opts)
+
+
+@pytest.mark.parametrize("shape", [(120,), (120, 1), (120, 2)])
+def test_trim_uses_the_same_seconds_for_end_and_duration(shape):
+    audio = np.arange(np.prod(shape), dtype=np.float32).reshape(shape)
+    audio.setflags(write=False)
+    for cut in (views.trim(8, end=10), views.trim(8, duration=2)):
+        result = views.apply(audio, 10, cut)
+        np.testing.assert_array_equal(result, audio[80:100])
+        assert result.dtype == np.float64
+        assert not np.shares_memory(audio, result)
+    # Absolute half-frame ties round later, including the exclusive end.
+    cut = views.trim(0.25, duration=0.5)
+    np.testing.assert_array_equal(cut(audio, 10), audio[3:8])
+    np.testing.assert_array_equal(cut(audio, 20), audio[5:15])
+    np.testing.assert_array_equal(views.trim(11, end=20)(audio, 10), audio[110:])
+
+
+def test_trim_rejects_ambiguous_or_empty_ranges():
+    with pytest.raises(TypeError):
+        views.trim(8, 10)
+    with pytest.raises(ValueError, match="end.*duration"):
+        views.trim(8)
+    with pytest.raises(ValueError, match="end.*duration"):
+        views.trim(8, end=10, duration=2)
+    for value in (-1, np.inf, np.nan, True):
+        with pytest.raises(ValueError):
+            views.trim(value, duration=1)
+        with pytest.raises(ValueError):
+            views.trim(0, end=value)
+        with pytest.raises(ValueError):
+            views.trim(0, duration=value)
+    with pytest.raises(ValueError):
+        views.trim(0, duration=0)
+    with pytest.raises(ValueError):
+        views.trim(2, end=2)
+    for cut in (views.trim(0, end=0.01), views.trim(1, duration=1)):
+        with pytest.raises(ValueError, match="no audio frames"):
+            views.apply(np.zeros(10), 10, cut)
+
+
+def test_apply_uses_the_current_timeline_and_keeps_the_source():
+    x = np.arange(120, dtype=float)
+    cut = views.trim(1, end=3)
+    fast = views.speed(2)
+    np.testing.assert_array_equal(views.apply(x, 10, cut, fast), x[10:30:2])
+    np.testing.assert_array_equal(views.apply(x, 10, [fast, cut]), x[20:60:2])
+    np.testing.assert_array_equal(views.apply(x, 10, views.reverse(), cut), x[::-1][10:30])
+    np.testing.assert_array_equal(x, np.arange(120))
+
+
+def test_apply_matches_direct_monitoring_operations():
+    x = np.random.default_rng(7).normal(size=(RATE, 2))
+    steps = [views.trim(0.25, duration=0.5), views.highpass(300), views.tempo(0.5)]
+    part = views.highpass(x[RATE // 4 : 3 * RATE // 4], RATE, cutoff_hz=300)
+    expected = views.stretch(part, RATE, speed=0.5)
+    np.testing.assert_array_equal(views.apply(x, RATE, steps), expected)
+    np.testing.assert_array_equal(views.apply(x, RATE, *steps), expected)
+    expected = views.reverse(views.lowpass(x, RATE, cutoff_hz=2000), RATE)
+    np.testing.assert_array_equal(
+        views.apply(x, RATE, views.lowpass(2000), views.reverse), expected
+    )
+
+
+def test_apply_checks_effects_and_preserves_layout():
+    x = np.ones((16, 2))
+    empty = x[:0]
+    assert views.apply(empty, RATE) is not empty
+    for steps in ([], [lambda audio, sr: audio]):
+        result = views.apply(x, RATE, steps)
+        np.testing.assert_array_equal(result, x)
+        assert not np.shares_memory(result, x)
+    def inspect_input(audio, sr):
+        assert not audio.flags.writeable
+        return audio
+
+    np.testing.assert_array_equal(views.apply(x, RATE, (inspect_input, views.reverse())), x[::-1])
+    assert x.flags.writeable
+    with pytest.raises(TypeError, match="callable"):
+        views.apply(x, RATE, 42)
+    with pytest.raises(ValueError, match="channel"):
+        views.apply(x, RATE, lambda audio, sr: audio[:, 0])
+    with pytest.raises(ValueError, match="finite"):
+        views.apply(x, RATE, lambda audio, sr: audio * np.nan)

@@ -138,7 +138,7 @@ headroom. For a byte-identical copy of an entire WAV, use `path.read_bytes()`.
 ## Playable listening views
 
 Built-ins return new float64 arrays at the original sample rate and channel layout
-without normalization. Only `stretch` and `varispeed` change the frame count. Pass finite real
+without normalization. Trimming and speed changes affect the frame count. Pass finite real
 `(frames,)` or `(frames, channels)` arrays and a positive integer rate in Hz.
 No trained models or content detection are involved.
 
@@ -191,15 +191,38 @@ at half speed and 1.5 seconds at double speed.
   Linear interpolation holds the last sample through any fractional remainder.
   Speeds above 1 can alias.
 
-To audition a specific source range, slice **before** changing speed. The
-preview starts at zero and its time is measured at the new playback speed.
+### Compose a listening passage
+
+Use `views.apply(audio, sr, *effects)` to run steps in order. Pass the steps
+separately or as one list or tuple. Each step receives the previous result,
+so trimming before a speed change selects source time. Trimming afterwards
+selects playback time.
 
 ```python
 from tactus import listen
+from tactus.listen import views
 
-part = stereo[83 * sr : 86 * sr]
-preview = listen.audition(listen.views.stretch(part, sr, speed=0.5), sr)
+# Two seconds of source audio become four seconds at the original pitch.
+detail = views.apply(audio, sr, views.trim(8, end=10), views.highpass(1500), views.tempo(0.5))
+preview = listen.audition(detail, sr)
+
+# Save the steps and reuse them on another recording.
+steps = [views.trim(8, duration=2), views.lowpass(2400), views.speed(0.5), views.reverse()]
+backwards = views.apply(audio, sr, steps)
 ```
+
+Use seconds and give exactly one of `end=` or `duration=`. Both cuts above
+select the same frames. The start is inclusive and the end exclusive.
+Both boundaries round to the nearest frame (half ties later), as in
+`listen.audition`. The end stops at the available audio. An empty selection
+raises `ValueError`. A second positional number such as `trim(8, 10)` is
+rejected because it could mean either an end or a length.
+
+`tempo(factor)` calls `stretch` to keep pitch. `speed(factor)` calls
+`varispeed` to change pitch with speed. Filter cutoffs are in Hz.
+Other steps can be ordinary functions accepting `(audio, sample_rate)`,
+such as `views.side`. They receive read-only samples and must preserve the
+channel layout. An empty sequence returns an independent copy.
 
 Earlier versions of `views.varispeed` kept the input frame count. For fixed-length effects, use
 `process.varispeed(audio, sr, np.full(len(audio), speed))`. A `ViewRegistry`

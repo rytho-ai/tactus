@@ -146,6 +146,15 @@ def frame_bounds(seconds: list[float | None], rate: int) -> tuple[int, int | Non
     return frame_of(start, rate), None if end is None else frame_of(end, rate)
 
 
+def passage_bounds(seconds: list[float | None], rate: int, length: int) -> tuple[int, int]:
+    """Clamp to the current passage and reject an empty listening selection."""
+    start, end = frame_bounds(seconds, rate)
+    stop = length if end is None else min(end, length)
+    if start >= stop:
+        raise ValueError("range selects no audio frames")
+    return start, stop
+
+
 def _resolve_outputs(outputs_: Any) -> list[str]:
     """Request-phase shape validation for ``outputs``; names are checked after selection."""
     if not isinstance(outputs_, list) or not outputs_:

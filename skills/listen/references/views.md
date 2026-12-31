@@ -1,7 +1,7 @@
 # Audition a passage (`tactus.listen.views`)
 
 Built-ins preserve channel layout without normalization. Filters can change phase.
-Only `stretch` and `varispeed` change the frame count.
+Trimming and speed changes can change the frame count.
 
 ```python
 from tactus.listen import views
@@ -19,7 +19,26 @@ Use `highpass`, `notch`, `low_shelf` or `high_shelf` for other responses. Monito
 `left`, `right`, `mid` or `side` in both ears. Use `mono` for a channel mean. Align arrays
 before subtraction.
 
-Slice the source passage first and audition the whole transformed result.
+## Combine steps
+
+Use `views.trim(start, *, end=None, duration=None)` in seconds. Supply exactly
+one of `end=` or `duration=`. For “8 to 10 seconds” use `trim(8, end=10)`.
+For “two seconds starting at 8” use `trim(8, duration=2)`.
+
+```python
+from tactus.listen import views
+
+detail = views.apply(mix, sr, views.trim(8, end=10), views.highpass(1500), views.tempo(0.5))
+steps = [views.trim(8, duration=2), views.speed(0.5), views.reverse()]
+backwards = views.apply(mix, sr, steps)
+```
+
+`apply` runs steps in order. Trim first for source times or after changing
+speed for playback times. `tempo(factor)` keeps pitch, `speed(factor)` changes
+pitch too. Audition the whole transformed result.
+
+## Direct playback calls
+
 Choose `views.stretch` to hear details at the original pitch or `views.varispeed`
 to let pitch follow speed. Both double the duration at half speed. Use the
 original for exact timing and level measurements. For fixed-length playback, pass an explicit
