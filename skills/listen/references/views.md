@@ -1,7 +1,7 @@
 # Audition a passage (`tactus.listen.views`)
 
 Built-ins preserve channel layout without normalization. Filters can change phase.
-Reverse and varispeed remap time. Only varispeed changes the frame count.
+Only `stretch` and `varispeed` change the frame count.
 
 ```python
 from tactus.listen import views
@@ -11,16 +11,18 @@ band = views.bandpass(mix, sr, frequency_hz=1000, q=2)
 cut = views.peak(mix, sr, frequency_hz=3000, gain_db=-3)
 residual = views.difference(mix, sr, reference=cut)
 sides = views.side(mix, sr)  # requires a stereo mix
-slow = views.varispeed(mix, sr, speed=0.5)
+slow = views.stretch(mix, sr, speed=0.5)  # keep pitch
+slow_and_low = views.varispeed(mix, sr, speed=0.5)  # lower pitch one octave
 ```
 
 Use `highpass`, `notch`, `low_shelf` or `high_shelf` for other responses. Monitor stereo
 `left`, `right`, `mid` or `side` in both ears. Use `mono` for a channel mean. Align arrays
 before subtraction.
 
-Slice the source passage first, then apply `views.varispeed` and audition the
-whole result. Half speed doubles the duration and lowers pitch by an octave.
-Double speed halves the duration. For fixed-length playback, pass an explicit
+Slice the source passage first and audition the whole transformed result.
+Choose `views.stretch` to hear details at the original pitch or `views.varispeed`
+to let pitch follow speed. Both double the duration at half speed. Use the
+original for exact timing and level measurements. For fixed-length playback, pass an explicit
 speed curve to `process.varispeed`. Apply variable-length playback after a
 custom view has rendered so its registered output stays aligned.
 

@@ -138,7 +138,7 @@ headroom. For a byte-identical copy of an entire WAV, use `path.read_bytes()`.
 ## Playable listening views
 
 Built-ins return new float64 arrays at the original sample rate and channel layout
-without normalization. Only `varispeed` changes the frame count. Pass finite real
+without normalization. Only `stretch` and `varispeed` change the frame count. Pass finite real
 `(frames,)` or `(frames, channels)` arrays and a positive integer rate in Hz.
 No trained models or content detection are involved.
 
@@ -164,6 +164,7 @@ residual = views.difference(audio, sr, reference=filtered)
 | `mono` | Mean across all channels, repeated in each channel. On stereo this equals mid. |
 | `difference` | Input minus reference. Match sample rate, start, gain and shape yourself. No automatic alignment or broadcasting. |
 | `reverse` | Reverse frame order, preserving channel order. |
+| `stretch` | Change playback speed while keeping the original pitch. |
 | `varispeed` | Play the full passage at a positive speed ratio. Pitch follows speed. |
 
 All filters start from silence and can change phase. Frequencies must lie strictly
@@ -175,14 +176,20 @@ Stereo side is a channel difference, not a guarantee that any instrument disappe
 center = views.mid(stereo, sr)
 sides = views.side(stereo, sr)
 backwards = views.reverse(stereo, sr)
-slow = views.varispeed(stereo, sr, speed=0.5)
+slow = views.stretch(stereo, sr, speed=0.5)
+slow_and_low = views.varispeed(stereo, sr, speed=0.5)
 ```
 
-At half speed, a three-second passage lasts six seconds and sounds one octave
-lower. At double speed it lasts 1.5 seconds and sounds one octave higher.
-The result has `ceil(len(audio) / speed)` frames. Speed 1 returns a copy.
-Linear interpolation holds the last sample through any fractional remainder.
-Speeds above 1 can alias.
+Both operations use a positive playback speed and return `ceil(len(audio) / speed)`
+frames. Speed 1 returns an exact copy. A three-second passage lasts six seconds
+at half speed and 1.5 seconds at double speed.
+
+- Use `stretch` to follow notes at their original pitch. It uses Signalsmith via
+  `pytimestretch`. Stretching can change transients and peaks. Measure timing
+  and levels on the original recording.
+- Use `varispeed` for tape-style playback. Half speed lowers pitch by one octave.
+  Linear interpolation holds the last sample through any fractional remainder.
+  Speeds above 1 can alias.
 
 To audition a specific source range, slice **before** changing speed. The
 preview starts at zero and its time is measured at the new playback speed.
@@ -191,10 +198,10 @@ preview starts at zero and its time is measured at the new playback speed.
 from tactus import listen
 
 part = stereo[83 * sr : 86 * sr]
-preview = listen.audition(listen.views.varispeed(part, sr, speed=0.5), sr)
+preview = listen.audition(listen.views.stretch(part, sr, speed=0.5), sr)
 ```
 
-Earlier versions kept the input frame count. For fixed-length effects, use
+Earlier versions of `views.varispeed` kept the input frame count. For fixed-length effects, use
 `process.varispeed(audio, sr, np.full(len(audio), speed))`. A `ViewRegistry`
 recipe still needs to return aligned audio, so change playback speed after
 rendering the recipe.

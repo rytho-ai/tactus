@@ -91,7 +91,8 @@ def test_layout_silence_and_validation(name, frames):
         kw["frequency_hz"] = 200
     if name in ("peak", "low_shelf", "high_shelf"):
         kw["gain_db"] = -3
-    if name == "varispeed":
+    changes_duration = name in ("stretch", "varispeed")
+    if changes_duration:
         kw["speed"] = 0.75
     if name == "difference":
         kw["reference"] = np.zeros((frames, 2))
@@ -103,7 +104,7 @@ def test_layout_silence_and_validation(name, frames):
         x = np.zeros(shape, dtype=np.float32)
         x.setflags(write=False)
         y = fn(x, RATE, **kw)
-        expected_frames = {0: 0, 1: 2, 333: 444}[frames] if name == "varispeed" else frames
+        expected_frames = {0: 0, 1: 2, 333: 444}[frames] if changes_duration else frames
         expected_shape = (expected_frames, *shape[1:])
         assert y.shape == expected_shape and y.dtype == np.float64
         assert not np.shares_memory(x, y) and not y.any()
@@ -118,8 +119,9 @@ def test_invalid_parameters(bad, estimates):
     x = np.zeros(512)
     with pytest.raises(ValueError):
         estimates.render("attacks", x, None, RATE, duration_ms=bad)
-    with pytest.raises(ValueError):
-        views.varispeed(x, RATE, speed=bad)
+    for playback in (views.stretch, views.varispeed):
+        with pytest.raises(ValueError):
+            playback(x, RATE, speed=bad)
     for fn in (views.lowpass, views.highpass):
         with pytest.raises(ValueError):
             fn(x, RATE, cutoff_hz=bad)
@@ -175,14 +177,16 @@ def test_varispeed_plays_the_whole_clip_at_half_speed():
 
 
 @pytest.mark.parametrize("speed", [np.nextafter(0.0, 1.0), 1e-20, 1e-18])
-def test_varispeed_rejects_nonrepresentable_output_sizes(speed):
+@pytest.mark.parametrize("playback", [views.stretch, views.varispeed])
+def test_playback_rejects_nonrepresentable_output_sizes(speed, playback):
     with pytest.raises(ValueError, match="output.*large"):
-        views.varispeed(np.ones((4, 2)), RATE, speed=speed)
+        playback(np.ones((4, 2)), RATE, speed=speed)
 
 
 @pytest.mark.parametrize("frames, speed, expected", [(29, 0.29, 100), (7, 0.7, 10)])
-def test_varispeed_avoids_an_extra_frame_at_integer_duration(frames, speed, expected):
-    assert views.varispeed(np.ones(frames), RATE, speed=speed).shape == (expected,)
+@pytest.mark.parametrize("playback", [views.stretch, views.varispeed])
+def test_playback_avoids_an_extra_frame_at_integer_duration(frames, speed, expected, playback):
+    assert playback(np.ones(frames), RATE, speed=speed).shape == (expected,)
 
 
 @pytest.mark.parametrize(
@@ -195,15 +199,17 @@ def test_varispeed_fractional_rates_keep_channels_and_end_without_silence(speed,
     )
 
 
-def test_varispeed_single_frame_holds_the_sample_for_the_whole_duration():
+@pytest.mark.parametrize("playback", [views.stretch, views.varispeed])
+def test_playback_single_frame_holds_the_sample_for_the_whole_duration(playback):
     np.testing.assert_array_equal(
-        views.varispeed([[2, -3]], RATE, speed=0.4), [[2, -3], [2, -3], [2, -3]]
+        playback([[2, -3]], RATE, speed=0.4), [[2, -3], [2, -3], [2, -3]]
     )
 
 
-def test_varispeed_unit_speed_is_an_exact_independent_copy():
+@pytest.mark.parametrize("playback", [views.stretch, views.varispeed])
+def test_playback_unit_speed_is_an_exact_independent_copy(playback):
     x = np.array([0.123456789012345, -0.987654321098765])
-    y = views.varispeed(x, RATE, speed=1)
+    y = playback(x, RATE, speed=1)
     np.testing.assert_array_equal(y, x)
     assert not np.shares_memory(y, x)
 
@@ -214,6 +220,24 @@ def test_varispeed_pitch_follows_playback_speed(speed, expected_hz):
     y = views.varispeed(x, RATE, speed=speed)
     hz = np.fft.rfftfreq(len(y), 1 / RATE)
     assert hz[np.argmax(np.abs(np.fft.rfft(y)))].item() == expected_hz
+
+
+@pytest.mark.parametrize("speed, frames", [(0.5, 96000), (2, 24000)])
+def test_stretch_changes_duration_and_preserves_pitch_in_each_channel(speed, frames):
+    t = np.arange(3 * RATE)[:, None] / RATE
+    x = 0.5 * np.sin(2 * np.pi * t * [440, 660])
+    y = listen.views.stretch(x, RATE, speed=speed)
+    assert y.shape == (frames, 2)
+    hz = np.fft.rfftfreq(len(y), 1 / RATE)
+    peaks = np.argmax(np.abs(np.fft.rfft(y, axis=0)), axis=0)
+    np.testing.assert_allclose(hz[peaks], [440, 660], atol=1)
+
+
+def test_stretch_keeps_a_short_transient_audible():
+    x = np.hanning(128) * 0.5
+    y = views.stretch(x, 48000, speed=2)
+    assert y.shape == (64,)
+    assert np.max(np.abs(y)) > 0.01
 
 
 def test_eq_response_on_known_tones():

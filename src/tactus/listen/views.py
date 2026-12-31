@@ -2,9 +2,8 @@
 
 Inputs use finite real (frames,) or (frames, channels) arrays at a positive
 integer sample rate in Hz. Results are independent float64 arrays without
-normalization, preserving channel layout. Only varispeed changes frame count.
-Filters can change phase. Reverse and varispeed change the input position heard
-at each output frame.
+normalization, preserving channel layout. Stretch and varispeed change the
+frame count. Filters can change phase.
 """
 
 import math
@@ -30,6 +29,7 @@ __all__ = [
     "reverse",
     "right",
     "side",
+    "stretch",
     "varispeed",
 ]
 
@@ -144,6 +144,45 @@ def reverse(audio: np.ndarray, sample_rate: int) -> np.ndarray:
     return dsp._audio(audio)[::-1].copy()
 
 
+def _playback(audio: np.ndarray, sample_rate: int, speed: float) -> tuple[np.ndarray, float, int]:
+    """Validate a playback rate and use the same frame boundary for both speed views."""
+    dsp._rate(sample_rate)
+    x = dsp._audio(audio)
+    rate = dsp._scalar(speed, "speed")
+    if rate <= 0:
+        raise ValueError("speed must be positive")
+    duration_frames = len(x) / rate
+    if not math.isfinite(duration_frames):
+        raise ValueError("playback output is too large")
+    # Ignore one division-rounding ULP above an integer duration.
+    frames = math.ceil(math.nextafter(duration_frames, 0.0))
+    channels = 1 if x.ndim == 1 else x.shape[1]
+    if frames > np.iinfo(np.intp).max // (x.dtype.itemsize * channels):
+        raise ValueError("playback output is too large")
+    return x, rate, frames
+
+
+def stretch(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarray:
+    """Play the full passage at a positive speed ratio while preserving pitch.
+
+    Half speed doubles the duration. The result has ceil(frames / speed)
+    frames at the original sample rate and channel layout.
+    """
+    x, _, frames = _playback(audio, sample_rate, speed)
+    if frames == len(x):
+        return x.copy()
+    if len(x) == 1:
+        return np.repeat(x, frames, axis=0)
+
+    import pytimestretch
+
+    # Signalsmith keeps short monitoring excerpts audible, even at double speed.
+    y = pytimestretch.time_stretch(
+        x, int(sample_rate), duration_ratio=frames / len(x), backend="signalsmith"
+    )
+    return dsp._finite_result(y)
+
+
 def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarray:
     """Play the complete input at a positive speed ratio, with pitch following speed.
 
@@ -151,21 +190,9 @@ def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarra
     channels. Linear interpolation reads at output index * speed and holds the
     last sample for the fractional remainder. Fast rates can alias.
     """
-    dsp._rate(sample_rate)
-    x = dsp._audio(audio)
-    rate = dsp._scalar(speed, "speed")
-    if rate <= 0:
-        raise ValueError("speed must be positive")
+    x, rate, frames = _playback(audio, sample_rate, speed)
     if rate == 1 or not len(x):
         return x.copy()
-    duration_frames = len(x) / rate
-    if not math.isfinite(duration_frames):
-        raise ValueError("varispeed output is too large")
-    # Ignore one division-rounding ULP above an integer duration.
-    frames = math.ceil(math.nextafter(duration_frames, 0.0))
-    channels = 1 if x.ndim == 1 else x.shape[1]
-    if frames > np.iinfo(np.intp).max // (x.dtype.itemsize * channels):
-        raise ValueError("varispeed output is too large")
     position = np.arange(frames, dtype=np.float64) * rate
     grid = np.arange(len(x), dtype=np.float64)
     if x.ndim == 1:
