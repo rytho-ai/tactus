@@ -1,7 +1,7 @@
 # Audition a passage (`tactus.listen.views`)
 
-Use built-ins for defined signal operations. They preserve layout and length without
-normalization. Filters can change phase. Reverse and varispeed remap time.
+Built-ins preserve channel layout without normalization. Filters can change phase.
+Trimming and speed changes can change the frame count.
 
 ```python
 from tactus.listen import views
@@ -11,12 +11,39 @@ band = views.bandpass(mix, sr, frequency_hz=1000, q=2)
 cut = views.peak(mix, sr, frequency_hz=3000, gain_db=-3)
 residual = views.difference(mix, sr, reference=cut)
 sides = views.side(mix, sr)  # requires a stereo mix
-slow = views.varispeed(mix, sr, speed=0.5)
+slow = views.stretch(mix, sr, speed=0.5)  # keep pitch
+slow_and_low = views.varispeed(mix, sr, speed=0.5)  # lower pitch one octave
 ```
 
 Use `highpass`, `notch`, `low_shelf` or `high_shelf` for other responses. Monitor stereo
 `left`, `right`, `mid` or `side` in both ears. Use `mono` for a channel mean. Align arrays
-before subtraction. Half speed plays only the first half, double speed ends in silence.
+before subtraction.
+
+## Combine steps
+
+Use `views.trim(start, *, end=None, duration=None)` in seconds. Supply exactly
+one of `end=` or `duration=`. For “8 to 10 seconds” use `trim(8, end=10)`.
+For “two seconds starting at 8” use `trim(8, duration=2)`.
+
+```python
+from tactus.listen import views
+
+detail = views.apply(mix, sr, views.trim(8, end=10), views.highpass(1500), views.tempo(0.5))
+steps = [views.trim(8, duration=2), views.speed(0.5), views.reverse()]
+backwards = views.apply(mix, sr, steps)
+```
+
+`apply` runs steps in order. Trim first for source times or after changing
+speed for playback times. `tempo(factor)` keeps pitch, `speed(factor)` changes
+pitch too. Audition the whole transformed result.
+
+## Direct playback calls
+
+Choose `views.stretch` to hear details at the original pitch or `views.varispeed`
+to let pitch follow speed. Both double the duration at half speed. Use the
+original for exact timing and level measurements. For fixed-length playback, pass an explicit
+speed curve to `process.varispeed`. Apply variable-length playback after a
+custom view has rendered so its registered output stays aligned.
 
 For a side-only monitor, `views.side` sends `S = (L - R) / 2` to both ears.
 A mono fold-down still plays S. Use `(S, -S)` only to reconstruct the stereo

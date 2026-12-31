@@ -41,8 +41,13 @@ Pedalboard 內建效果（reverb、chorus 等）以 `plugin.process` 套用到�
 ## 觀察聲音與可選模型
 
 `tactus.listen.views` 內建的監聽操作有明確的訊號定義，結果可用已知音訊驗證。
-濾波與 EQ 沿用 biquad 和 SVF，聲道監聽與差值直接運算取樣值。所有操作保留長度與聲道配置，
-倒放和變速則會改變各時間點聽到的內容。估算打擊聲、持續音和起音會受素材與演算法影響，
+濾波與 EQ 沿用 biquad 和 SVF，聲道監聽與差值直接運算取樣值。所有操作保留聲道配置。
+`views.apply` 依序呼叫一般 Python 函式，每一步使用上一步的音訊與時間軸。
+`trim(start, end=...)` 和 `trim(start, duration=...)` 明確區分結束時間與長度，
+與 `listen.audition` 共用取樣邊界規則。組合時的 `tempo` 和 `speed` 分別沿用
+`views.stretch` 和 `views.varispeed`，依速度調整輸出長度，讓整段素材都能聽完。
+前者透過 `pytimestretch` 的 Signalsmith 引擎保留音高，後者的音高隨速度改變。
+自訂監聽配方仍須保留輸入長度，變速試聽可在配方輸出後套用。估算打擊聲、持續音和起音會受素材與演算法影響，
 因此放在[可替換的自訂範例](../skills/listen/examples/estimated_views.py)。
 作品可建立自己的 `views.ViewRegistry`，用一般 Python 函式組合原始混音、對齊的分軌與內建處理。
 登記時宣告必要素材，讓呼叫端在讀取音訊前能查詢需求與參數。每份清單各自管理名稱，
