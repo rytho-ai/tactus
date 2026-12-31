@@ -11,10 +11,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import run
 from tactus.bridges import reaper
 from tactus.commands import Command
 from tactus.export import deliver
+from tactus.runtime import run
 
 
 @pytest.fixture

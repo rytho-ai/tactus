@@ -2,7 +2,7 @@
 
 Transport, completion, errors, fresh reads and guarded selected-note edits belong here.
 Work-authored code owns musical values and Max/VST operations. Live state is external input.
-Reads: standalone Remote Script's local JSON queue; shared finite JSON; inputs.tool.
+Reads: standalone Remote Script's local JSON queue; shared finite JSON; runtime.tool.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 
 from .._contracts import json_copy, strict_json, write_json
-from ..inputs import ToolError, tool
+from .._inputs import ToolError, tool
 from ._instances import available, select
 from .TactusBridge.bridge import PROTOCOL
 from .TactusBridge.selection import validate_notes

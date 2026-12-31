@@ -8,23 +8,23 @@ import json
 import platform
 import sys
 import sysconfig
-import tempfile
 from collections.abc import Sequence
 from contextlib import contextmanager
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
 from ._contracts import RunError, parse_params
+from ._excerpt import parse_beats, parse_outputs, parse_range
+from ._inputs import pool, tree
+from ._run import run
 from ._source import environment, package_sources
 from .commands import add_flags, registry
-from .excerpt import excerpt, parse_beats, parse_outputs, parse_range
 from .export import BUILTINS as EXPORTERS
-from .export import deliver, flag_view
+from .export import deliver, excerpt, flag_view
 from .init import init
-from .inputs import pool, tree
 from .project import environment_root, selected_project
-from .run import run
 from .takes import export_take, save_take
 
 
@@ -91,6 +91,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
         in (
             ["run"],
             ["material"],
+            ["library"],
             ["excerpt"],
             ["init"],
             ["analyze"],
@@ -250,16 +251,31 @@ def _main(argv: Sequence[str] | None = None) -> int:
         "add", help="Import files into the pool, printing their sha256 refs"
     )
     add_command.add_argument("paths", nargs="+", type=Path, help="Files or folders to import")
+    library_command = commands.add_parser("library", help="Browse and reuse your personal Library")
+    library_commands = library_command.add_subparsers(dest="library_command", required=True)
+    library_commands.add_parser("path", help="Report the Library root without creating it")
+    library_commands.add_parser("list", help="List stored items without importing their code")
+    library_show = library_commands.add_parser("show", help="Read item metadata and members")
+    library_show.add_argument("id", help="Relative path, unique basename or alias")
+    library_add = library_commands.add_parser("add", help="Copy a local file or folder into the Library")
+    library_add.add_argument("path", type=Path)
+    library_copy = library_commands.add_parser("copy", help="Copy an item into another directory")
+    library_copy.add_argument("id")
+    library_copy.add_argument("directory", nargs="?", type=Path)
+    library_copy.add_argument("--into", type=Path, help="Destination directory instead of positional DIR")
+    library_run = library_commands.add_parser("run", help="Execute a stored folder's run.py")
+    library_run.add_argument("id")
+    library_run.add_argument("arguments", nargs=argparse.REMAINDER, help="Arguments passed to run.py")
     analyzing = arguments[:1] in (["listen"], ["analyze"])
     if analyzing:
-        # Analysis modules import SciPy's signal package; load them only for `listen` / `analyze`.
-        from .analyze import measure
-        from .listen import analysis
-        from .listen.analysis._image import SUPPORTED as IMAGE_ANALYSES
+        # Building help inspects every measurement. Keep SciPy submodules lazy in the catalog.
+        from .analyze import audio_files, measure
+        from .listen import CATEGORIES
+        from .listen._image import SUPPORTED as IMAGE_ANALYSES
 
         builtin_analysis = {
             f"{category}.{fn.__name__}": fn
-            for category, module in analysis.CATEGORIES.items()
+            for category, module in CATEGORIES.items()
             for fn in module.ANALYSES
         }
     else:
@@ -267,10 +283,10 @@ def _main(argv: Sequence[str] | None = None) -> int:
     # Registrations for the other command family do not affect this invocation.
     analyses = registry(project if analyzing else None, "analysis", builtin_analysis)
     exporters = registry(project if arguments[:1] == ["export"] else None, "export", EXPORTERS)
-    analyze_command = commands.add_parser("listen", aliases=["analyze"], help="Observe audio with built-in and project analyses")
+    analyze_command = commands.add_parser("listen", aliases=["analyze"], help="Measure audio with built-in and project analyses")
     category_commands = analyze_command.add_subparsers(dest="category", required=True)
     for category in sorted({name.split(".")[0] for name in analyses} if analyzing else ()):
-        module = analysis.CATEGORIES.get(category)
+        module = CATEGORIES.get(category)
         description = module.__doc__ if module else f"Project analyses: {category}"
         cat_parser = category_commands.add_parser(
             category, help=description.splitlines()[0].replace("%", "%%"), description=description
@@ -286,6 +302,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
                 name,
                 help=command.summary.replace("%", "%%"),
                 description=inspect.getdoc(fn) if fn else command.summary,
+                epilog=f"Python API: tactus.listen.{key}" if key in builtin_analysis else None,
                 formatter_class=argparse.RawDescriptionHelpFormatter,
             )
             name_parser.add_argument(
@@ -324,6 +341,7 @@ def _main(argv: Sequence[str] | None = None) -> int:
                     fn,
                     {"paths", "out", "brief", "json", "help", "command", "category", "name"}
                     | image_flags,
+                    audio_files=audio_files(command),
                 )
                 name_parser.set_defaults(callable_command=command, param_names=names)
     export_command = commands.add_parser(
@@ -401,6 +419,26 @@ def _main(argv: Sequence[str] | None = None) -> int:
             except ValueError as exc:
                 mcp_command.error(str(exc))
             return serve(**connection)
+        if args.command == "library":
+            from . import _library
+
+            if args.library_command == "run":
+                return _library.run(args.id, args.arguments)
+            if args.library_command == "path":
+                result = {"status": "ok", "root": str(_library.root())}
+            elif args.library_command == "list":
+                result = _library.listing()
+            elif args.library_command == "show":
+                result = _library.show(args.id)
+            elif args.library_command == "add":
+                result = _library.add(args.path)
+            else:
+                if (args.directory is None) == (args.into is None):
+                    raise RunError("invalid_request", "request",
+                                   "library copy needs exactly one destination: DIR or --into DIR")
+                result = _library.copy(args.id, args.directory or args.into)
+            print(json.dumps(result, sort_keys=True))
+            return 0
         if args.command == "run":
             param_files = {}
             for binding in args.param_file:
@@ -590,8 +628,10 @@ def _project_imports(root):
     before = set(sys.modules)
     original = sys.path[:]
     old_cache_prefix, old_dont_write = sys.pycache_prefix, sys.dont_write_bytecode
-    cache = tempfile.TemporaryDirectory(prefix="tactus-import-")
-    sys.pycache_prefix, sys.dont_write_bytecode = cache.name, True
+    # A fresh lookup path ignores stale bytecode. With writes disabled the
+    # directory need never exist, even for a fully read-only CLI invocation.
+    sys.pycache_prefix = str(Path(sys.prefix) / f"tactus-import-{uuid4().hex}")
+    sys.dont_write_bytecode = True
     if root:
         sys.path.insert(0, str(root))
     try:
@@ -599,12 +639,13 @@ def _project_imports(root):
     finally:
         sys.path[:] = original
         sys.pycache_prefix, sys.dont_write_bytecode = old_cache_prefix, old_dont_write
-        cache.cleanup()
         # Keep repeated in-process CLI calls from reusing another work's local modules.
         # A project's own .venv also lives under its root; installed packages (C
         # extensions cannot be imported twice) stay loaded.
         if root:
-            installed = _environment_paths()
+            # In an editable checkout, Tactus itself can live under the work root.
+            # Evicting its lazy imports would leave stale attributes on the package.
+            installed = (*_environment_paths(), Path(__file__).resolve().parent)
             for name in set(sys.modules) - before:
                 file = getattr(sys.modules[name], "__file__", None)
                 if not file:

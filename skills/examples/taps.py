@@ -8,7 +8,7 @@ import numpy as np
 from phrase import phrase
 from scipy.signal import butter, sosfilt
 
-from tactus import dsp
+from tactus import process
 
 
 def colored_taps(audio, sample_rate, *, spacing_s=0.23, repeats=5):
@@ -26,7 +26,7 @@ def colored_taps(audio, sample_rate, *, spacing_s=0.23, repeats=5):
         cutoff = min(3600 / repeat, sample_rate * 0.4)
         colored = sosfilt(butter(2, cutoff, fs=sample_rate, output="sos"), x)
         position = (-1 if repeat % 2 else 1) * 0.7
-        tap = dsp.pan(colored, position) * 0.64**repeat
+        tap = process.pan(colored, position) * 0.64**repeat
         start = repeat * spacing
         wet[start : start + len(tap)] += tap
     return wet
@@ -35,5 +35,5 @@ def colored_taps(audio, sample_rate, *, spacing_s=0.23, repeats=5):
 def render(*, spacing_s=0.23):
     mono, rate = phrase()
     wet = colored_taps(mono, rate, spacing_s=spacing_s)
-    dry = np.pad(dsp.pan(mono), ((0, len(wet) - len(mono)), (0, 0)))
+    dry = np.pad(process.pan(mono), ((0, len(wet) - len(mono)), (0, 0)))
     return {"sample_rate": rate, "outputs": {"dry": dry, "wet": wet, "mix": dry + wet}}

@@ -1,12 +1,12 @@
 """Compare whole-clip LR4 band processing and two ways of retiming an echo.
 
-Reads: NumPy and tactus.dsp; no external assets. A deterministic synthesized source
+Reads: NumPy and tactus.process; no external assets. A deterministic synthesized source
 feeds separate comparisons. Outputs preserve the actual processing gain.
 """
 
 import numpy as np
 
-from tactus import dsp
+from tactus import process
 
 
 def make_source(sample_rate):
@@ -21,14 +21,14 @@ def make_source(sample_rate):
     rng = np.random.default_rng(20260929)
     hats = rng.normal(size=len(t)) * np.exp(-(t % 0.25) / 0.01)
     mono = 0.09 * tone * (0.3 + 0.7 * np.exp(-beat / 0.15)) + 0.12 * kick + 0.02 * hats
-    return dsp.pan(dsp.fade(mono, sample_rate, in_s=0.01, out_s=0.08))
+    return process.pan(process.fade(mono, sample_rate, in_s=0.01, out_s=0.08))
 
 
 def split_and_drive(dry, sample_rate, cutoff_hz, drive_db):
-    low, high = dsp.crossover(dry, sample_rate, cutoff_hz=cutoff_hz)
+    low, high = process.crossover(dry, sample_rate, cutoff_hz=cutoff_hz)
     recombined = low + high
-    high_drive = low + dsp.saturate(high, sample_rate, drive_db=drive_db, mix=0.4)
-    full_drive = dsp.saturate(recombined, sample_rate, drive_db=drive_db, mix=0.4)
+    high_drive = low + process.saturate(high, sample_rate, drive_db=drive_db, mix=0.4)
+    full_drive = process.saturate(recombined, sample_rate, drive_db=drive_db, mix=0.4)
     return {"recombined": recombined, "high_drive": high_drive, "full_drive": full_drive}
 
 
@@ -46,7 +46,7 @@ def delay_controls(frames, sample_rate, crossfade_seconds):
 
 def compare_echoes(dry, sample_rate, crossfade_seconds):
     step, moving = delay_controls(len(dry), sample_rate, crossfade_seconds)
-    crossfade = dsp.crossfade_delay(
+    crossfade = process.crossfade_delay(
         dry,
         sample_rate,
         delay_seconds=step,
@@ -54,7 +54,7 @@ def compare_echoes(dry, sample_rate, crossfade_seconds):
         tail_seconds=0.5,
         crossfade_seconds=crossfade_seconds,
     )
-    glide = dsp.delay(dry, sample_rate, delay_seconds=moving, feedback=0, tail_seconds=0.5)
+    glide = process.delay(dry, sample_rate, delay_seconds=moving, feedback=0, tail_seconds=0.5)
     padded_dry = np.pad(dry, ((0, len(crossfade) - len(dry)), (0, 0)))
     return {
         "crossfade_echo": 0.65 * padded_dry + 0.35 * crossfade,

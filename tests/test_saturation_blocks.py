@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 from scipy.signal import resample_poly
 
-from tactus import dsp
+from tactus import process as dsp
 
 
 @pytest.mark.parametrize('oversample', [2, 4, 8, 16])

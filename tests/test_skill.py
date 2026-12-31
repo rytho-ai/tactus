@@ -7,13 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from tactus import RunError, excerpt, run
+from tactus.export import excerpt
+from tactus.runtime import RunError, run
 
 PLUGIN_DIR = Path(__file__).parents[1] / "skills"
 
 
 def _skill_text() -> str:
-    """One maintained execution contract shared by all three skills."""
+    """One maintained execution contract shared by the plugin skills."""
     return (PLUGIN_DIR / "references" / "runtime.md").read_text(encoding="utf-8")
 
 
@@ -74,7 +75,7 @@ def test_skill_names_every_excerpt_manifest_field(tmp_path, monkeypatch, selecti
 
 STAGE_SOURCE = """\
 import numpy as np
-from tactus import stage
+from tactus.runtime import stage
 
 @stage
 def tone(*, gain: float = 0.5):

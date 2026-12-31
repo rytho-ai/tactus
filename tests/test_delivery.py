@@ -5,17 +5,18 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+import subprocess
 from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import RunError, run
 from tactus.cli import main
 from tactus.commands import Command, add_flags
 from tactus.export import BUILTINS, deliver, flag_view
-from tactus.listen.analysis import level
+from tactus.listen import level
+from tactus.runtime import RunError, run
 
 WORK = """import numpy as np
 from tactus.timing import Clock
@@ -279,8 +280,7 @@ def render():
 
 @pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not installed")
 def test_web_aac_reports_the_length_a_browser_plays(tmp_path):
-    # ffmpeg's decoder emits the last AAC packet whole; the MP4 declares the real length
-    # (Chrome's decodeAudioData returns exactly it).
+    # Some decoders trim the last AAC packet to the declared duration themselves.
     entry = tmp_path / "work" / "song.py"
     entry.parent.mkdir()
     entry.write_text(NOISE)
@@ -289,7 +289,12 @@ def test_web_aac_reports_the_length_a_browser_plays(tmp_path):
     decoded = json.loads((tmp_path / "aac" / "bundle.json").read_text())["outputs"]["mix"]["decoded"]
     assert decoded["frames"] == 100_003
     assert decoded["offset_frames"] == 0
-    assert decoded["padding_frames"] > 0
+    output = json.loads((tmp_path / "aac" / "bundle.json").read_text())["outputs"]["mix"]
+    raw = subprocess.check_output([
+        "ffmpeg", "-v", "error", "-nostdin", "-i", str(tmp_path / "aac" / output["file"]),
+        "-f", "f32le", "-",
+    ])
+    assert decoded["padding_frames"] == len(raw) // (4 * output["channels"]) - 100_003
     assert decoded["decoder"] == "ffmpeg, trimmed to the MP4's declared length"
     assert record["result"]["decoded_mismatch"] == []
 

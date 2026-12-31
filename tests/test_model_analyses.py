@@ -12,8 +12,8 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from tactus._inputs import pool
 from tactus.cli import main
-from tactus.inputs import pool
 from tactus.listen import models
 from tactus.listen.models._core import _unit
 
@@ -150,7 +150,7 @@ def work(tmp_path, monkeypatch):
             sys.modules[name] = old
 
 
-def test_old_public_imports_are_aliases_and_model_dependencies_stay_lazy():
+def test_model_dependencies_stay_lazy():
     subprocess.run(
         [
             sys.executable,
@@ -158,9 +158,8 @@ def test_old_public_imports_are_aliases_and_model_dependencies_stay_lazy():
             """
 import sys
 from tactus.listen.models import MERT, Clap, AST, MuQ, MuQMuLan
-from tactus.embeddings import MERT as OldMERT, Clap as OldClap
-from tactus.listen.analysis import CATEGORIES
-assert MERT is OldMERT and Clap is OldClap
+from tactus.listen import CATEGORIES
+assert MERT.__module__.startswith("tactus.listen.models")
 assert 'models' not in CATEGORIES
 for model in (MERT(), Clap(), AST(), MuQ(), MuQMuLan()):
     assert not model.is_loaded

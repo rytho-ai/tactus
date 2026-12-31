@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .. import dsp
+from .. import process as dsp
 
 
 @dataclass(frozen=True)

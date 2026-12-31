@@ -1,14 +1,17 @@
 # Free VST instruments and effects
 
-Use this when choosing a well-reviewed plugin for a Tactus work. The catalog has
-**nine instrument choices and ten effect choices**, selected by musical purpose rather than popularity. Checked **2026-10-15**:
-all selected products below were obtained from official downloads at zero cost without
-accounts, activation or paid trials. Exact Linux x86_64 VST3 builds were loaded and
-rendered through Tactus with Pedalboard **0.9.26**, Python **3.12.11** or **3.13.12**, glibc **2.39**,
-at **44.1 and 48 kHz stereo**. Windows/macOS support below is vendor information,
-not our host-test result. Recheck current releases and terms before acquisition.
+Choose by musical purpose from **eleven instruments and ten effects**. Check the
+tested platform and build before downloading. Two grand pianos have separate
+macOS VST3 checks dated **2026-12-30**. Choose [Nocturne Response](#nocturne-response)
+for Stage or Player, or [Sine Grand](#sine-grand) for Concert D or Salamander.
 
-An independent recheck used new **12-second fixtures for all 19 choices** at both
+The original **19 Linux choices** were checked on **2026-10-15**. All were
+available from official downloads at zero cost without accounts, activation
+or paid trials. Those Linux x86_64 VST3 builds ran through Tactus with Pedalboard
+**0.9.26**, Python **3.12.11** or **3.13.12**, glibc **2.39** at **44.1 and 48 kHz
+stereo**. For those builds, Windows and macOS support comes from the vendors.
+
+An independent recheck used new **12-second fixtures for those 19 choices** at both
 sample rates: varied and overlapping MIDI notes, note-offs and no-note controls for
 all instruments, plus plugin-level controls for six; tonal/transient inputs, dry/control
 comparisons and intended-response measurements for effects. Instrument rate/block pairs were 44.1 kHz / 128 and 48 kHz /
@@ -27,6 +30,8 @@ repeatability have the per-plugin limitations below.
 | Analogue brass, pads and bass | [OB-Xf 1.0.3](https://surge-synth-team.org/ob-xf/) | [CDM / Peter Kirn, 2026-01-02](https://cdm.link/ob-xf-free-beta/) reports a favorable hands-on experience with the earlier beta's sound and tuning; distinct from a current-build review | **Limited pass:** fresh-instance MIDI, silent control and volume changes pass. A state/multiple-instance probe produced one native SIGSEGV; state replay after muting remained silent in two independent repeats. Startup race diagnostic persists. A later settled single-instance replay restores level at 48 kHz / 512 frames; this does not establish that the earlier crash is fixed. Factory presets/GUI untested |
 | Wavetable, FM/PM, chiptune and drawn oscillators | [Odin 2, delivered 2.4.1](https://thewavewarden.com/pages/odin-2) | [MusicRadar, 2025-06-30](https://www.musicradar.com/music-tech/synths/fantastic-free-plugins-and-how-to-use-them-the-wave-warden-odin-2) favorably explores oscillator/filter/modulation flexibility in a practical tutorial | Initial sound responds to MIDI; silent control. Official heading says 2.4.0, linked archive and binary say 2.4.1. Preset installation and GUI untested |
 | Compact subtractive bass, leads and chorused pads | [TAL-NoiseMaker 5.0.6](https://tal-software.com/products/tal-noisemaker) | [MusicRadar, 2023-01-29](https://www.musicradar.com/how-to/fantastic-free-synths-tal-noisemaker) praises sound and approachable layout; six-voice ceiling, and reviewed performance-control limitations | MIDI response passes; no-MIDI PCM has a negligible fixed 1.19e-7 floor, not exact silence. Additional 75-second note/tail and no-MIDI check found no periodic noise; other presets untested |
+| Synthesized grand piano with sustain pedal | [Sine Grand 1.1.0 test build](#sine-grand) | Concert D and Salamander in one instrument, with no separate sample library. The [REAPER test, 2026-12-30](https://github.com/sinegrand/sine-grand/issues/1#issuecomment-8220348787) also checked project recall and the editor. | Tactus on macOS arm64, VST3 only. Both pianos passed note, note-off and CC64 checks. Disable room noise for silence checks. |
+| Physically modeled grand piano with two listening perspectives | [HLJOMR Nocturne Response 0.1.0](#nocturne-response) | Stage gives a more centered sound. Player adds stereo early reflections. Both use the same piano model and MIDI performance controls. | macOS arm64 VST3. Both voicings rendered the same passage. Stage also passed velocity, sustain and silence checks. |
 | Sampled acoustic grand piano | [sfizz 1.2.3 + Salamander Grand Piano V3](https://sfz.tools/sfizz/downloads/) | [BPB / Tomislav Zlatic, updated 2026-10-13](https://bedroomproducersblog.com/free-vst-plugins/piano/) praises Salamander’s dynamics and neutral mix tone; notes thinner high notes and mechanical repetition without round robins. This evaluates the library, not this host build | Full 641-WAV library decoded; original SFZ mapping responds to five MIDI keys at velocity 90, no-MIDI silent. **Qualified host pass:** scan/state buffer, scheduling and empty-SCL warnings; local dependency needed. Sustain, other layers/maps and GUI untested |
 | Wavetable/additive textures and detailed waveform design | [Zebralette 3, 3.0.0 rev. 20399](https://u-he.com/products/plug-ins/zebralette3/) | [Audio Plugin Guy / Charlie Hatton, 2026-04-17](https://www.audiopluginguy.com/free-plugin-review-u-he-zebralette-3/) praises vector waveform editing and sonic range; a learning curve | Initial patch responds to four MIDI notes; no-MIDI silent. **Qualified pass:** registration-key, missing-parameter and cleanup diagnostics. Factory-preset browsing, experimental sample import and GUI untested |
 | Analogue-style bass, leads and cinematic pads | [TyrellN6 Beta, 3.0.0 rev. 16976](https://u-he.com/products/plug-ins/tyrelln6/) | [BPB / James Nugent, 2023-07-14](https://bedroomproducersblog.com/2023/07/14/tyrell-n6/) praises oscillator tone and spacious cinematic sounds; review predates this beta | Initial patch MIDI response and silent control pass; **public beta with native diagnostics**. Commercial music permitted, **sample-library creation prohibited**; other presets/GUI untested |
@@ -51,7 +56,7 @@ Reviews establish attributed opinions about usefulness, often on older versions;
 do not certify the exact builds above. Our short render checks establish MIDI/audio
 operation, finite samples, correct lengths and zero clipped output samples. They are not
 a listening comparison, GUI test, exhaustive preset audition or long-session stability
-test. Instrument fixtures use fixed output attenuation, not automatic normalization.
+test. The Linux instrument fixtures used fixed output attenuation.
 
 ## Official builds and acquisition
 
@@ -73,6 +78,8 @@ publisher authentication.
 | OB-Xf 1.0.3 | [ob-xf-Linux-v1.0.3.deb](https://github.com/surge-synthesizer/OB-Xf/releases/download/v1.0.3/ob-xf-Linux-v1.0.3.deb) | 38,526,792 | `c61077525634be5c96693f81326ab6b29b5bbb4f8e8fd3a0482b9bb827898853` |
 | Odin 2 2.4.1 | [Odin2.4.1Linux.zip](https://thewavewarden.com/pages/odin-2) | 66,588,004 | `8ce5353605f8bfbc9228ccdbd177a9096dae3bed7245dbcd24c642ce35a19cb2` |
 | TAL-NoiseMaker 5.0.6 | [TAL-NoiseMaker_64_linux.zip](https://tal-software.com/downloads/plugins/TAL-NoiseMaker_64_linux.zip) | 7,144,872 | `328565e646f98f14dd931a33fa438a4c9eddc451e759b92d1005f4336fa3fd20` |
+| Sine Grand v1.1.0-test.1 | [macOS test ZIP](https://github.com/sinegrand/sine-grand/releases/download/v1.1.0-test.1/SineGrand-1.1.0-macos-test.zip) | 20,602,896 | `831be086bee658dcb2088acaedbc20836d38a7d05139c3b5682a256e0290adea` |
+| HLJOMR Nocturne Response 0.1.0 | [macOS universal ZIP](https://github.com/kajisho5/hljomr/releases/download/nocturne-response-v0.1.0/Nocturne-Response-v0.1.0-macos-universal.zip) | 4,623,778 | `e8e52d604656a0b91e2281b7da3d7a5c932f3e26ea226997be6b004871159480` |
 | sfizz 1.2.3-0, Ubuntu 24.04 amd64 | `sfizz_1.2.3-0_amd64.deb` (historical asset; see availability below) | 3,368,080 | `4424135807cb4210fe2c332faf7cdfbb70605bba3f8a81fc1857360a59af04bd` |
 | Salamander V3+20161209, 44.1 kHz / 16-bit | [Official package](https://freepats.zenvoid.org/Piano/SalamanderGrandPiano/SalamanderGrandPianoV3+20161209_44khz16bit.tar.xz) | 412,313,804 | `58750eb1366761e187f71ddb9b932355ea894d28ec4331e74ab8acb44c819936` |
 | ZL Compressor 0.6.1 | [Official Linux x86-64 ZIP](https://github.com/ZL-Audio/ZLCompressor/releases/download/0.6.1/ZL.Compressor-0.6.1-Linux-x86-64.zip) | 8,943,456 | `00d7201fc9643f7b7c49d9791d1e5fc73528835a5dba40a3866fd4a274767ae6` |
@@ -91,8 +98,8 @@ available artifact, then verify that build independently; a newer download does 
 inherit the old hash or host-test result. Other catalog binaries were not downloaded
 or re-tested in this documentation pass.
 
-All archives passed full decompression/integrity and safe-path checks; extracted VST3
-shared libraries are ELF x86-64. Dexed's current [GitHub asset SHA-256](https://api.github.com/repos/asb2m10/dexed/releases/assets/374347239)
+All archives passed integrity and safe-path checks. The Linux VST3 shared
+libraries are ELF x86-64. Dexed's current [GitHub asset SHA-256](https://api.github.com/repos/asb2m10/dexed/releases/assets/374347239)
 matches the download, but its separate legacy MD5 manifest does not. The Linux asset was
 updated after the release; retain that discrepancy rather than claiming every published
 checksum passed. Nova's detached signature was not verified in this check.
@@ -160,14 +167,86 @@ checksum passed. Nova's detached signature was not verified in this check.
 
   These are proprietary freeware. Zebralette's current [product page](https://u-he.com/products/plug-ins/zebralette3/) and [license-card announcement](https://u-he.com/news/2025/12/license-cards/) explicitly say free/no activation; its bundled license retains generic paid Zebra2/Dark Zebra wording. Preserve that discrepancy and the native debug warnings. Triple Cheese's bundled license permits ordinary commercial music but places conditions on software redistribution. **Tyrell's bundled license allows commercial music but forbids creating sample libraries, redistributing binaries, direct-download hyperlinks and commercial-software integration without permission.** Link its product page, as above; do not use it as a multisample-library source or bundle it with Tactus. Third-party preset rights remain separate. Tyrell is a public beta, and its native diagnostics are retained alongside the passing audio checks.
 
+### Sine Grand
+
+Use the free [macOS test release](https://github.com/sinegrand/sine-grand/releases/tag/v1.1.0-test.1)
+for macOS 13 or later. The universal binary is a prerelease without an Apple
+developer signature. Load the extracted `SineGrand.vst3` bundle by path. Its
+piano data is embedded. The separate Salamander samples listed for sfizz
+are unnecessary.
+
+Place the bundle at `external/SineGrand.vst3` relative to the work entry.
+Inside `render`, use the piano's exact name and pass MIDI messages timed in
+absolute seconds. The example turns off room noise and reverb for testing.
+
+```python
+from pedalboard import load_plugin
+from tactus import plugin, runtime
+
+inst = load_plugin(str(runtime.tool("./external/SineGrand.vst3")))
+plugin.set_param(inst, "piano", "Concert D")  # or "Salamander"
+plugin.set_param(inst, "room_noise", False)
+plugin.set_param(inst, "reverb", 0)
+audio = plugin.render_instrument(inst, messages, duration=12.0, sample_rate=48_000, buffer_size=512)
+```
+
+**Tactus check, 2026-12-30.** macOS 26.5.1 arm64, Python 3.12.12,
+Pedalboard 0.9.26. Each piano rendered 12 seconds of stereo at 44.1 kHz
+with 128-frame blocks and 48 kHz with 512-frame blocks. Empty MIDI was
+silent with the settings above. CC64 held the note after key release while
+the same passage without pedal had decayed to silence. The Tactus check
+covered offline VST3 audio only. AU, Intel, Linux, editor and project recall
+are outside this check.
+
+The [code is MIT-licensed](https://github.com/sinegrand/sine-grand/blob/v1.1.0-test.1/LICENSE).
+Keep the [third-party credits](https://github.com/sinegrand/sine-grand/blob/v1.1.0-test.1/THIRD_PARTY.md)
+for the measured piano data (bitKlavier CC BY 4.0 and Salamander CC BY 3.0).
+Review the bundled notices before redistribution. No separate assessment of
+rendered music rights was made here.
+
+### Nocturne Response
+
+Download the [HLJOMR research release](https://github.com/kajisho5/hljomr/releases/tag/nocturne-response-v0.1.0)
+and verify the ZIP against its published SHA-256. The macOS build is universal,
+ad hoc signed and unnotarized. Put the whole `Nocturne Response.vst3` bundle
+in the work's `external/` directory. No separate samples or updater are needed.
+
+Choose `"Stage"` (default) for a centered image or `"Player"` for stereo
+early reflections. Set `voicing` before rendering. To compare with Sine Grand's
+`"Concert D"`, reuse the same MIDI messages in absolute seconds, duration
+and sample rate. Match loudness after rendering.
+
+```python
+from pedalboard import load_plugin
+from tactus import plugin, runtime
+
+inst = load_plugin(str(runtime.tool("./external/Nocturne Response.vst3")))
+plugin.set_param(inst, "voicing", "Stage")  # or "Player"
+audio = plugin.render_instrument(inst, messages, duration=12.0, sample_rate=48_000, buffer_size=512)
+```
+
+**Tactus check, 2026-12-30.** macOS 26.5.1 arm64, Python 3.12.12,
+Pedalboard 0.9.26. Stage rendered stereo at 44.1 kHz / 128 frames and
+48 kHz / 512 frames. Empty MIDI was silent, A4 measured 440 Hz, higher
+velocity raised the level and CC64 extended the decay after note-off.
+On the same 20-second performance at 48 kHz, Stage, Player and Concert D
+all rendered without clipping at a matched −19 LUFS. Player had more
+side energy relative to mid than Stage. This covers offline VST3 audio only.
+The editor, AU, CLAP, Intel and other operating systems were not tested.
+
+The project includes an [Apache-2.0 license](https://github.com/kajisho5/hljomr/blob/nocturne-response-v0.1.0/LICENSE)
+and [component notices](https://github.com/kajisho5/hljomr/blob/nocturne-response-v0.1.0/NOTICE).
+Keep the bundled license, notices and third-party terms with the archive.
+Rendered music rights were not separately assessed.
+
 ## Tactus handoff
 
 Use `pedalboard.load_plugin(str(tool("/absolute/path/Plugin.vst3")))` in a work;
 retain the downloaded package and the factory data it needs. Consult the
-[runtime helpers](../../references/runtime.md#helpers-from-tactus-import-fx) and
-[compose](../../compose/SKILL.md) for MIDI/effect rendering and receipted audio.
+[runtime helpers](../../references/runtime.md#helpers-from-tactus-import-plugin) and
+[Tactus](../../tactus/SKILL.md) for MIDI/effect rendering and receipted audio.
 Read back parameter values: requested Nova 400 Hz resolved to 401 Hz, and Dragonfly's
-2-second decay resolved to 2.0008 seconds. With `fx.set_param`, specify `unit="s"`
+2-second decay resolved to 2.0008 seconds. With `plugin.set_param`, specify `unit="s"`
 for that decay rather than assuming a unitless number means seconds.
 
 Recheck one chosen build after changing host, architecture or dependencies. Preserve

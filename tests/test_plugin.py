@@ -9,6 +9,8 @@ import tomllib
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import yaml
+
 ROOT = Path(__file__).parents[1]
 PLUGIN = ROOT
 SKILLS = PLUGIN / "skills"
@@ -40,9 +42,27 @@ def test_marketplaces_resolve_the_same_versioned_plugin():
             assert manifest["interface"]["shortDescription"] == description
         if host == ".antigravity-plugin":
             assert (PLUGIN / manifest["logo"]).is_file()
-    assert {p.parent.name for p in SKILLS.glob("*/SKILL.md")} == {
-        "compose", "daw", "interactive", "listen", "plugin", "resources",
-    }
+
+
+def test_skill_discovery_and_invocation_policy():
+    specialists = {"listen", "resources", "serve", "daw"}
+    entries = {p.parent.name: p for p in SKILLS.rglob("SKILL.md")}
+    assert entries.keys() == specialists | {"tactus"}
+    core = entries["tactus"]
+    for name, path in entries.items():
+        prefix, header, _ = path.read_text().split("---", 2)
+        assert not prefix
+        metadata = yaml.safe_load(header)
+        assert metadata["name"] == name
+        assert metadata["description"].strip()
+        manual = name in specialists
+        assert metadata.get("disable-model-invocation", False) is manual
+        config = path.parent / "agents" / "openai.yaml"
+        settings = yaml.safe_load(config.read_text()) if config.exists() else {}
+        policy = settings.get("policy", {})
+        assert policy.get("allow_implicit_invocation", True) is (not manual)
+        if manual:
+            assert f"](../{name}/SKILL.md)" in core.read_text()
 
 
 def _anchors(text: str) -> set[str]:

@@ -9,7 +9,7 @@ This is a bounded adaptation of its musical approach, not a claim of sonic parit
 ## Local inputs and dependencies
 
 Source and beat-grid identities are pinned as `sha256:<hex>` constants in
-`materials.py` and resolved through `tactus.material`. Import the two bytes once,
+`materials.py` and resolved through `tactus.sources.material`. Import the two bytes once,
 from the repository root, into the shared pool:
 
 ```bash

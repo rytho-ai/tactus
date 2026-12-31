@@ -8,7 +8,7 @@ import traceback
 from pathlib import Path
 
 from ._contracts import RunError, write_json
-from .run import _execute
+from ._run import _execute
 
 
 def main() -> int:

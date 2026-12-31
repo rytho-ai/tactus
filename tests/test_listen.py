@@ -1,4 +1,4 @@
-"""Canonical listening namespaces and the legacy entry points share one implementation."""
+"""Listening tools load independently of optional models."""
 
 import json
 import subprocess
@@ -9,7 +9,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.listen.analysis import image, spectral
+from tactus.listen import image, spectral
 
 
 def test_listen_and_models_stay_lazy_and_independent_of_dsp_analysis():
@@ -22,55 +22,21 @@ import sys
 import tactus
 assert 'listen' in dir(tactus)
 assert 'tactus.listen' not in sys.modules
+assert 'tactus.listen.level' not in sys.modules
 from tactus import listen
-assert {'analysis', 'models', 'views'} <= set(dir(listen))
+assert {'level', 'models', 'views'} <= set(dir(listen))
 assert 'tactus.listen.views' not in sys.modules
-assert 'tactus.listen.analysis' not in sys.modules
+assert 'tactus.listen.level' not in sys.modules
 assert 'tactus.listen.models' not in sys.modules
 from tactus.listen.models import Clap, FineLAP, SparseSteering
 for model in (Clap(), FineLAP(), SparseSteering()):
     assert not model.is_loaded
-assert 'tactus.listen.analysis' not in sys.modules
+assert 'tactus.listen.level' not in sys.modules
 assert 'scipy.signal' not in sys.modules
 assert listen.views.side([[1, -1]], 48000).tolist() == [[1, 1]]
-assert 'tactus.listen.analysis' not in sys.modules
+assert 'tactus.listen.level' not in sys.modules
 assert all(name not in sys.modules for name in ('torch', 'transformers', 'muq', 'steerable_retrieval'))
 """,
-        ],
-        check=True,
-    )
-
-
-@pytest.mark.parametrize("legacy_first", [True, False])
-def test_legacy_import_orders_share_functions_classes_and_private_modules(legacy_first):
-    subprocess.run(
-        [
-            sys.executable,
-            "-c",
-            """
-import importlib, sys
-pairs = [
-    ('tactus.analysis.level', 'tactus.listen.analysis.level'),
-    ('tactus.analysis.schema', 'tactus.listen.analysis.schema'),
-    ('tactus.analysis._features', 'tactus.listen.analysis._features'),
-    ('tactus.analysis._analysis_kernels', 'tactus.listen.analysis._analysis_kernels'),
-    ('tactus.analysis.models', 'tactus.listen.models'),
-    ('tactus.analysis.models._core', 'tactus.listen.models._core'),
-    ('tactus.analysis.models._sparse', 'tactus.listen.models._sparse'),
-]
-for old, new in pairs:
-    first, second = (old, new) if sys.argv[1] == 'True' else (new, old)
-    assert importlib.import_module(first) is importlib.import_module(second)
-from tactus import analysis
-from tactus.listen import analysis as canonical
-assert analysis.CATEGORIES is canonical.CATEGORIES
-assert analysis.image is canonical.image
-from tactus.embeddings import Clap as legacy_clap
-from tactus.listen.models import Clap
-assert legacy_clap is Clap
-assert 'torch' not in sys.modules
-""",
-            str(legacy_first),
         ],
         check=True,
     )
@@ -85,7 +51,7 @@ def test_cli_scalar_results_and_callable_identity(command, tmp_path, capsys):
     assert report["analysis"] == "level.sample_peak"
     assert report["result"]["sample_peak_dbfs"] == pytest.approx(20 * np.log10(0.25))
     assert (
-        report["provenance"]["callable"]["callable"] == "tactus.listen.analysis.level:sample_peak"
+        report["provenance"]["callable"]["callable"] == "tactus.listen.level:sample_peak"
     )
 
 
@@ -132,8 +98,7 @@ assert 'torch' not in sys.modules
     )
 
 
-def test_legacy_and_canonical_models_reuse_the_same_feature_cache(tmp_path, monkeypatch):
-    from tactus.analysis.models import Clap as LegacyClap
+def test_model_instances_reuse_the_same_feature_cache(tmp_path, monkeypatch):
     from tactus.listen.models import Clap
     from tactus.listen.models._core import _unit
 
@@ -141,7 +106,7 @@ def test_legacy_and_canonical_models_reuse_the_same_feature_cache(tmp_path, monk
         Clap, "_encode_audio", lambda self, arrays, padding: _unit([[1.0, 2.0]] * len(arrays))
     )
     audio = np.full(2400, 0.1, np.float32)
-    before = LegacyClap(cache_dir=tmp_path).embed_audio(audio, 24000)
+    before = Clap(cache_dir=tmp_path).embed_audio(audio, 24000)
     files = sorted(tmp_path.glob("*.npy"))
     assert files
 

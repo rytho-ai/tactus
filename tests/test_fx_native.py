@@ -4,7 +4,7 @@ import numpy as np
 import pedalboard
 import pytest
 
-from tactus import fx
+from tactus import plugin as fx
 
 
 @pytest.mark.parametrize("channels", [1, 2])

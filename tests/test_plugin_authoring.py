@@ -25,7 +25,7 @@ def _build_plugin(tmp_path_factory, *, editor=False):
 
     work = tmp_path_factory.mktemp("plugin authoring")
     project = work / "copied starter"
-    shutil.copytree(ROOT / "skills/plugin/assets", project)
+    shutil.copytree(ROOT / "docs/juce/assets", project)
     if editor:
         for filename in ("Processor.cpp", "ParameterControl.h"):
             shutil.copy2(project / "editor-example" / filename, project / filename)
@@ -74,7 +74,7 @@ def test_copied_starter_preserves_audio(starter_plugin, rate, channels):
 @pytest.mark.parametrize("channels", [1, 2])
 def test_copied_editor_example_gain(editor_plugin, rate, channels):
     """The editor example's real parameter affects native sound in physical units."""
-    from tactus import fx
+    from tactus import plugin as fx
 
     signal = np.random.default_rng(44).uniform(-0.5, 0.5, (511, channels)).astype(np.float32)
     fx.set_param(editor_plugin, "level_db", -12, unit="dB")
@@ -84,7 +84,7 @@ def test_copied_editor_example_gain(editor_plugin, rate, channels):
 
 def test_copied_editor_example_native_state(editor_plugin):
     """Saved processor state restores sound independently of editor lifetime."""
-    from tactus import fx
+    from tactus import plugin as fx
 
     signal = np.full((256, 2), 0.2, dtype=np.float32)
     fx.set_param(editor_plugin, "level_db", -9.5, unit="dB")

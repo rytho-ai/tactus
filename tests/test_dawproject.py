@@ -8,7 +8,7 @@ import zipfile
 import numpy as np
 import pytest
 
-from tactus.dawproject import dawproject, read_dawproject, write_dawproject
+from tactus.export import dawproject, read_dawproject, write_dawproject
 
 
 def test_write_dawproject_bundles_audio_midi_and_markers(tmp_path):

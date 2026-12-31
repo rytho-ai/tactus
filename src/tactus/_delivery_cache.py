@@ -18,15 +18,15 @@ import numpy as np
 import scipy
 import soundfile
 
-from .inputs.pool import hash_file
+from ._inputs.pool import hash_file
 
 
 def implementation() -> str:
     root = Path(__file__).parent
     parts = [hash_file(root / name) for name in (
         '_delivery.py', '_delivery_cache.py', 'store.py',
-        '_biquad.py', 'analysis/level.py', 'analysis/_level.py',
-        'analysis/_revision.py', 'analysis/_schema.py',
+        '_biquad.py', 'listen/level.py', 'listen/_level.py',
+        'listen/_revision.py', 'listen/_schema.py',
     )]
     return hashlib.sha256(json.dumps([parts, sys.version, np.__version__, scipy.__version__,
                                      soundfile.__version__, soundfile.__libsndfile_version__]).encode()).hexdigest()

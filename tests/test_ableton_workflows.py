@@ -118,8 +118,8 @@ def test_native_handoff_capture_rebuild_and_pool_immutability(project, tmp_path,
 
     import numpy as np
 
-    from tactus import material
-    from tactus.inputs import tree
+    from tactus._inputs import tree
+    from tactus.sources import material
 
     connection = os.environ['TACTUS_ABLETON_PATH']
     monkeypatch.setenv('TACTUS_POOL', str(tmp_path / 'pool'))

@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from scipy.signal import butter, lfilter
 
-from tactus import dsp
+from tactus import process as dsp
 
 
 def reference_crossfade_delay(

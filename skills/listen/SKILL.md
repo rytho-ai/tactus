@@ -1,133 +1,68 @@
 ---
 name: listen
-description: Audition filtered audio, measure signals and evaluate sounds semantically in Tactus. Use for objective signal metrics (LUFS, true peak, spectrum, pitch, rhythm, offline loop/seam click checks), writing custom `tactus listen` analyses, and semantic audio-text/similarity models (CLAP, CLAP2, AudioSet, event localization).
+description: Audition and measure audio in Tactus. Compare mixes, inspect filtered views, check rhythm and seams, and search sounds with optional semantic models.
+disable-model-invocation: true
 ---
 
 # Listen: Audition, Measure & Semantically Evaluate Audio
 
-Use `tactus.listen` to gather both **objective signal measurements** (`tactus.listen.analysis`) and **semantic audio-model evidence** (`tactus.listen.models`). Models and metrics report observations; listening and the author decide musical quality.
+Use `tactus.listen` to gather both **objective signal measurements** (`tactus.listen`) and **semantic audio-model evidence** (`tactus.listen.models`). Models and metrics report observations; listening and the author decide musical quality.
 
-*Boundary:* `listen` owns offline audio-buffer inspection (loudness, pitch, spectral peaks, loop/seam click checks, model scoring). Runtime playback, time maps, and live segment switching belong to [interactive](../interactive/SKILL.md).
+Use [players and visuals](../tactus/references/players.md) for playback and time maps,
+or [serve](../serve/SKILL.md) for live render requests.
 
-## Audition a passage (`tactus.listen.views`)
+When audio is available, listen to the relevant passage first. Use measurements to verify a specific observation. Keep measured values distinct from judgments about the music.
 
-Use built-ins for defined signal operations. They preserve layout and length without
-normalization. Filters can change phase. Reverse and varispeed remap time.
+## Hear a passage
 
-```python
-from tactus.listen import views
+Open a whole WAV directly when the host supports it. For a passage,
+call `listen.audition` and send its returned bytes as `audio/wav` if the
+host accepts audio directly.
 
-lows = views.lowpass(mix, sr, cutoff_hz=150)
-band = views.bandpass(mix, sr, frequency_hz=1000, q=2)
-cut = views.peak(mix, sr, frequency_hz=3000, gain_db=-3)
-residual = views.difference(mix, sr, reference=cut)
-sides = views.side(stereo, sr)
-slow = views.varispeed(mix, sr, speed=0.5)
-```
-
-Use `highpass`, `notch`, `low_shelf` or `high_shelf` for other responses. Monitor stereo
-`left`, `right`, `mid` or `side` in both ears. Use `mono` for a channel mean. Align arrays
-before subtraction. Half speed plays only the first half, double speed ends in silence.
-
-For percussive, harmonic or attack estimates, copy [estimated_views.py](examples/estimated_views.py)
-into the work and call its local registry, e.g. `estimates.render("attacks", mix, None, sr)`
-after `from estimated_views import estimates`. Expect leakage. Use `rhythm.onsets` for timestamps.
-
-### Reuse a named view across songs
-
-Use a project-local `views.ViewRegistry()` when a listening recipe needs a name,
-discoverable settings or specific stems. Keep one-off processing as ordinary calls.
+**File-based hosts, including Gemini Neon in Antigravity CLI (agy).**
+Run this in the work's Python environment. Choose one source and save the
+bytes unchanged in the workspace.
 
 ```python
-from tactus import dsp
-from tactus.listen import views
+from tempfile import NamedTemporaryFile
+from tactus import listen
 
-custom = views.ViewRegistry()
+clip = listen.audition("mix.wav", range=[13, 15])
+# For a published stem or a processed view, replace the line above:
+# clip = listen.audition("runs/a", output="drums", range=[13, 15])
+# clip = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
 
-@custom.register("rhythm", stems=["drums", "bass"])
-def rhythm(audio, stems, sr, *, bass_db=-6):
-    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
-
-requirements = custom.describe("rhythm")
-assert requirements["stems"] == ("drums", "bass")
-assert requirements["original"] is False
-assert requirements["options"] == {"bass_db": -6}
-blend = custom.render("rhythm", None, tracks, sr, bass_db=-3)
+with NamedTemporaryFile(dir=".", suffix=".wav", delete=False) as preview:
+    preview.write(clip)
+print(preview.name)
 ```
 
-Inspect `custom.names()` and `custom.describe(name)` before loading audio.
-Pass aligned arrays in `tracks`, keyed by stem name. Use `original=True` at registration
-to require a master. Pass the actual master as the second render argument for such
-views. Inputs are read-only and output must preserve the input layout and length.
+Call the host's multimodal `read_file` on the printed path. Read the whole
+preview as audio. Its time starts at zero, so do not apply the range again.
+Remove only your temporary previews after listening. If the tool returns
+only text, metadata or a path, say you received no audio and keep any
+measurements separate from listening judgments.
 
-## 1. Objective signal measurements (`tactus.listen.analysis`)
+For A/B, send each revision separately with the same interval in seconds.
+Use `export.excerpt` to keep a verified passage and its source record.
 
-### Python usage (exact return keys)
+## Choose the evidence
 
-```python
-from tactus.listen.analysis import join, level, pitch, rhythm, spectral
+Start with a passage, a question and a comparison. Keep the input intact.
+Identify the file or run, output name, sample rate and time span. For A/B
+listening, align the passages and match audition gain. Keep original levels
+for loudness and peak measurements.
 
-lufs = level.loudness(mix, sr)["integrated_lufs"]          # float | None (BS.1770)
-dbtp = level.true_peak(mix, sr)["true_peak_dbtp"]          # float (dBTP)
-peaks = spectral.peaks(mix, sr, n=5, min_hz=50.0)["peaks"] # [{"freq_hz", "level_db"}, ...]
-seams = join.seams(mix, sr, at_s=[4.0], wrap=True)         # discontinuity/step/residual at joins
-beats = rhythm.beats(mix, sr)                              # estimated beat times
-```
+| Question | Read |
+|---|---|
+| What can I hear in a frequency band, stereo component or custom stem combination? | [Listening views](references/views.md) |
+| How loud, bright or wide is this passage? How does it compare to a reference? | [Measurements and custom analyses](references/metrics.md) |
+| Does the beat line up? Is there a click at a transition or loop boundary? | [Rhythm measurements](references/metrics.md) and [join checks](references/joins.md) |
+| Does this part play the intended notes? | [Pitch and chord checks](references/pitch.md) |
+| Which clips match a description or sound like this example? | [Semantic search](references/semantic.md) and [model interfaces](references/models.md) |
 
-For stereo balance and band energy, use `tactus listen mix --help`.
-Keep the category name distinct from your audio array, e.g.
-`from tactus.listen.analysis import mix as measurements`.
-Use `measurements.panning(mix, sr)["side_share"]` for the side power fraction.
-For tonal balance, compare shares on matching frequency edges and name the reference.
-
-### CLI usage & custom analyses
-
-```bash
-tactus listen --help
-tactus listen level loudness runs/a --brief
-tactus listen spectral peaks runs/a --min-hz 50 --brief
-uv run --locked python /path/to/listen/scripts/inspect_segment.py runs/a SEGMENT
-```
-
-- **Joins & loop wraps:** Compare declared `at_s` / `wrap=True` seams against ordinary bar lines (`reference_s`). See [Join and loop checks](references/joins.md).
-- **Pitch & chords:** Prefer known-answer `pitch.note_check` / `pitch.pitch_class_fit` over blind `pitch.pyin` (which can silently jump octaves). See [Pitch checks](references/pitch.md).
-- **Custom `tactus listen` command:** Write `def my_metric(audio, sample_rate, *, ...) -> dict:` (attach declared coordinates via `tactus.listen.analysis.schema.attach`) and register in the work's `pyproject.toml`:
-  ```toml
-  [tool.tactus.analysis]
-  "spectral.tilt" = "my_analysis:spectral_tilt"
-  ```
-  See [Project commands](../references/project-commands.md#listen) and [Measuring audio](../references/runtime.md#measuring-audio).
-
-## 2. Semantic audio models (`tactus.listen.models`)
-
-### Choose a model for the question
-
-| Question | Start with | Also consider |
-|---|---|---|
-| Match music clips to text descriptions | `Clap(model_id=CLAP_MUSIC_MODEL)` | `Clap2()` (second space), `Clap()` (SFX), `MuQMuLan()` (`tactus[muq]`), `Figma()` |
-| Non-English prompt or spoken narration | `GLAP()` (`embed_text(..., language="zho_Hant")`) | English descriptions align best |
-| Find similar samples / cluster a folder | `Clap(model_id=CLAP_MUSIC_MODEL)` | `MERT()` / `MuQ()` (audio-only) |
-| Coarse AudioSet sound tags | `EfficientAT("mn04")` (small CPU option) | `AST()`, `PANNs()`, `BEATs()` |
-| Match a chosen property of a reference | `TPClap(profile="mtt")` (`embed_conditioned`) | Compare against plain `embed_audio` in same profile |
-| Steer query toward/away from a concept | `SparseSteering` + `MuQMuLan()` (`tactus[muq]`) | Keep original & reconstruction baselines |
-| Locate when a described event occurs | `FineLAP()` (0.16 s bins) | `WSTAG()` (0.04 s bins) |
-
-### Runnable intended-vs-failure comparison
-
-```python
-from tactus.listen.models import CLAP_MUSIC_MODEL, Clap, require_same_space
-
-model = Clap(model_id=CLAP_MUSIC_MODEL).load()  # reuse one loaded instance across calls
-a_res = model.embed_audio([clip_a, clip_b], sample_rate=sr)
-t_res = model.embed_text(["warm analog bass", "harsh plastic synth"])
-require_same_space(a_res, t_res)
-
-scores = a_res["embeddings"] @ t_res["embeddings"].T  # (n_clips, n_texts) cosine similarity
-```
-
-### Rules that keep model results honest
-
-- **Never compare vectors across different checkpoints:** Call `require_same_space(a, b)` — equal dimensions do not mean comparable spaces.
-- **Level-match candidates first** and score the same musical span; retain the literal intended and avoided descriptions, model identity and gains. Similarity gaps are model/input dependent; they cannot approve or reject musical quality.
-- **Do not trust AudioSet tags on short one-shots:** Classifiers zero-pad to 10 s; join classifier columns by `label_ids`, not positional index.
-- **Reuse instances & save provenance:** Keep `model` alive across clips and retain the returned `model` / `method` metadata. Full checkpoint list and licenses: [Model interfaces](references/models.md).
+Use `tactus listen --help` for the installed commands. For a custom analysis
+see [registration](../references/project-commands.md#listen). Use learned
+models only when requested or relevant to the question and allowed by the user.
+If listening is unavailable, report measurements as measurements. State the
+reference, settings, time coordinates and any uncertainty that affects the answer.

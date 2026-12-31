@@ -13,7 +13,7 @@ by this example itself.
 ## Import the pinned inputs
 
 The `sampled` palette and the `one-shots`/`loop` drum modes read pinned bytes through
-`tactus.material`. Import them once into the shared pool (paths below assume the local Rytho
+`tactus.sources.material`. Import them once into the shared pool (paths below assume the local Rytho
 Library and the host FluidR3 soundfont; adjust if yours live elsewhere):
 
 ```sh
@@ -47,14 +47,14 @@ uv run tactus run examples/phonon-ballad/song.py --out /tmp/phonon-sfz-loop \
 
 The `sampled` palette uses the host-installed FluidR3 General MIDI soundfont (MIT) through the
 small `soundfont.py` bridge, plus four one-shot drum samples already in the local Rytho Library.
-`libfluidsynth` is declared via `tactus.tool` using the path Linux actually mapped for it
+`libfluidsynth` is declared via `tactus.runtime.tool` using the path Linux actually mapped for it
 (Linux-only resolution; see the comment in `soundfont.py`). The `synthetic` palette recreates the
 earlier all-NumPy timbres so the same score can be A/B tested without changing its musical
 decisions.
 
 The `sfz` palette was the preferred listening path in the original study. It serializes the complete piano performance
 (note timing, velocity, and sustain pedal) into one Standard MIDI file, then runs it through
-`sfizz_render` (declared via `tactus.tool` at point of use) against the SFZ piano at `sfz_piano`.
+`sfizz_render` (declared via `tactus.runtime.tool` at point of use) against the SFZ piano at `sfz_piano`.
 It replaces the synthetic lead, guitar, strings, and bass with piano-register orchestration, while
 retaining the pinned Rytho one-shot drums. This example accepts `sfz_piano`
 as a pinned `tree:sha256:` folder ref, with `sfz_program` naming the SFZ file relative

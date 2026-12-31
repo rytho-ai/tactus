@@ -1,4 +1,4 @@
-"""Exercise `tactus.inputs.tree`: manifest digest, import, and verified materialization."""
+"""Exercise `tactus._inputs.tree`: manifest digest, import, and verified materialization."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from tactus.inputs import pool, tree
+from tactus._inputs import pool, tree
 
 
 @pytest.fixture(autouse=True)

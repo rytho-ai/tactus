@@ -1,6 +1,6 @@
 # DAWproject exchange
 
-`tactus.dawproject` reads and writes a minimal DAWproject 1.0 ZIP containing
+`tactus.export` reads and writes a minimal DAWproject 1.0 ZIP containing
 `project.xml`, `metadata.xml` and bundled PCM24 audio. It exchanges ordinary audio
 and MIDI tracks, a constant tempo/meter and markers. It does not serialize arbitrary
 Python, devices, plugin state, automation or complete native DAW projects.
@@ -24,7 +24,7 @@ varying tempo map.
 ## Write audio and MIDI explicitly
 
 ```python
-from tactus.dawproject import write_dawproject, read_dawproject
+from tactus.export import write_dawproject, read_dawproject
 
 write_dawproject(
     "exchange.dawproject",

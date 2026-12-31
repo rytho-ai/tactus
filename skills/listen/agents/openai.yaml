@@ -1,0 +1,5 @@
+interface:
+  display_name: "Tactus Listen"
+  short_description: "Audition, compare and measure audio in Tactus"
+policy:
+  allow_implicit_invocation: false

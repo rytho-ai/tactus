@@ -1,7 +1,7 @@
 """Source-owned identities for the local Music Agent OS sample and beat grid.
 
 The source recording and its beat grid are the work's creative identity: pinned as
-`sha256:<hex>` constants and resolved through `tactus.material`, so moving this example
+`sha256:<hex>` constants and resolved through `tactus.sources.material`, so moving this example
 or the pool never changes what it renders. Import them once with
 `tactus material add <file>` before running.
 """
@@ -11,7 +11,7 @@ from itertools import pairwise
 import numpy as np
 import soundfile as sf
 
-from tactus import material
+from tactus.sources import material
 
 SOURCE = "sha256:845406ed5823a0af0dc4eec0985a58398bda9b74310c7c9e76863e1b17db1497"
 GRID = "sha256:72aacde1e3184be72ef668f9f5ed67a606e7bf40b17bf05af7c9f02fd8de0b93"

@@ -10,7 +10,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.listen.analysis import _level, level
+from tactus.listen import _level, level
 
 CURVES = (
     (level.momentary_loudness, "loudness_lufs", 0.4),

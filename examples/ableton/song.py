@@ -12,9 +12,10 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from tactus import load_render, material, tool
-from tactus.bridges import ableton
 from tactus.bridges.ableton_support import audio, max
+from tactus.daw import ableton
+from tactus.runtime import tool
+from tactus.sources import load_render, material
 
 SECONDS = 4
 

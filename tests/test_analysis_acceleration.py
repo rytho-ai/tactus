@@ -6,7 +6,7 @@ import pytest
 from scipy.fft import get_workers, set_workers
 from scipy.signal import stft as scipy_stft
 
-from tactus.listen.analysis import (
+from tactus.listen import (
     _acceleration,
     _analysis_kernels,
     _features,

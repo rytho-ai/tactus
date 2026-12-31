@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pedalboard
 
-from tactus import fx
+from tactus import plugin as fx
 
 
 def load_tool(path, name):

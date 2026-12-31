@@ -9,15 +9,15 @@ from pathlib import Path
 import pytest
 
 import tactus
-from tactus import InvalidParameters, RunError, run
 from tactus.cli import main
+from tactus.runtime import InvalidParameters, RunError, run
 
 WORK = """import numpy as np
 import tactus
 
 def render(*, tape=None, gain=0.5):
     if tape is not None and not tape.get("tracks"):
-        raise tactus.InvalidParameters("a tape holds 1 to 12 tracks")
+        raise tactus.runtime.InvalidParameters("a tape holds 1 to 12 tracks")
     n = 8 * (len(tape["tracks"]) if tape else 1)
     return {"sample_rate": 8000, "outputs": {"mix": np.full(n, gain)}}
 """
@@ -106,7 +106,7 @@ def test_invalid_parameters_from_render_fail_fast(work, tmp_path):
     assert "a tape holds 1 to 12 tracks" in str(failure.value)
     assert failure.value.exit_code == 2
     assert not (tmp_path / "run").exists()
-    assert tactus.InvalidParameters is InvalidParameters and issubclass(InvalidParameters,
+    assert tactus.runtime.InvalidParameters is InvalidParameters and issubclass(InvalidParameters,
                                                                         ValueError)
 
 
@@ -141,7 +141,7 @@ def test_a_rejected_performance_prints_no_traceback(work, tmp_path, capsys):
     with pytest.raises(RunError):
         run(entry, out=tmp_path / "run", param_files={"tape": empty})
     assert "Traceback" not in capsys.readouterr().err
-    entry.write_text(WORK.replace("raise tactus.InvalidParameters", "raise RuntimeError"))
+    entry.write_text(WORK.replace("raise tactus.runtime.InvalidParameters", "raise RuntimeError"))
     with pytest.raises(RunError) as failure:
         run(entry, out=tmp_path / "crash", param_files={"tape": empty})
     assert failure.value.code == "execution_failed"

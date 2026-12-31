@@ -27,7 +27,7 @@ import tactus
 
 def render(*, level: float = 0.25, tape=None):
     if tape is not None and not isinstance(tape, list):
-        raise tactus.InvalidParameters("tape must be a list of steps")
+        raise tactus.runtime.InvalidParameters("tape must be a list of steps")
     audio = np.full((8000, 1), level, dtype=np.float32)
     return {"sample_rate": 8000, "outputs": {"a": audio, "b": audio[:4000] * 0.5},
             "map": {"outputs": {"a": {"grid": {"bars": [0, 4000], "end": 8000},

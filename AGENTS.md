@@ -31,7 +31,7 @@ Git-ignored and outside distributions. When experiments render many candidates, 
 gigabyte. Preserve selected performances and required evidence.
 
 When a task in this repository is to make music (a song, beat, demo, probe piece or listening
-example), work as a user of Tactus: invoke the compose skill (`skills/compose/SKILL.md`)
+example), work as a user of Tactus: use the Tactus skill (`skills/tactus/SKILL.md`)
 first, create the piece with `tactus init` under `experiments/`, render it with `tactus run`
 and deliver audio from that run directory. Deliver or publish only audio that has a run
 receipt. Friction met along the way is a finding to report, and the piece still goes through

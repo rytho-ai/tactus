@@ -3,13 +3,13 @@
 Track/FX GUIDs and zero-based parameter indices stay native REAPER concepts. Values
 remain caller-chosen; descriptors are cached inside the running bridge Action, while
 every write resolves the live target, layout and observed values afresh.
-Reads: packaged devices.lua; inputs.tool; reaper.execute.
+Reads: packaged devices.lua; runtime.tool; reaper.execute.
 """
 
 from pathlib import Path
 
-from tactus import tool
 from tactus.bridges import reaper
+from tactus.runtime import tool
 
 
 def _execute(resource_path, mode, *, undo=None, timeout=10, **args):

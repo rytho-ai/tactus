@@ -16,7 +16,6 @@ from recipes import (
     rank_steered,
 )
 
-from tactus import load_audio
 from tactus.listen.models import (
     AST,
     AST_16_16_MODEL,
@@ -46,6 +45,7 @@ from tactus.listen.models import (
     SparseSteering,
     TPClap,
 )
+from tactus.sources import load_audio
 
 
 @lru_cache(maxsize=2)

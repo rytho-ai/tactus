@@ -8,7 +8,8 @@ import numpy as np
 import pedalboard
 import pytest
 
-from tactus import fx
+from tactus import plugin as fx
+from tactus import process
 
 
 class FakeParam:
@@ -565,7 +566,7 @@ def test_render_instrument_validates_args():
 
 def test_varispeed_unit_speed_is_identity():
     audio = np.random.default_rng(1).standard_normal((1000, 2)).astype(np.float32)
-    out = fx.varispeed(audio, 44100, np.ones(1000))
+    out = process.varispeed(audio, 44100, np.ones(1000))
     np.testing.assert_allclose(out, audio, atol=1e-7)
 
 
@@ -573,7 +574,7 @@ def test_varispeed_half_speed_lowers_pitch_an_octave():
     rate = 8000
     t = np.arange(rate) / rate
     tone = np.sin(2 * np.pi * 440 * t).astype(np.float32)
-    out = fx.varispeed(tone, rate, np.full(rate, 0.5))
+    out = process.varispeed(tone, rate, np.full(rate, 0.5))
     spectrum = np.abs(np.fft.rfft(out))
     peak_hz = np.argmax(spectrum) * rate / len(out)
     assert abs(peak_hz - 220) < 2
@@ -581,11 +582,11 @@ def test_varispeed_half_speed_lowers_pitch_an_octave():
 
 def test_varispeed_tape_stop_holds_then_silence_past_the_end():
     audio = np.linspace(-1, 1, 100, dtype=np.float32)
-    out = fx.varispeed(audio, 1000, np.concatenate([np.ones(50), np.zeros(50)]))
+    out = process.varispeed(audio, 1000, np.concatenate([np.ones(50), np.zeros(50)]))
     assert out.shape == (100,)
     assert np.all(out[50:] == out[50])  # speed 0 holds the read position
 
-    fast = fx.varispeed(audio, 1000, np.full(100, 2.0))
+    fast = process.varispeed(audio, 1000, np.full(100, 2.0))
     assert np.all(fast[50:] == 0.0)  # read past the end becomes silence
 
 
@@ -593,7 +594,7 @@ def test_varispeed_rejects_bad_speed():
     audio = np.zeros(10, dtype=np.float32)
     for bad in (np.array([]), np.array([1.0, -0.1]), np.array([np.nan]), np.ones((2, 2))):
         with pytest.raises(ValueError):
-            fx.varispeed(audio, 44100, bad)
+            process.varispeed(audio, 44100, bad)
 
 
 # ---------------------------------------------------------------------------
@@ -627,7 +628,7 @@ def _peaky_drum_hits(rng, n_frames: int, sample_rate: int = 48000, hits_per_sec:
 def test_fit_rms_hits_target_and_ceiling():
     rng = np.random.default_rng(0)
     x = rng.standard_normal(48000 * 2).astype(np.float32) * 0.01
-    y = fx.fit_rms(x, 48000, target_dbfs=-14.0, ceiling_dbfs=-1.0)
+    y = process.fit_rms(x, 48000, target_dbfs=-14.0, ceiling_dbfs=-1.0)
     assert abs(_rms_dbfs(y) - (-14.0)) <= 0.05
     assert float(np.max(np.abs(y))) <= 10 ** (-1.0 / 20) + 1e-6
 
@@ -635,21 +636,21 @@ def test_fit_rms_hits_target_and_ceiling():
 def test_fit_rms_loud_input_gets_limited_not_just_scaled():
     rng = np.random.default_rng(1)
     x = rng.standard_normal(48000).astype(np.float32) * 0.9  # already very loud/peaky
-    y = fx.fit_rms(x, 48000, target_dbfs=-12.0, ceiling_dbfs=-1.0)
+    y = process.fit_rms(x, 48000, target_dbfs=-12.0, ceiling_dbfs=-1.0)
     assert abs(_rms_dbfs(y) - (-12.0)) <= 0.05
     assert float(np.max(np.abs(y))) <= 10 ** (-1.0 / 20) + 1e-6
 
 
 def test_fit_rms_silence_passthrough():
     x = np.zeros(1000, dtype=np.float32)
-    y = fx.fit_rms(x, 48000, target_dbfs=-14.0)
+    y = process.fit_rms(x, 48000, target_dbfs=-14.0)
     assert np.allclose(y, 0)
 
 
 def test_fit_rms_stereo_measures_all_channels_together():
     rng = np.random.default_rng(2)
     x = rng.standard_normal((48000, 2)).astype(np.float32) * 0.05
-    y = fx.fit_rms(x, 48000, target_dbfs=-14.0, ceiling_dbfs=-1.0)
+    y = process.fit_rms(x, 48000, target_dbfs=-14.0, ceiling_dbfs=-1.0)
     assert abs(_rms_dbfs(y) - (-14.0)) <= 0.05
     assert float(np.max(np.abs(y))) <= 10 ** (-1.0 / 20) + 1e-6
 
@@ -660,7 +661,7 @@ def test_fit_rms_unreachable_target_raises():
     # RMS can never exceed peak, and peak can never exceed the ceiling -- asking for a target
     # louder than the ceiling itself is unreachable at any pre-gain.
     with pytest.raises(ValueError, match="could not reach"):
-        fx.fit_rms(x, 48000, target_dbfs=-2.0, ceiling_dbfs=-6.0)
+        process.fit_rms(x, 48000, target_dbfs=-2.0, ceiling_dbfs=-6.0)
 
 
 def test_fit_rms_no_flat_top_on_peaky_drum_material():
@@ -670,7 +671,7 @@ def test_fit_rms_no_flat_top_on_peaky_drum_material():
     rng = np.random.default_rng(4)
     x = _peaky_drum_hits(rng, n_frames=48000 * 8)
     ceiling_dbfs = -1.0
-    y = fx.fit_rms(x, 48000, target_dbfs=-14.0, ceiling_dbfs=ceiling_dbfs)
+    y = process.fit_rms(x, 48000, target_dbfs=-14.0, ceiling_dbfs=ceiling_dbfs)
 
     ceiling_lin = 10 ** (ceiling_dbfs / 20.0)
     near_ceiling_lin = 10 ** ((ceiling_dbfs - 0.01) / 20.0)
@@ -680,11 +681,9 @@ def test_fit_rms_no_flat_top_on_peaky_drum_material():
     assert abs(_rms_dbfs(y) - (-14.0)) <= 0.05
 
 
-def test_owned_dsp_aliases_preserve_existing_fx_imports():
-    from tactus import dsp
-
-    assert fx.varispeed is dsp.varispeed
-    assert fx.fit_rms is dsp.fit_rms
+def test_native_operations_have_one_owner():
+    assert not hasattr(fx, "varispeed")
+    assert not hasattr(fx, "fit_rms")
 
 
 def test_process_keeps_tactus_layout_tail_and_determinism():

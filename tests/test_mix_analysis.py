@@ -7,7 +7,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.listen.analysis import mix, schema
+from tactus.listen import mix, schema
 
 SR = 16000
 
@@ -181,3 +181,158 @@ def test_reference_from_another_mix_is_gain_invariant():
     np.testing.assert_allclose(
         mix.tonal_balance(-0.3 * x, SR, reference=ref)["delta_db"], 0, atol=1e-10
     )
+
+
+def test_direct_reference_matches_weights_with_custom_edges():
+    ref = tone(80) + 2 * tone(700) + 3 * tone(3000)
+    audio = np.column_stack((ref, -ref))
+    ref = np.tile(ref, 2)
+    frozen = ref.copy()
+    splits = [120, 1500]
+    result = mix.tonal_balance(audio, SR, splits_hz=splits, reference_audio=ref)
+    manual = mix.tonal_balance(audio, SR, splits_hz=splits, reference=[1, 4, 9])
+    np.testing.assert_allclose(result["reference_shares"], manual["reference_shares"])
+    np.testing.assert_allclose(result["delta_db"], 0, atol=1e-10)
+    np.testing.assert_array_equal(ref, frozen)
+    schema.validate(result)
+    with pytest.raises(ValueError, match="reference"):
+        mix.tonal_balance(audio, SR, reference=[1, 2, 3], reference_audio=ref)
+
+
+@pytest.mark.parametrize("length", [8192, 16000, 48000, 48017])
+def test_constant_reference_has_no_phantom_high_frequencies(length):
+    ref = np.ones(length)
+    assert mix.band_energy_ratio(ref, SR)["shares"] == [1.0, 0.0, 0.0]
+    result = mix.tonal_balance(tone(100) + tone(700), SR, reference_audio=ref)
+    assert result["delta_db"][0] == pytest.approx(10 * np.log10(0.5))
+    assert result["delta_db"][1:] == [None, None]
+
+
+def test_constant_channel_and_tone_keep_relative_power():
+    stereo = np.column_stack((np.ones(SR), tone(700)))
+    shares = mix.band_energy_ratio(stereo, SR)["shares"]
+    np.testing.assert_allclose(shares, [2 / 3, 1 / 3, 0], atol=1e-12)
+
+
+def test_near_zero_comparisons_keep_raw_power():
+    ref = tone(100) + 1e-14 * tone(500)
+    raw = mix.band_energy_ratio(ref, SR)["shares"]
+    assert 0 < raw[1] < 1e-24
+    for kw in ({"reference_audio": ref}, {"reference": raw}):
+        result = mix.tonal_balance(tone(500), SR, **kw)
+        assert result["delta_db"] == [None] * 3
+        assert result["reference_shares"][1] == pytest.approx(raw[1], abs=0)
+    assert mix.tonal_balance(ref, SR, reference_audio=ref, min_share=0)["delta_db"][
+        1
+    ] == pytest.approx(0)
+    assert mix.tonal_balance(tone(500), SR, reference_audio=1e-15 * tone(500))["delta_db"][
+        1
+    ] == pytest.approx(0)
+    silent = mix.tonal_balance(ref, SR, reference_audio=np.zeros(SR))
+    assert silent["reference_shares"] == silent["delta_db"] == [None] * 3
+
+
+@pytest.mark.parametrize("value", [-1, 1, True, np.nan, np.inf])
+def test_invalid_min_share(value):
+    with pytest.raises(ValueError, match="min_share"):
+        mix.tonal_balance(tone(100), SR, min_share=value)
+
+
+def test_reference_file_cli(tmp_path, capsys):
+    from tactus._inputs.pool import hash_file
+
+    source, ref = tmp_path / "source.wav", tmp_path / "ref.wav"
+    sf.write(source, tone(100) + tone(500), SR, subtype="DOUBLE")
+    args = [
+        "listen",
+        "mix",
+        "tonal_balance",
+        str(source),
+        "--reference-audio",
+        str(ref),
+        "--out",
+        str(tmp_path / "out"),
+    ]
+    for hz in [100, 500]:
+        sf.write(ref, tone(hz), SR, subtype="DOUBLE")
+        assert main(args) == 0
+        report = json.loads(capsys.readouterr().out)
+        assert report["reference_audio_sha256"] == hash_file(ref)
+        assert report["params"]["reference_audio"] == str(ref)
+        assert report["result"]["delta_db"][int(hz == 500)] == pytest.approx(10 * np.log10(0.5))
+    assert len(list((tmp_path / "out").rglob("result.json"))) == 2
+    sf.write(ref, tone(500), 48000)
+    assert main(args) == 2
+    assert "sample rate" in capsys.readouterr().out
+
+
+def test_band_side_share_matches_panning_and_keeps_time_frequency_coordinates():
+    x = tone(100)[:1600]
+    y = tone(1000)[:1600]
+    first = np.column_stack((x + y, x - y))
+    second = np.column_stack((x, np.zeros_like(x)))
+    audio = np.vstack((first, second, first[:100]))
+    before = audio.copy()
+    result = mix.band_side_share_curve(audio, SR, splits_hz=[500], window_s=0.1)
+    schema.validate(result)
+    np.testing.assert_array_equal(audio, before)
+    np.testing.assert_allclose(result["side_share"], [[0, 1], [0.5, np.nan]], atol=1e-12)
+    np.testing.assert_array_equal(result["starts_s"], [0, 0.1])
+    np.testing.assert_array_equal(schema.ends(result, "side_share"), [0.1, 0.2])
+    np.testing.assert_array_equal(schema.ends(result, "side_share", "y"), [500, SR / 2])
+    overall = mix.band_side_share_curve(audio, SR, splits_hz=[])["side_share"]
+    np.testing.assert_allclose(overall, [[mix.panning(audio, SR)["side_share"]]])
+
+
+@pytest.mark.parametrize("floor", [-1, True, np.inf, np.nan])
+def test_band_side_share_rejects_invalid_floor(floor):
+    with pytest.raises(ValueError, match="floor"):
+        mix.band_side_share_curve(np.ones(4), SR, floor=floor)
+
+
+def test_band_side_share_mono_floor_and_empty_windows():
+    mono = np.full(8, 0.25)
+    for audio in (mono, mono[:, None]):
+        active = mix.band_side_share_curve(audio, SR, splits_hz=[])
+        np.testing.assert_array_equal(active["side_share"], [[0]])
+        masked = mix.band_side_share_curve(audio, SR, splits_hz=[], floor=0.25**2)
+        assert np.isnan(masked["side_share"][0, 0])
+    assert mix.band_side_share_curve(mono, SR, window_s=0.1)["side_share"].shape == (0, 3)
+    with pytest.raises(ValueError, match="mono or stereo"):
+        mix.band_side_share_curve(np.ones((4, 3)), SR)
+
+
+def test_band_side_share_cli_reloads_overlapping_windows(tmp_path, capsys):
+    wav = tmp_path / "side.wav"
+    x = np.r_[np.ones(4), np.zeros(4)]
+    sf.write(wav, np.column_stack([x, -x]), 8000, subtype="FLOAT")
+    assert (
+        main(
+            [
+                "listen",
+                "mix",
+                "band_side_share_curve",
+                str(wav),
+                "--splits-hz",
+                "[1000]",
+                "--window-s",
+                "0.0005",
+                "--hop-s",
+                "0.00025",
+                "--floor",
+                "1e-8",
+                "--out",
+                str(tmp_path / "out"),
+            ]
+        )
+        == 0
+    )
+    result = json.loads(capsys.readouterr().out)["result"]
+    for key in ("starts_s", "side_share"):
+        ref = result[key]
+        with np.load(ref["file"]) as arrays:
+            result[key] = arrays[ref["key"]]
+    schema.validate(result)
+    assert result["floor"] == 1e-8
+    np.testing.assert_array_equal(result["starts_s"], [0, 2 / 8000, 4 / 8000])
+    np.testing.assert_array_equal(result["side_share"], [[1, np.nan], [1, 1], [np.nan, np.nan]])

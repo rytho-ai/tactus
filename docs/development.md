@@ -105,7 +105,7 @@ as a separate development tool and adds no runtime dependency.
 
 ## Analysis contributions
 
-Use the public `tactus.analysis.schema` helpers for coordinate declarations; the
+Use the public `tactus.listen.schema` helpers for coordinate declarations; the
 [schema contract and builtin audit table](analysis.md#data-schema) describe the format.
 Check declarations against the actual calculation: window rounding, frame position,
 padding, channel policy, units and special values. `schema.validate` checks structure,

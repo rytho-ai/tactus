@@ -12,8 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from tactus import RunError, _source, run
-from tactus.inputs import pool
+from tactus import _source
+from tactus._inputs import pool
+from tactus.runtime import RunError, run
 
 
 def source(tmp_path: Path, text: str, *, subdir: str = "authoring") -> Path:
@@ -48,7 +49,8 @@ def test_receipt_lists_materials_and_tools_in_resolution_order(tmp_path):
     entry = source(
         tmp_path,
         f"""import numpy as np
-from tactus.inputs import material, tool
+from tactus.sources import material
+from tactus.runtime import tool
 
 def render():
     material("sha256:{first_digest}")
@@ -114,7 +116,7 @@ def test_render_resolving_a_missing_material_fails_with_material_unavailable(tmp
     entry = source(
         tmp_path,
         f"""import numpy as np
-from tactus.inputs import material
+from tactus.sources import material
 def render():
     material({missing_ref!r})
     return {{"sample_rate": 8000, "outputs": {{"a": np.zeros(8)}}}}
@@ -131,7 +133,7 @@ def test_import_time_missing_material_fails_at_load_phase(tmp_path):
     missing_ref = f"sha256:{'2' * 64}"
     entry = source(
         tmp_path,
-        f"""from tactus.inputs import material
+        f"""from tactus.sources import material
 material({missing_ref!r})
 import numpy as np
 def render():
@@ -149,7 +151,7 @@ def test_missing_tool_fails_with_tool_unavailable(tmp_path):
     entry = source(
         tmp_path,
         """import numpy as np
-from tactus.inputs import tool
+from tactus.runtime import tool
 def render():
     tool("definitely-not-a-real-executable-name")
     return {"sample_rate": 8000, "outputs": {"a": np.zeros(8)}}

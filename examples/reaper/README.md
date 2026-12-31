@@ -1,7 +1,7 @@
 # REAPER: read, create, co-work, adopt and hand off
 
 A Python work writes ordinary ReaScript Lua to use ReaSynth; a custom exporter
-hands the saved stems to a native project. See the [bridge reference](../../skills/references/reaper.md)
+hands the saved stems to a native project. See the [bridge reference](../../skills/daw/references/reaper.md)
 for setup and exact behavior. No MCP or third-party REAPER extension is needed.
 
 | Intent | Route |
@@ -17,7 +17,7 @@ for setup and exact behavior. No MCP or third-party REAPER extension is needed.
 
 Create a work with `tactus init`, copy song.py and instrument.lua from this folder
 into it, and add the `[tool.tactus.export]` registration from pyproject.toml. Commit the work's
-source and lock before rendering. [Start the bridge](../../skills/references/reaper.md#start-the-bridge)
+source and lock before rendering. [Start the bridge](../../skills/daw/references/reaper.md#start-the-bridge)
 in your REAPER instance (these examples need exactly one ready bridge), then pass its
 actual resource directory and REAPER binary/bundle:
 
@@ -65,7 +65,7 @@ the inspected notes. Timing and note decisions belong to the author.
 The guarded recipe preserves instrument settings, other items, notes crossing/outside
 the range and CC/text. It accepts one inline single take with zero source offset,
 playrate one and no repeated/shared source. See the
-[live workflow](../../skills/references/reaper.md#co-work-in-the-live-project) for
+[live workflow](../../skills/daw/references/reaper.md#co-work-in-the-live-project) for
 stale-state behavior, Undo, source-pool checks and adopting GUI changes.
 One inspection is outstanding per host; inspect again after applying or reconnecting.
 Read/write selection commands do not render audio or create a run receipt.
@@ -162,7 +162,7 @@ work's existing pyproject.toml; keep its generated dependency source and lock:
 
 ```toml
 [tool.tactus.export]
-reaper = "tactus.bridges.reaper:export_project"
+reaper = "tactus.daw.reaper:export_project"
 ```
 
 The example pyproject.toml uses a checkout-relative dependency and is not a
@@ -182,6 +182,6 @@ unrelated settings. Never automatically undo a later human action.
 Errors/timeouts can leave changes. Inspect state and the late reply before deciding
 to Undo or retry; an executing request continues after timeout. Keep its scratch
 and output available until completion is known. To reconnect or disconnect, see
-[Start the bridge](../../skills/references/reaper.md#start-the-bridge); afterwards inspect
+[Start the bridge](../../skills/daw/references/reaper.md#start-the-bridge); afterwards inspect
 project identity and take a fresh selection snapshot. Stop preview servers separately
 if you started any.

@@ -8,10 +8,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tactus import RunError, excerpt, inputs, load_render, render_store, run, timemap
-from tactus.inputs import tree
+from tactus import _inputs as inputs
+from tactus import render_store
+from tactus._inputs import tree
+from tactus.export import excerpt
+from tactus.runtime import RunError, run
+from tactus.sources import load_render
 from tactus.takes import save_take
-from tactus.timing import Clock
+from tactus.timing import Clock, timemap
 
 OUTPUTS = {"tape": 1000, "loop": 400}
 

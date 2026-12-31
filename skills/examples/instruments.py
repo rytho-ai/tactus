@@ -1,8 +1,8 @@
-"""Acoustic piano through synth; no external instruments or assets."""
+"""Acoustic piano through tactus.instruments; no external instruments or assets."""
 
 import numpy as np
 
-from tactus import synth
+from tactus import instruments
 
 
 def render(*, piano_family="felt"):
@@ -18,7 +18,7 @@ def render(*, piano_family="felt"):
         (3, 60, 0.5, 0.75),
         (3.5, 64, 0.5, 0.55),
     ]
-    keys = synth.piano(
+    keys = instruments.piano(
         notes,
         rate,
         frames=frames,

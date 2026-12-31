@@ -8,13 +8,13 @@ import numpy as np
 from pedalboard import Chorus
 from phrase import phrase
 
-from tactus import dsp
+from tactus import process
 
 
 def render(*, motion_hz=0.3):
     mono, rate = phrase()
-    dry = np.pad(dsp.pan(mono), ((0, rate), (0, 0)))
-    low, high = dsp.crossover(dry, rate, cutoff_hz=800)
+    dry = np.pad(process.pan(mono), ((0, rate), (0, 0)))
+    low, high = process.crossover(dry, rate, cutoff_hz=800)
     chorus = Chorus(rate_hz=0.8, depth=0.5, centre_delay_ms=9, feedback=0.1, mix=0.6)
     colored = chorus(np.ascontiguousarray(high.T, dtype=np.float32), rate, reset=True).T
     mid = colored.mean(axis=1)

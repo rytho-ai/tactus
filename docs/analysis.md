@@ -1,7 +1,7 @@
 # Listening and audio analysis
 
-`tactus.listen.analysis` owns DSP measurements; `tactus listen` is the CLI entry.
-Legacy `tactus.analysis` and `tactus analyze` remain compatible forwards. Project registrations still use
+`tactus.listen` owns DSP measurements; `tactus listen` is the CLI entry.
+The CLI accepts `tactus analyze` as an alias for `tactus listen`. Project registrations still use
 `[tool.tactus.analysis]`; numerical/schema formats remain unchanged.
 New callable provenance names the canonical module, while old imports still resolve.
 
@@ -10,6 +10,7 @@ Python functions for arrays; the author decides how the results affect the work.
 Discover categories with `tactus listen --help`, then use category/command `--help` for
 available analyses, parameters and exact definitions in the installed version.
 
+- [Listening to a passage](#listening-to-a-passage)
 - [Playable listening views](#playable-listening-views)
 - [Custom listening views](#custom-listening-views)
 - [One-shot note candidates](#one-shot-note-candidates)
@@ -87,6 +88,53 @@ The checkout binds Torch, TorchAudio and its explicit TorchVision dependency to 
 wheels on Linux/Windows. Individual works own their uv source/index configuration.
 New works remain plain Tactus unless models are explicitly requested.
 
+## Listening to a passage
+
+Use `listen.audition` to prepare a self-contained WAV for a player or an audio
+input. Your host handles playback or delivery. The function returns bytes in
+memory and writes no files.
+
+```python
+from tactus import listen
+
+clip = listen.audition("mix.wav", range=[13, 15])
+drums = listen.audition("runs/a", output="drums", range=[13, 15])
+sides = listen.audition(listen.views.side(stereo, sr), sr, range=[13, 15])
+```
+
+If the host accepts bytes, send `clip` as `audio/wav`. For a file-based audio
+reader such as Gemini Neon's `read_file` in Antigravity CLI (`agy`), write
+the bytes unchanged to a fresh WAV in the workspace:
+
+```python
+from tempfile import NamedTemporaryFile
+
+with NamedTemporaryFile(dir=".", suffix=".wav", delete=False) as preview:
+    preview.write(clip)
+print(preview.name)
+```
+
+Ask the reader to open the printed path as audio. The entire file is the
+selected passage, so applying the original time range again would skip audio.
+Remove the temporary file after listening.
+
+- For a sound file, Tactus reads the selected frames at the file's sample rate.
+- For a run or saved excerpt, specify one published `output`. Each call verifies
+  all published outputs before slicing. Use `export.excerpt` to save a passage
+  with its source record.
+- For a NumPy array, pass the sample rate in Hz. Use frames first, mono or
+  stereo, with full scale at ±1. Apply [views](#playable-listening-views) before
+  encoding. For an A/B comparison, prepare each version with the same range.
+
+The default is the whole source. Times in `range=[start, end]` are seconds
+rounded to the nearest frame, with half ties going to the later frame. The end
+is exclusive and stops at the source length. Use `[start, None]` to hear the
+rest. Empty selections raise `ValueError`.
+
+The output preserves rate and channel count, with no normalization. PCM24
+encoding clips peaks outside full scale. Measure the original signal for
+headroom. For a byte-identical copy of an entire WAV, use `path.read_bytes()`.
+
 ## Playable listening views
 
 Built-ins apply defined operations to samples. Each returns a new float64 array with
@@ -132,9 +180,9 @@ slow = views.varispeed(stereo, sr, speed=0.5)
 
 Time operations change which source frame you hear. Half speed plays the first half
 one octave down. Double speed leaves silence after the source ends. Rate 1 copies
-the input. Other rates use `dsp.varispeed` with float32 linear interpolation, which
+the input. Other rates use `process.varispeed` with float32 linear interpolation, which
 can alias at high speeds. For a different output length, supply a speed curve of
-the desired length to `dsp.varispeed` directly.
+the desired length to `process.varispeed` directly.
 
 ### Moving estimates into a work
 
@@ -161,9 +209,9 @@ or use your chosen separation model in a custom view.
 For a one-off blend, use ordinary Python with aligned arrays:
 
 ```python
-from tactus import dsp
+from tactus import process
 
-blend = drums + dsp.gain(bass, -3)
+blend = drums + process.gain(bass, -3)
 ```
 
 Use a project-local registry when callers need to choose a recipe by name or
@@ -172,14 +220,14 @@ its own names. Put the definitions in a Python module and import it in each proc
 Importing your module executes Python, so use trusted code.
 
 ```python
-from tactus import dsp
+from tactus import process
 from tactus.listen import views
 
 custom = views.ViewRegistry()
 
 @custom.register("rhythm", stems=["drums", "bass"])
 def rhythm(audio, stems, sr, *, bass_db=-6):
-    return stems["drums"] + dsp.gain(stems["bass"], bass_db)
+    return stems["drums"] + process.gain(stems["bass"], bass_db)
 
 @custom.register("kick", stems=["drums"])
 def kick(audio, stems, sr):
@@ -223,25 +271,28 @@ highs = custom.render("air", master, None, sr)
 
 ## Mix measurements
 
-Use `tactus.listen.analysis.mix` to measure one signal at a time. The input is a
+Use `tactus.listen.mix` to measure one signal at a time. The input is a
 nonempty finite real array of frames or frames by channels at a positive integer
-sample rate. All four measurements preserve the input. There is no mix quality
+sample rate. All measurements preserve the input. There is no mix quality
 score or automatic adjustment.
 
 ```python
-from tactus.listen.analysis import mix
+from tactus.listen import mix
 
 position = mix.panning(audio, sr)
+side = mix.band_side_share_curve(audio, sr, splits_hz=[150, 2000], window_s=0.1, hop_s=0.05)
 bands = mix.band_energy_ratio(audio, sr)
-# Use a reference recording at the same sample rate with energy in every band.
-target = mix.band_energy_ratio(reference_audio, sr)
-comparison = mix.tonal_balance(audio, sr, reference=target["shares"])
+# Both arrays use sr. Durations and channel counts may differ.
+comparison = mix.tonal_balance(audio, sr, reference_audio=reference_audio)
 bank = mix.gammatone_filterbank(audio, sr, bands=16)
 ```
 
 ```bash
 tactus listen mix panning mix.wav --brief
 tactus listen mix band_energy_ratio mix.wav --splits-hz '[100,500,4000]'
+tactus listen mix band_power_curve mix.wav --window-s 0.1 --hop-s 0.05 --out curve
+tactus listen mix band_side_share_curve mix.wav --window-s 0.1 --hop-s 0.05 --out stereo
+tactus listen mix tonal_balance mix.wav --reference-audio target.wav
 tactus listen mix tonal_balance mix.wav --reference '[4,4,2]'
 tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
 ```
@@ -253,6 +304,15 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
   side. Identical channels give 0 and inverted copies give 1. Mono counts as
   dual mono. More than two channels raises. Silence yields nulls, and with just
   one active channel correlation is undefined.
+- **Side power by band.** `mix.band_side_share_curve` uses the same channels and
+  fraction as `panning`, measured separately in each band of each complete
+  rectangular window. `side_share` has shape (windows, bands), even for a whole
+  clip (one row by default). A single active channel gives 0.5 and opposite
+  channels give 1. This ratio alone cannot tell you how wide the mix sounds.
+  The result is NaN when mid plus side power is at or below `floor` (default
+  1e-12 FS²). For the same window and split settings, `starts_s`, `edges_hz`,
+  `window_samples` and `hop_samples` match `band_power_curve`. Use
+  `schema.ends(side, "side_share")` for actual window ends in seconds.
 - **Energy.** `shares` partitions the full spectrum at `splits_hz` (default 250 and
   2000 Hz where below Nyquist). Supply strictly increasing interior frequencies.
   Each band includes its lower edge. The last includes Nyquist. Silent inputs
@@ -261,11 +321,18 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
   rectangular block spans one second or the whole input if shorter. The last
   partial block is zero-padded. Interior positive-frequency bins count twice
   to include the negative half. Short clips have coarse frequency resolution,
-  and off-bin tones can spread across bands.
+  and off-bin tones can spread across bands. Constant channels contribute only DC.
 - **Tonal balance.** `delta_db` is 10 log10 of each share divided by its
   normalized reference share. A positive value means more of the total energy
-  falls in that band than in the reference. A zero-energy band gives null.
-  Supply one finite positive weight per band on matching edges. With no reference,
+  falls in that band than in the reference. Each recording uses its own
+  total energy and the same frequency edges. Choose either `reference_audio`
+  at the input sample rate (the CLI checks this and records `reference_audio_sha256`)
+  or `reference` with one finite positive weight per band. If either share is
+  undefined or at most `min_share` (default 1e-24, −240 dB relative to total
+  power), only that band's difference is null. This suppresses floating-point
+  residue while preserving the measured shares. Set `min_share=0` to compare
+  all positive shares. Silence gives null shares for that recording.
+  With no reference,
   the weights are proportional to bandwidth (equal power per Hz). This baseline
   makes no assumption about musical style or preferred sound.
 - **Gammatone.** The `rms` matrix has one row per overlapping auditory filter
@@ -278,6 +345,104 @@ tactus listen mix gammatone_filterbank mix.wav --bands 16 --out measurements
   channels over consecutive windows (default 50 ms), including the actual
   final partial window. Very short clips may contain only filter startup.
   The CLI saves the matrix in an NPZ attachment with `--out`.
+
+### Composing measurements in Python
+
+```python
+import numpy as np
+from tactus import listen as a
+
+curve = a.band_power_curve(audio, sr, splits_hz=[150], window_s=0.1, hop_s=0.05)
+low, high = curve["power"].T
+contrast = a.power_ratio_db(low, high, floor=1e-12)
+peaks = a.event_reduce(curve["starts_s"], contrast, [0.5, 1.0],
+                       start_s=-0.1, end_s=0.2, reduce=np.max)
+
+stft = a.spectral.stft(audio, sr)
+mass = a.mean_spectrum(stft, scale="power", min_rms_ratio=0.01)
+bounds = a.frequency_quantiles(stft["freqs_hz"], mass, [0.05, 0.95])
+```
+
+- `band_power_curve` (also `mix.band_power_curve`) uses the energy splits above.
+  Each row sums to the window's mean square across samples and channels.
+  The default is one FFT over the whole clip. Choose a shorter window to limit
+  memory. The hop defaults to the window and cannot exceed it. Only complete
+  rectangular windows are included, so a short input can yield zero rows.
+- `power_ratio_db` broadcasts linear powers and returns 10 log10 of their ratio.
+  Nonfinite inputs and either power at or below the absolute floor (default zero)
+  yield NaN. Select a floor in the input units to exclude numerical residue.
+- `event_reduce` selects finite values by sorted timestamp in the half-open
+  interval [event + start_s, event + end_s), rounded to nanoseconds. Empty
+  intervals give NaN. Events retain their original order. Here we select by
+  window start, even if the window extends beyond the interval.
+- `mean_spectrum` averages STFT levels converted to linear `power` or `magnitude`.
+  It preserves the STFT reference. Optionally keep frames whose RMS across
+  magnitude bins exceeds a fraction of the peak frame RMS. No frames gives zeros.
+- `frequency_quantiles` finds the first bin reaching each requested cumulative
+  fraction in (0, 1] of nonnegative mass. Zero mass gives NaN. No interpolation
+  is applied.
+
+### Compare two measurements
+
+Use `listen.compare` with two Python results and one numeric field. For example,
+measure two aligned edits with the same settings, or reuse loaded results.
+
+```python
+from tactus import listen
+
+settings = dict(splits_hz=[150, 2000], window_s=0.1, hop_s=0.05)
+current = listen.band_power_curve(audio, sr, **settings)
+target = listen.band_power_curve(reference, sr, **settings)
+delta_db = listen.compare(current, target, field="power", mode="power_db", floor=1e-12)
+```
+
+- The default `mode="difference"` subtracts reference from current in the field's
+  units. For example, multiply side share differences by 100 for percentage points.
+  A summary returns a float. A numeric series or grid returns a same-shaped array.
+  A pair containing `None`, NaN or infinity yields NaN.
+- Choose `mode="power_db"` only for linear powers. This uses `power_ratio_db`
+  with an absolute floor (default zero). Either power at or below it yields NaN.
+  For readings already in dB, use the default subtraction.
+- The selected schema descriptors (including quantity, unit and dimension order),
+  data shapes, actual coordinates, window widths and interval ends must match
+  exactly. Mismatches raise `ValueError`. Load any required NPZ arrays first.
+  Other fields and total input length can differ. Equal coordinates relative to
+  the input start cannot establish musical alignment. Align the recordings first
+  for time-based comparisons.
+
+For bare arrays or deliberate broadcasting, use NumPy or `listen.power_ratio_db`.
+
+### Compare several references
+
+Use `listen.column_stats` on a two-dimensional matrix. Here each row is one
+recording and each column represents the same frequency interval across all
+recordings. Decode the references at the same sample rate first.
+
+```python
+from tactus import listen
+
+rows = [listen.mix.band_energy_ratio(x, sr)["shares"] for x in references]
+profile = listen.column_stats(rows, percentiles=(10, 50, 90))
+low, median, high = profile["values"]
+valid_tracks_per_band = profile["counts"]
+```
+
+Each column ignores `None`, NaN and infinities independently and retains zeros.
+Empty columns have count zero and NaN statistics. Percentiles use linear
+interpolation in the requested order (default 10, 50, 90). The median shares
+need not sum to one. For one custom statistic use
+`listen.column_stats(rows, reduce=np.mean)` instead of specifying percentiles.
+The callable receives a finite vector for each populated column and returns
+one scalar. The result keeps shape (1, columns). For weights tied to individual
+rows, use NumPy and filter the matching weights with each value mask.
+Array operations such as `column_stats` are Python-only.
+
+[Copyable mix recipes](../skills/listen/examples/mix_measurements.py) show
+`compare_mix` for whole-song RMS, side and band share differences,
+`reference_profile` for a set of recordings, `transient_prominence` for supplied
+event times, and `spectral_difference` and `envelope_difference` for aligned
+A/B comparisons. Copy the file to customize the windows, thresholds and statistics.
+These examples do not register commands or assign quality scores.
 
 ## One-shot note candidates
 
@@ -306,7 +471,7 @@ measured cents. Channels are summed, so antiphase content can cancel.
 Python uses the same function:
 
 ```python
-from tactus.listen.analysis import spectral
+from tactus.listen import spectral
 
 result = spectral.note_candidates(audio, sample_rate, start_s=0.08, end_s=0.5)
 # After confirming which spectral candidate is the recording's root:
@@ -333,7 +498,7 @@ automatically: absent declarations are unknown.
 For example:
 
 ```python
-from tactus.listen.analysis import level
+from tactus.listen import level
 
 result = level.rms_curve(audio, sample_rate, window_s=0.02)
 field = result["schema"]["fields"]["rms_dbfs"]
@@ -362,13 +527,13 @@ At 48 kHz the field description is:
 
 ### Declare and consume custom data
 
-`from tactus.listen.analysis import schema` provides the same constructors used by builtins.
+`from tactus.listen import schema` provides the same constructors used by builtins.
 Field names and quantities belong to the analysis, with no builtin-name registry or
 dependency on a downstream tool. For example, a work-local waveform analysis:
 
 ```python
 import numpy as np
-from tactus.listen.analysis import schema
+from tactus.listen import schema
 
 def waveform(audio, sample_rate):
     # Explicit channel policy: average channels for this particular observation.
@@ -429,7 +594,7 @@ can consume the plain JSON declaration without adopting the Python helpers.
 ### Structure and selectors
 
 `schema.version` is `1`, or `2` when a declaration uses a `slice` or an `end` selector
-(`rhythm.beats`, `mix.band_energy_ratio` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
+(`rhythm.beats`, `mix.band_energy_ratio`, `mix.band_power_curve`, `mix.band_side_share_curve` and `mix.tonal_balance`); it is independent of the analysis's numeric `revision`.
 Version 1 declarations cannot use those features, so a reader that knows only version 1
 refuses a version 2 result instead of misreading it. Consumers should check the schema
 version and treat omitted properties as undeclared. No guessing
@@ -542,7 +707,9 @@ The declarations are checked against the computation and serialization in
 | `spectral.spectrum` | Series, linear FFT frequency coordinates; entire input | dB re full-scale sine; -inf becomes inline JSON null |
 | `mix.panning` | Pan, correlation and side power summaries | Unitless, null when undefined |
 | `mix.band_energy_ratio` | Frequency intervals on `edges_hz` | Energy fractions, null on silence |
-| `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or zero-power deviations |
+| `mix.band_power_curve` | Time × band grid, `starts_s` and intervals on `edges_hz` | Channel-averaged mean square (FS²), zero on silence |
+| `mix.band_side_share_curve` | Time × band grid, same axes as `mix.band_power_curve` | Side power fraction, NaN at or below the total power floor |
+| `mix.tonal_balance` | Same intervals, input and reference shares, deviations | Fractions and dB, null for undefined shares or deviations at or below the share threshold |
 | `mix.gammatone_filterbank` | Frequency × time grid, `centers_hz` and `times_s` to `ends_s` | Linear RMS |
 | `spectral.band_levels` | Record series over frequency intervals | dB re full-scale sine and dB share; zero energy/empty bands -inf |
 | `spectral.peaks` | Record series of frequency/level pairs, descending level | dB re full-scale sine; empty list when no peaks |
@@ -570,7 +737,7 @@ tactus material add beats.json
 ```
 
 Each stdout line is one JSON object; its `result` contains `beats_s` (seconds), `bpm` (median tempo), and `tempo_curve`
-(BPM between consecutive beats). Python: `from tactus.listen.analysis import rhythm`, then
+(BPM between consecutive beats). Python: `from tactus.listen import rhythm`, then
 `rhythm.beats(audio, sample_rate)` with `(frames,)` or `(frames, channels)` audio.
 Channels are averaged to mono. Freeze accepted results as source constants or a pinned
 material before using them for slicing or alignment inside `render`.
@@ -605,7 +772,7 @@ uv run tactus listen level rms_curve mix.wav --window-s 0.1 --hop-s 0.02
 uv run tactus listen level peak_curve mix.wav
 ```
 
-Python: `from tactus.listen.analysis import level`, then `level.short_term_loudness(audio, sample_rate)`.
+Python: `from tactus.listen import level`, then `level.short_term_loudness(audio, sample_rate)`.
 Curves return JSON-ready `times_s` plus `loudness_lufs`, `rms_dbfs` or `sample_peak_dbfs`.
 Timestamps mark **window ends**. Only complete windows are measured; short inputs yield
 empty curves, zero-energy windows yield null. LUFS sums weighted channel powers, RMS averages
@@ -648,7 +815,7 @@ Load it with `np.load(descriptor["file"])[descriptor["key"]]`. The adjacent `res
 records parameters, provenance and artifact hashes. Python receives arrays directly:
 
 ```python
-from tactus.listen.analysis import rhythm, spectral
+from tactus.listen import rhythm, spectral
 
 features = spectral.chroma(audio, sample_rate)
 matrix = features["chroma"]  # (12, time_frames), usable directly in your code
@@ -732,7 +899,7 @@ chroma and MFCC analyses. It needs no plotting package. Python can use either vi
 
 ```python
 from pathlib import Path
-from tactus.listen.analysis import image, spectral
+from tactus.listen import image, spectral
 
 result = spectral.cqt(audio, sample_rate)
 matrix = result["magnitude"]  # (frequency_bins, time_frames)
@@ -810,7 +977,7 @@ uv run tactus listen spectral rolloff mix.wav --roll-percent 0.95
 uv run tactus listen spectral flatness mix.wav --n-fft 4096 --hop 512
 ```
 
-Use the same names through `tactus.listen.analysis.level` or `tactus.listen.analysis.spectral` in Python.
+Use the same names through `tactus.listen.level` or `tactus.listen.spectral` in Python.
 These one-dimensional curves return JSON lists; they do not require an NPZ attachment.
 
 Crest factor uses the maximum **sample peak across channels** and RMS averaged across all

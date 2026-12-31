@@ -6,7 +6,7 @@ choices. Replace the ratios with measured or invented ones; any excitation works
 
 import numpy as np
 
-from tactus import dsp, synth
+from tactus import process, synth
 
 SR = 48000
 BAR_RATIOS = [1.0, 2.756, 5.404, 8.933, 13.34]  # free-bar modes, stretched slightly below
@@ -34,7 +34,7 @@ def metal_hit(fundamental, *, seed, stretch, decay_s, seconds=1.5):
 
 def string_note(freq, *, seed, brightness, decay_s, seconds=1.2):
     burst = synth.noise(round(SR / freq), seed=seed)
-    burst = dsp.svf(burst - burst.mean(), SR, mode="lowpass", cutoff_hz=2000 + 6000 * brightness)
+    burst = process.svf(burst - burst.mean(), SR, mode="lowpass", cutoff_hz=2000 + 6000 * brightness)
     return synth.pluck(freq, SR, excitation=burst, frames=round(seconds * SR), decay_s=decay_s, brightness=brightness)
 
 
@@ -52,8 +52,8 @@ def render(*, stretch=0.97, metal_decay_s=1.2, brightness=0.55, string_decay_s=1
         start = round(beat * SR)
         end = min(total, start + len(note))
         strings[start:end] += note[: end - start]
-    metal_out = dsp.pan(metal * 0.12, 0.35)
-    string_out = dsp.pan(strings * 0.3, -0.3)
+    metal_out = process.pan(metal * 0.12, 0.35)
+    string_out = process.pan(strings * 0.3, -0.3)
     return {
         "sample_rate": SR,
         "outputs": {"metal": metal_out, "strings": string_out, "mix": metal_out + string_out},

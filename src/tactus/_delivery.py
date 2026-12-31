@@ -7,7 +7,7 @@ count and offset), `srt` writes a spans lane as subtitles, `curves` samples leve
 and the map at video-frame times. Picture aesthetics (decay, normalization, smoothing) stay
 with the work. `waveform_peaks` is the one owner of the bundle's waveform outline.
 
-Reads: listen.analysis.level · inputs.tool · store.encode_pcm24 · timemap
+Reads: listen.level · runtime.tool · store.encode_pcm24 · timing.timemap
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from . import timemap
+from . import _timemap as timemap
 from ._contracts import write_json
 from .store import encode_pcm24
 
@@ -201,12 +201,12 @@ def web(
         output_cache = WebOutputCache(cache_path)
     ffmpeg = None
     if lossy:
-        from .inputs import tool
+        from ._inputs import tool
 
         ffmpeg = tool("ffmpeg")
     level = None
     if loudness:
-        from .listen.analysis import level
+        from .listen import level
 
     (out / "audio").mkdir()
     entries, mismatched = {}, []
@@ -418,7 +418,7 @@ def curves(
     measures = ["rms"] if measures is None else measures
     if not isinstance(measures, list) or not measures or set(measures) - {"rms", "peak"}:
         raise ValueError('measures must be a nonempty list of "rms" and/or "peak"')
-    from .listen.analysis import level
+    from .listen import level
 
     longest = max(len(audio) for audio in selected.values())
     count = math.ceil(longest * fps / sample_rate)

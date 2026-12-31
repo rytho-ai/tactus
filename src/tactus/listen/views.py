@@ -8,7 +8,7 @@ change the input position heard at each output frame.
 
 import numpy as np
 
-from .. import dsp
+from .. import process as dsp
 from ._view_registry import ViewRegistry
 
 __all__ = [
@@ -114,7 +114,11 @@ def mid(audio: np.ndarray, sample_rate: int) -> np.ndarray:
 
 
 def side(audio: np.ndarray, sample_rate: int) -> np.ndarray:
-    """Monitor (left - right)/2 in both ears. Requires stereo."""
+    """Monitor the side signal S = (left - right) / 2 from stereo input.
+
+    Both output channels carry S, so averaging them to mono preserves S.
+    A stereo side component with channels (S, -S) would cancel in mono.
+    """
     x = _stereo(audio, sample_rate)
     return _both(0.5 * x[:, 0] - 0.5 * x[:, 1])
 
@@ -141,7 +145,7 @@ def varispeed(audio: np.ndarray, sample_rate: int, *, speed: float) -> np.ndarra
     """Read at a positive speed ratio with pitch following speed, keeping the output length.
 
     Slow rates play a prefix. Fast rates leave silence after the last source frame
-    and can alias. Uses dsp.varispeed's float32 linear interpolation.
+    and can alias. Uses process.varispeed's float32 linear interpolation.
     """
     dsp._rate(sample_rate)
     x = dsp._audio(audio)

@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import material
+from tactus._inputs import tree
 from tactus.bridges import reaper
 from tactus.bridges.reaper_support import project as recipe
-from tactus.inputs import tree
+from tactus.sources import material
 
 LIVE = os.environ.get('TACTUS_REAPER_RESOURCE_PATH')
 BUNDLE = os.environ.get('TACTUS_REAPER_BUNDLE')

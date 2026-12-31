@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import timemap
 from tactus.cli import main
-from tactus.listen.analysis import pitch, schema
+from tactus.listen import pitch, schema
+from tactus.timing import timemap
 
 SR = 44100
 

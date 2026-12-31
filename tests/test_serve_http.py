@@ -19,8 +19,8 @@ pytest.importorskip("uvicorn")
 
 import uvicorn
 
-from tactus import RunError
 from tactus._serve_http import bind, create_app, is_loopback
+from tactus.runtime import RunError
 from tactus.serve import Service
 
 WORK = """import numpy as np
@@ -28,7 +28,7 @@ import tactus
 
 def render(*, level=0.25, tape=None):
     if tape is not None and not isinstance(tape, list):
-        raise tactus.InvalidParameters("tape must be a list of steps")
+        raise tactus.runtime.InvalidParameters("tape must be a list of steps")
     return {"sample_rate": 8000, "outputs": {"a": np.full((80, 1), level, dtype=np.float32)}}
 """
 

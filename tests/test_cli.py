@@ -45,7 +45,7 @@ def test_material_add_imports_a_folder_and_prints_a_tree_ref(tmp_path, monkeypat
     ref = report["materials"][str(folder)]
     assert ref.startswith("tree:sha256:")
 
-    from tactus.inputs import material
+    from tactus.sources import material
 
     resolved = material(ref)
     assert (resolved / "piano.sfz").read_text() == "<region> sample=samples/note.wav\n"
@@ -81,7 +81,7 @@ def test_doctor_reports_environment(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["doctor"]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["package"] == "tactus"
-    assert report["version"] == "0.2.0"
+    assert report["version"] == "0.3.0"
     assert report["status"] == "ok"
     assert report["python"]
 
@@ -90,7 +90,7 @@ def test_version_uses_distribution_metadata(capsys: pytest.CaptureFixture[str]) 
     with pytest.raises(SystemExit) as result:
         main(["--version"])
     assert result.value.code == 0
-    assert capsys.readouterr().out.strip() == "tactus 0.2.0"
+    assert capsys.readouterr().out.strip() == "tactus 0.3.0"
 
 
 def test_functional_cli_keeps_python_and_native_logs_off_stdout(tmp_path):
@@ -401,6 +401,7 @@ def test_analyze_help_renders_at_all_three_levels(capsys):
     assert exc.value.code == 0
     detail = capsys.readouterr().out
     assert "integrated_lufs" in detail and "LUFS" in detail
+    assert "tactus.listen.level.loudness" in detail
 
 
 def test_analyze_spectral_passes_a_custom_flag_through_to_params(tmp_path, capsys):
@@ -509,6 +510,41 @@ def test_analyze_brief_prints_only_the_result_fields(tmp_path, capsys):
     assert report["analysis"] == "level.sample_peak"
 
 
+def test_listen_works_without_a_writable_temp_directory(tmp_path, monkeypatch, capsys):
+    import tempfile
+
+    import numpy as np
+    import soundfile as sf
+
+    def unavailable(*args, **kwargs):
+        raise FileNotFoundError("No usable temporary directory")
+
+    wav = tmp_path / "tone.wav"
+    sf.write(wav, np.full(4800, 0.25), 48000)
+    monkeypatch.setattr(tempfile, "mkdtemp", unavailable)
+    assert main(["listen", "level", "rms", str(wav), "--brief"]) == 0
+    assert json.loads(capsys.readouterr().out)["result"]["rms_dbfs"] == pytest.approx(-12.0412)
+
+
+def test_imports_ignore_stale_bytecode_without_leaving_cache_files(tmp_path):
+    import importlib
+    import py_compile
+
+    from tactus import cli
+
+    module = "tactus_stale_import_probe"
+    source = tmp_path / f"{module}.py"
+    source.write_text("VALUE = 1\n")
+    py_compile.compile(str(source), invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    source.write_text("VALUE = 2\n")
+    before = set(tmp_path.rglob("*"))
+    settings = sys.pycache_prefix, sys.dont_write_bytecode
+    with cli._project_imports(tmp_path.resolve()):
+        assert importlib.import_module(module).VALUE == 2
+    assert (sys.pycache_prefix, sys.dont_write_bytecode) == settings
+    assert set(tmp_path.rglob("*")) == before
+
+
 def test_project_import_cleanup_keeps_packages_installed_under_the_project(
     tmp_path, monkeypatch
 ):
@@ -530,3 +566,56 @@ def test_project_import_cleanup_keeps_packages_installed_under_the_project(
     assert "tactus_probe_installed" in sys.modules
     assert "tactus_probe_local" not in sys.modules
     sys.modules.pop("tactus_probe_installed", None)
+
+
+def test_project_import_cleanup_keeps_lazy_modules_in_editable_checkout():
+    # Simulate the package living under the work root, starting with a cold import.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import importlib
+from pathlib import Path
+import tactus
+from tactus import cli
+
+with cli._project_imports(Path(tactus.__file__).resolve().parent.parent):
+    first = tactus.listen
+assert first is importlib.import_module("tactus.listen")
+""",
+        ],
+        check=True,
+    )
+
+
+@pytest.mark.parametrize("args", [
+    ["listen", "--help"],
+    ["analyze", "level", "rms", "--help"],
+    ["listen", "mix", "panning", "stereo.wav"],
+])
+def test_listen_discovery_and_simple_measurements_skip_heavy_imports(tmp_path, args):
+    import soundfile as sf
+
+    sf.write(tmp_path / "stereo.wav", [[0.5, 0.25], [-0.5, -0.25]], 48000)
+    # A fresh process distinguishes CLI startup from modules loaded by other tests.
+    subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+import sys
+from tactus.cli import main
+
+try:
+    status = main(sys.argv[1:])
+except SystemExit as exc:
+    status = exc.code
+assert status == 0
+assert not {"scipy.signal", "scipy.fft", "numba"} & sys.modules.keys()
+""",
+            *args,
+        ],
+        cwd=tmp_path,
+        check=True,
+    )

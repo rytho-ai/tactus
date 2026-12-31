@@ -5,7 +5,7 @@ import builtins
 import numpy as np
 import pytest
 
-from tactus.listen.analysis import _features, _level, _onset, level, rhythm, spectral
+from tactus.listen import _features, _level, _onset, level, rhythm, spectral
 
 
 @pytest.mark.parametrize("window,hop", [(5, 1), (15, 3), (17, 3), (4, 4), (1, 1), (90, 7)])
@@ -108,7 +108,7 @@ def test_owned_analysis_and_dsp_need_no_reference_imports(monkeypatch):
         return original(name, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "__import__", guarded)
-    from tactus import dsp
+    from tactus import process as dsp
 
     x = np.zeros(32000)
     for module in (level, spectral, rhythm):

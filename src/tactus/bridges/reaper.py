@@ -5,7 +5,7 @@ resource_path. Transport, data exchange and completion live here; reaper_support
 selection/project/render mechanics. Notes, routing and instruments stay authored.
 Live project state is external input: pin projects/audio and declare native tools
 when provenance matters. Errors/timeouts never imply rollback or automatic retry.
-Reads: stdlib file queue/time/JSON; inputs.tool; SciPy WAV writer for handoff only.
+Reads: stdlib file queue/time/JSON; runtime.tool; SciPy WAV writer for handoff only.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import time
 import uuid
 from pathlib import Path
 
-from ..inputs import tool
+from .._inputs import tool
 from ._instances import available, select
 
 __all__ = ["BridgeError", "BridgeTimeout", "connections", "execute", "export_project", "script"]

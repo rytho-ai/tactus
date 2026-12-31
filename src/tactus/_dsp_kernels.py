@@ -1,7 +1,7 @@
 """Cached Numba kernels for owned whole-clip DSP loops.
 
 Callers own validation, layout adaptation and finite-output checks. Kernels use
-float64 arrays and preserve the scalar recurrence order from dsp.py, without fastmath.
+float64 arrays and preserve the scalar recurrence order from process.py, without fastmath.
 The ladder processes channels in parallel; each channel's recurrence is unchanged.
 """
 

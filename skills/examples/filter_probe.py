@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from tactus import dsp
+from tactus.process import biquad
 
 RATE = 48_000
 CUTOFF = 1_600
@@ -14,7 +14,7 @@ BLOCK_FRAMES = 127
 
 def process(audio, state=None):
     """Replace this adapter with the processor being checked."""
-    return dsp.biquad(audio, RATE, kind="lowpass", frequency_hz=CUTOFF, state=state)
+    return biquad(audio, RATE, kind="lowpass", frequency_hz=CUTOFF, state=state)
 
 
 def process_blocks(audio, *, keep_state):

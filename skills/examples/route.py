@@ -14,7 +14,7 @@ walk.json: {"steps": [{"room": "hall", "bars": 2}, {"room": "stair", "bars": 4}]
 import numpy as np
 
 import tactus
-from tactus import dsp
+from tactus import process
 from tactus.timing import Clock
 
 RATE = 48_000
@@ -36,12 +36,12 @@ def check(route: dict) -> list[dict]:
     """The route's steps, or InvalidParameters with a message for the player."""
     steps = route.get("steps") if isinstance(route, dict) else None
     if not steps:
-        raise tactus.InvalidParameters("a route needs at least one step")
+        raise tactus.runtime.InvalidParameters("a route needs at least one step")
     for i, step in enumerate(steps):
         if step.get("room") not in ROOMS:
-            raise tactus.InvalidParameters(f"step {i}: room must be one of {sorted(ROOMS)}")
+            raise tactus.runtime.InvalidParameters(f"step {i}: room must be one of {sorted(ROOMS)}")
         if type(step.get("bars")) is not int or step["bars"] < 1:
-            raise tactus.InvalidParameters(f"step {i}: bars must be a whole number above 0")
+            raise tactus.runtime.InvalidParameters(f"step {i}: bars must be a whole number above 0")
     return steps
 
 
@@ -57,7 +57,7 @@ def render(*, route=None):
         walk[start:end] = np.resize(loop, end - start)  # whole loops, cut at a bar line
         spans.append({"start": start, "end": end, "label": step["room"]})
         bar += step["bars"]
-    walk = dsp.fade(walk, RATE, in_s=0.01, out_s=0.2)
+    walk = process.fade(walk, RATE, in_s=0.01, out_s=0.2)
     loop_map = {"grid": CLOCK.grid(1, LOOP_BARS)}
     return {
         "sample_rate": RATE,

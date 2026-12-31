@@ -7,7 +7,7 @@ import pytest
 import soundfile as sf
 
 from tactus.cli import main
-from tactus.run import run
+from tactus.runtime import run
 
 
 @pytest.fixture

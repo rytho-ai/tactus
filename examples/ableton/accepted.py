@@ -8,7 +8,7 @@ import math
 
 from project import render_project
 
-from tactus import load_render
+from tactus.sources import load_render
 
 
 def render(*, project_ref=None, audio_ref=None, bridge_path=None, live_binary=None,

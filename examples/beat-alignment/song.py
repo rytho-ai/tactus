@@ -13,7 +13,7 @@ import numpy as np
 import pytimestretch as pts
 import soundfile as sf
 
-from tactus import material
+from tactus.sources import material
 from tactus.timing import add_at, frame_of
 
 SOURCE = "sha256:c61c2ae027c7dfa5d2f0a507fb5c02d39125b1077ab27653a71fbba1d0cbb8ab"

@@ -21,12 +21,7 @@ from typing import Literal, TypedDict
 import numpy as np
 import soundfile as sf
 
-from .bridges import ableton, bitwig, reaper
-from .bridges.bitwig_support import audio as bitwig_audio
-from .bridges.bitwig_support import selection as bitwig_selection
-from .bridges.bitwig_support._settle import wait_until
-from .bridges.reaper_support import selection as reaper_selection
-from .dawproject import (
+from ._dawproject import (
     AudioTrackSpec,
     MarkerSpec,
     MidiNoteSpec,
@@ -35,6 +30,11 @@ from .dawproject import (
     read_dawproject,
     write_dawproject,
 )
+from .bridges import ableton, bitwig, reaper
+from .bridges.bitwig_support import audio as bitwig_audio
+from .bridges.bitwig_support import selection as bitwig_selection
+from .bridges.bitwig_support._settle import wait_until
+from .bridges.reaper_support import selection as reaper_selection
 
 __all__ = [
     "AudioTrackSpec",
@@ -43,13 +43,16 @@ __all__ = [
     "MidiTrackSpec",
     "ResolvedAudio",
     "ResolvedMidi",
+    "ableton",
     "adopt",
+    "bitwig",
     "clear_override",
     "handoff",
     "list_overrides",
     "normalize_notes",
     "notes_digest",
     "push",
+    "reaper",
     "resolve_audio",
     "resolve_midi",
     "save_audio_override",

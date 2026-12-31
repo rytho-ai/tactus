@@ -4,7 +4,7 @@ import json
 
 import numpy as np
 
-from tactus import dsp
+from tactus import process
 
 RATE = 48_000
 SPACING = 480
@@ -16,7 +16,7 @@ TAIL_FRAMES = 3 * SPACING
 def probe():
     dry = np.zeros((INPUT_FRAMES, 2))
     dry[0, 0] = 1.0
-    wet = dsp.delay(
+    wet = process.delay(
         dry,
         RATE,
         delay_seconds=SPACING / RATE,

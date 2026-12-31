@@ -4,7 +4,7 @@ import math
 
 import numpy as np
 
-from tactus import dsp
+from tactus import process as dsp
 
 BUTTERWORTH_Q = 2**-0.5
 

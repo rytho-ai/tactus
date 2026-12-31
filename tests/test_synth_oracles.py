@@ -99,7 +99,7 @@ def test_saw_harmonic_profile_matches_csound_vco2(tmp_path):
 
 @pytest.mark.parametrize("resonance", [0.0, 0.5, 0.9])
 def test_ladder_small_signal_response_matches_csound_moogladder(tmp_path, resonance):
-    from tactus import dsp
+    from tactus import process as dsp
 
     cutoff = 1200.0
     for i, freq in enumerate((150.0, 600.0, 1200.0, 2400.0, 6000.0)):

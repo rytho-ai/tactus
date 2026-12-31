@@ -1,0 +1,5 @@
+interface:
+  display_name: "Tactus Serve"
+  short_description: "Expose musical controls and serve a work over HTTP"
+policy:
+  allow_implicit_invocation: false

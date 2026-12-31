@@ -8,8 +8,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from tactus import LoadedRender, MaterialError, inputs, load_render, material, render_store, run
-from tactus.inputs import pool, tree
+from tactus import _inputs as inputs
+from tactus import render_store
+from tactus._inputs import pool, tree
+from tactus.runtime import run
+from tactus.sources import LoadedRender, MaterialError, load_render, material
 
 
 @pytest.fixture(autouse=True)
@@ -217,7 +220,8 @@ def test_receipt_and_stage_capture_one_tree_ref(checkpoint, tmp_path):
     ref = tree.add(root)
     source = tmp_path / "work/song.py"
     source.parent.mkdir()
-    source.write_text(f"""from tactus import load_render, stage
+    source.write_text(f"""from tactus.sources import load_render
+from tactus.runtime import stage
 @stage
 def stems():
     saved = load_render({ref!r}, outputs=["bass"])

@@ -3,7 +3,7 @@
 Transport, instance discovery, errors, fresh reads and runtime JS execution belong here.
 Work-authored code owns musical values. Bitwig state is external input.
 
-Reads: _contracts · inputs.tool · _instances · stdlib TCP/JSON
+Reads: _contracts · runtime.tool · _instances · stdlib TCP/JSON
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import uuid
 from pathlib import Path
 
 from .._contracts import json_copy, strict_json
-from ..inputs import ToolError, tool
+from .._inputs import ToolError, tool
 from ._instances import available, select
 
 PROTOCOL = 1

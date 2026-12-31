@@ -9,8 +9,9 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from tactus import material, tool
 from tactus.bridges.reaper_support import audio
+from tactus.runtime import tool
+from tactus.sources import material
 
 RATE, FRAMES = 24000, 192000
 

@@ -13,7 +13,7 @@ for built-in and custom operations.
 - [Listen](#listen)
 - [Export a completed render](#export-a-completed-render)
 - [Attribution boundary](#attribution-boundary)
-- Rendering on request with a loaded work: [`tactus serve`](serve.md)
+- Rendering on request with a loaded work: [`tactus serve`](../serve/references/serve.md)
 
 ## Install and select a work
 
@@ -70,6 +70,17 @@ Use `tactus --project /path/to/work ...` to select a work from elsewhere. Put `-
 before the subcommand. File arguments remain relative to your invoking directory. A work
 pinned to an older Tactus exposes that version's commands; update its dependency deliberately
 to adopt new commands. `uv run tactus ...` remains usable but is unnecessary for daily use.
+
+### Moving a local development work
+
+For a work created with `--tactus-path`, check that the Tactus path in
+`[tool.uv.sources]` still points to the intended checkout. Run `uv sync --locked`
+from the moved work. A change in directory depth can invalidate relative paths
+in `uv.lock` even when the checkout itself has stayed in place.
+
+If uv reports a stale lock, confirm the source path first, then run `uv lock`.
+Review `git diff -- pyproject.toml uv.lock` for unintended dependency changes
+and retry `uv sync --locked` before rendering.
 
 ## Selecting a work's environment
 
@@ -274,7 +285,7 @@ Type parsing does not replace validation inside your function.
 ## Listen
 
 `tactus listen` is the canonical command; `tactus analyze` remains a compatible
-alias. Python uses `tactus.listen.analysis` for DSP and `tactus.listen.models` for
+alias. Python uses `tactus.listen` for DSP and `tactus.listen.models` for
 ML. Work registrations still use `[tool.tactus.analysis]`.
 
 ```python
@@ -333,12 +344,12 @@ Custom functions own their returned metadata; the runtime does not infer or atta
 schema for them. If reusing a builtin result while changing its values or coordinates,
 update its declarations to describe the new result.
 
-Use `from tactus.listen.analysis import schema` to declare custom data with the same public
+Use `from tactus.listen import schema` to declare custom data with the same public
 helpers as builtins. For example, a signed mono waveform observation (channels averaged):
 
 ```python
 import numpy as np
-from tactus.listen.analysis import schema
+from tactus.listen import schema
 
 def waveform(audio, sample_rate):
     samples = audio if audio.ndim == 1 else audio.mean(axis=1)
@@ -374,7 +385,7 @@ them for creative decisions in `render`.
 ## Export a completed render
 
 To hand a saved run to a native REAPER project, register the
-[REAPER bridge exporter](reaper.md#hand-completed-audio-to-reaper).
+[REAPER bridge exporter](../daw/references/reaper.md#hand-completed-audio-to-reaper).
 
 ```bash
 tactus export wav runs/a --out delivery/pcm

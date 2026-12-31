@@ -5,7 +5,8 @@ import math
 import numpy as np
 import pytest
 
-from tactus import dsp, synth
+from tactus import process as dsp
+from tactus import synth
 from tactus._synth_kernels import karplus_strong
 
 SR = 48000
@@ -49,6 +50,94 @@ def test_phase_scalar_per_frame_and_start():
         synth.phase(24000, SR, frames=10)
     with pytest.raises(ValueError, match="frames"):
         synth.phase(100, SR, frames=-1)
+
+
+def test_partials_sum_independent_phases_and_t60_without_normalizing():
+    # At 1 ms both oscillators return to their starting peaks. Only the
+    # first has completed its T60, the second has completed one third.
+    out = synth.partials(
+        [1000, 3000], SR, frames=145, amplitudes=[2, 0.5],
+        phases=[0.25, -0.25], decays_s=[0.001, 0.003],
+    )
+    assert out.shape == (145,) and out.dtype == np.float64
+    np.testing.assert_allclose(out[[0, 48, 144]], [1.5, -0.048, 2e-9 - 0.0005], atol=1e-14)
+
+
+def test_partials_steady_shared_controls_and_empty_render():
+    hz = np.array([12000, -6000])
+    before = hz.copy()
+    out = synth.partials(hz, SR, frames=5, amplitudes=0.5)
+    root = math.sqrt(0.5)
+    np.testing.assert_allclose(out, [0, (1 - root) / 2, -0.5, (-1 - root) / 2, 0], atol=1e-15)
+    np.testing.assert_array_equal(hz, before)
+    shared = synth.partials(hz, SR, frames=49, amplitudes=1, phases=0.25, decays_s=0.001)
+    np.testing.assert_allclose(shared[[0, 48]], [2, 0.002])
+    assert synth.partials(hz, SR, frames=0, amplitudes=1).shape == (0,)
+
+
+@pytest.mark.parametrize(("kwargs", "field"), [
+    ({"freqs_hz": []}, "freqs_hz"),
+    ({"freqs_hz": [[200]]}, "freqs_hz"),
+    ({"freqs_hz": [SR / 2]}, "Nyquist"),
+    ({"freqs_hz": [np.nan]}, "freqs_hz"),
+    ({"amplitudes": [1]}, "amplitudes"),
+    ({"phases": [0, np.inf]}, "phases"),
+    ({"decays_s": [0.1, 0]}, "decays_s"),
+    ({"decays_s": [-1, 1]}, "decays_s"),
+    ({"decays_s": [0.5]}, "decays_s"),
+])
+def test_partials_reject_invalid_banks(kwargs, field):
+    args = {"freqs_hz": [100, 200], "sample_rate": SR, "frames": 5, "amplitudes": 1}
+    with pytest.raises(ValueError, match=field):
+        synth.partials(**(args | kwargs))
+
+
+def test_wavetable_wraps_within_rows_and_scans_across_rows():
+    # Halfway across the seam at start, reverse into the middle of each row.
+    bank = np.array([[0, 2, 4, 6], [4, 6, 8, 10], [12, 14, 16, 18]])
+    out = synth.wavetable(
+        [-6000, -12000, 0, 6000, 0], SR, frames=5, table=bank,
+        position=[0, 0.25, 0.5, 0.75, 1], phase=-0.125,
+    )
+    # Cycle positions: 0.875, 0.75, 0.50, 0.50, 0.625.
+    np.testing.assert_array_equal(out, [3, 8, 8, 12, 17])
+    assert out.dtype == np.float64
+
+
+def test_wavetable_single_cycle_reverse_and_scalar_position():
+    wave = np.array([0, 2, 0, -2], dtype=np.float32)
+    wave.flags.writeable = False
+    for table in (wave, wave[None, :]):
+        out = synth.wavetable(-6000, SR, frames=9, table=table)
+        np.testing.assert_array_equal(out, [0, -1, -2, -1, 0, 1, 2, 1, 0])
+        assert out.dtype == np.float64
+        assert synth.wavetable(100, SR, frames=0, table=table).shape == (0,)
+    out = synth.wavetable(12000, SR, frames=4, table=[wave, -wave], position=0.25)
+    np.testing.assert_array_equal(out, [0, 1, 0, -1])
+    seam = synth.wavetable(0, SR, frames=1, table=[1, 0], phase=-1e-18)
+    assert seam[0] == pytest.approx(1)
+
+
+@pytest.mark.parametrize(("kwargs", "field"), [
+    ({"table": []}, "table"),
+    ({"table": [[0]]}, "table"),
+    ({"table": np.empty((0, 2))}, "table"),
+    ({"table": [[[0, 1]]]}, "table"),
+    ({"table": [0, np.inf]}, "table"),
+    ({"position": [-0.1, 1]}, "position"),
+    ({"position": 1.01}, "position"),
+    ({"position": np.nan}, "position"),
+    ({"position": [0]}, "position"),
+    ({"freq_hz": -SR / 2}, "Nyquist"),
+])
+def test_wavetable_rejects_invalid_controls(kwargs, field):
+    args = {"freq_hz": 220, "sample_rate": SR, "frames": 2, "table": [0, 1]}
+    with pytest.raises(ValueError, match=field):
+        synth.wavetable(**(args | kwargs))
+
+
+def test_synthesis_bank_exports():
+    assert {"partials", "wavetable"} <= set(synth.__all__)
 
 
 def test_sine_frequency_and_phase_modulation_sidebands():

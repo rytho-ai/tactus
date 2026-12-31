@@ -20,8 +20,8 @@ import numpy as np
 import soundfile as sf
 
 from ._contracts import RunError, write_json
+from ._inputs.pool import hash_file
 from .commands import Command
-from .inputs.pool import hash_file
 from .provenance import begin, finish
 from .render_store import read_published
 
@@ -61,6 +61,13 @@ def _attachments(value, directory: Path | None, arrays: dict):
     return value
 
 
+def audio_files(command: Command) -> tuple[str, ...]:
+    """Array arguments supplied as file paths for built-in analysis commands."""
+    if command.project is None and command.name == "mix.tonal_balance":
+        return ("reference_audio",)
+    return ()
+
+
 def _measure(path, output, audio, rate, command, params, out, input_hash, visualization=None):
     directory = None
     created = False
@@ -68,8 +75,25 @@ def _measure(path, output, audio, rate, command, params, out, input_hash, visual
         fn = command.load()
         before = begin(command, out.resolve() if out else None)
         kwargs = dict(params)
+        references = {}
+        for key in audio_files(command):
+            if kwargs.get(key) is None:
+                continue
+            source = Path(kwargs[key])
+            try:
+                references[key] = hash_file(source)
+                kwargs[key], ref_rate = sf.read(source, dtype="float64")
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise RunError("invalid_request", "request", f"could not read {source}: {exc}") from exc
+            if ref_rate != rate:
+                raise RunError(
+                    "invalid_request", "request",
+                    f"{key} sample rate {ref_rate} Hz differs from input {rate} Hz",
+                )
         if out is not None:
             identity = [str(path.resolve()), input_hash, params, before["callable"]]
+            if references:
+                identity.append(references)
             if visualization is not None:
                 identity.append({"visualization": visualization})
             token = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()[:16]
@@ -83,7 +107,7 @@ def _measure(path, output, audio, rate, command, params, out, input_hash, visual
         if not isinstance(result, dict):
             raise TypeError("analysis must return a dict")
         if visualization is not None:
-            from .listen.analysis import image
+            from .listen import image
 
             if directory is None:
                 raise ValueError("image output requires --out DIR")
@@ -106,6 +130,10 @@ def _measure(path, output, audio, rate, command, params, out, input_hash, visual
             "input_sha256": input_hash,
             "provenance": finish(command, out.resolve() if out else None, before),
         }
+        for key, digest in references.items():
+            if hash_file(Path(params[key])) != digest:
+                raise ValueError(f"{key} changed during execution")
+            report[f"{key}_sha256"] = digest
         if visualization is not None:
             report["visualization"] = {**visualization, "file": str(directory / "image.svg")}
         if output is not None:

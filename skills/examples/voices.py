@@ -6,7 +6,7 @@ choices, not defaults. Change any of them; every block is an ordinary function.
 
 import numpy as np
 
-from tactus import dsp, synth
+from tactus import process, synth
 
 SR = 48000
 MOTIF = [(0.0, 74, 0.35), (0.5, 79, 0.35), (1.0, 76, 0.7), (2.0, 81, 0.35), (2.5, 79, 0.9)]
@@ -29,9 +29,9 @@ def lead_note(freq, seconds, *, detune_cents, scoop_semitones, brightness):
     ) / 3
     voices += 0.3 * synth.pulse(pitch / 2, SR, frames=frames, width=0.3)
     cutoff = synth.envelope(900.0, [(0.02, 9000.0 * brightness, 3), (seconds, 1800.0, -2)], SR, frames=frames)
-    filtered = dsp.svf(voices, SR, mode="lowpass", cutoff_hz=cutoff, q=2.5)
+    filtered = process.svf(voices, SR, mode="lowpass", cutoff_hz=cutoff, q=2.5)
     amp = synth.envelope(0.0, [(0.005, 1.0, 0), (seconds - 0.035, 0.7, -2), (0.03, 0.0, 0)], SR, frames=frames)
-    return dsp.saturate(filtered * amp, SR, drive_db=10, mix=0.4)
+    return process.saturate(filtered * amp, SR, drive_db=10, mix=0.4)
 
 
 def bell_note(freq, seconds, *, ratio, index):
@@ -57,8 +57,8 @@ def render(*, detune_cents=14.0, scoop_semitones=2.0, brightness=0.8, bell_ratio
         chime = bell_note(float(hz(midi - 12)), 1.4, ratio=bell_ratio, index=bell_index)
         end = min(total, start + len(chime))
         bell[start:end] += chime[: end - start]
-    lead_stereo = dsp.pan(lead * 0.35, -0.2)
-    bell_stereo = dsp.pan(bell * 0.2, 0.3)
+    lead_stereo = process.pan(lead * 0.35, -0.2)
+    bell_stereo = process.pan(bell * 0.2, 0.3)
     return {
         "sample_rate": SR,
         "outputs": {"lead": lead_stereo, "bell": bell_stereo, "mix": lead_stereo + bell_stereo},

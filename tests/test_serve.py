@@ -12,9 +12,9 @@ import numpy as np
 import pytest
 import soundfile as sf
 
-from tactus import RunError
 from tactus.cli import main as cli
 from tactus.render_store import prune, read_published
+from tactus.runtime import RunError
 from tactus.serve import Service
 
 WORK = """import os
@@ -26,7 +26,7 @@ LOADED_BY = os.getpid()
 
 def render(*, level=0.25, tape=None, wait=0.0, crash=False):
     if tape is not None and not isinstance(tape, list):
-        raise tactus.InvalidParameters("tape must be a list of steps")
+        raise tactus.runtime.InvalidParameters("tape must be a list of steps")
     if crash:
         raise RuntimeError("boom")
     if wait:
@@ -282,7 +282,7 @@ def test_a_broken_edit_fails_the_request_and_a_fix_loads_again(service, tmp_path
 
 
 def test_import_time_materials_stay_in_every_receipt(tmp_path, monkeypatch):
-    from tactus.inputs import pool
+    from tactus._inputs import pool
 
     monkeypatch.setenv("TACTUS_POOL", str(tmp_path / "pool"))
     root = tmp_path / "work"
@@ -291,7 +291,7 @@ def test_import_time_materials_stay_in_every_receipt(tmp_path, monkeypatch):
     sample.write_bytes(b"material bytes")
     ref = f"sha256:{pool.put(sample)}"
     (root / "song.py").write_text(
-        "import numpy as np\nfrom tactus import material\n"
+        "import numpy as np\nfrom tactus.sources import material\n"
         f"PATH = material({ref!r})\n"
         "def render():\n"
         "    return {'sample_rate': 8000, 'outputs': {'a': np.zeros(8)}}\n"

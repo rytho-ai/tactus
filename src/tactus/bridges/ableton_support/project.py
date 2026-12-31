@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from ... import material
+from ...sources import material
 from ...store import validate_name
 from .. import ableton
 from ._mac_ui import new_set, open_set, save_copy

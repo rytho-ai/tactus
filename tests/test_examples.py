@@ -1,8 +1,8 @@
-"""Regression tests for the shipped examples: run each through `tactus.run` and compare
+"""Regression tests for the shipped examples: run each through `tactus.runtime.run` and compare
 decoded PCM against the preserved baselines for the shipped run-based examples.
 
 Cases that need pinned materials skip, naming the missing digest, when this machine's
-pool does not have them (`tactus.inputs.pool.has`); everything else always runs.
+pool does not have them (`tactus._inputs.pool.has`); everything else always runs.
 The synthetic/no-drums case also has an independently captured macOS ARM64
 reference from the pre-port source (tests/fixtures/README.md).
 """
@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 import soundfile as sf
 
-from tactus import run
-from tactus.inputs import pool
+from tactus._inputs import pool
+from tactus.runtime import run
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 FUNCTIONAL = REPO_ROOT / "examples" / "functional"
