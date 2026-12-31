@@ -1,5 +1,5 @@
 interface:
   display_name: "Tactus Resources"
-  short_description: "Find and verify samples and audio plugins"
+  short_description: "Find curated sounds, search Splice and verify inputs"
 policy:
   allow_implicit_invocation: false

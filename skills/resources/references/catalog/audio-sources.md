@@ -1,4 +1,8 @@
-# Downloadable audio sources
+# Audio catalog
+
+This inventory includes leads, checked downloads and exclusions. See
+[curated instruments](../curated/instruments.md) for specific sounds chosen by ear
+and [curated sources](../curated/sources.md) for recommended platforms.
 
 Use this when selecting audio to acquire. The creator-pack and recording tables record
 a baseline of **23 sources** with
@@ -27,6 +31,35 @@ For free sources requiring human login, email checkout or API enrollment, see
 [verified email checkout packs](#free-sample-packs-with-email-checkout).
 [Unresolved free access](#unresolved-free-access) is separate.
 Later-dated additions are outside the baseline totals above.
+
+## Sampled instruments
+
+These additional sources are outside the baseline counts. Check each supplied
+license for the planned use, including any distribution of raw samples.
+The listening selections do not establish that a given sampler is installed
+or that its native format loads directly in Tactus.
+
+### Felt and Fog
+
+Choose [Felt & Fog Free Edition by Renger Koning](https://www.decentsamples.com/product/felt-and-fog-by-renger-koning/?variant=trial)
+for Decent Sampler. Select the Hoffmann Felted layer in the free edition.
+Keep the preset and associated samples together. Check the download conditions
+and included terms separately from those for the full collection.
+
+### Black and Green
+
+[Karoryfer Black & Green](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars)
+contains two electric guitars. Keep the instrument's relative sample paths
+and license file. Use the Green program for the Gretsch Anniversary. Follow
+the project's installation notes for the intended SFZ player.
+
+### FluidR3 GM
+
+Locate the FluidR3 GM SoundFont, available for example in Debian's
+[fluid-soundfont-gm](https://packages.debian.org/stable/fluid-soundfont-gm).
+Record the exact SF2 file, its terms and the player used. In the melodic GM
+bank, select program 11 for Vibraphone or 10 for Music Box (zero-based).
+A one-based display shows 12 and 11 respectively.
 
 ## Creator libraries and sample packs
 
@@ -86,9 +119,9 @@ complete SFZ/ARIA patch were not tested.
 phrase with actual recorded dynamic-layer selection, both natural and warmer
 treatments, against identical backing with matched playback loudness. Tests
 verified distinct soft/hard source recordings, attack-level differences and
-clean damping. Paul rejected both rendered treatments as fake/plasticky. This is
-negative listening evidence for those renditions, not a quality recommendation;
-the raw recordings, sampler, articulation and processing have not been isolated
+clean damping. Both treatments were rejected in listening tests for a plasticky sound. This is
+negative listening evidence for those renditions, not a quality recommendation.
+The raw recordings, sampler, articulation and processing have not been isolated
 to establish the cause. Keep the acquisition evidence separate from that verdict.
 
 ### Karoryfer Emilyguitar
@@ -307,7 +340,7 @@ Checked **2026-10-15**. Free acquisition, account requirements and release right
 separate. The two downloaded MP3s below passed full FFmpeg and SoundFile decoding with
 empty error output, positive frames and finite samples. They are publisher-offered MP3
 downloads, not converted previews. These conditional entries are outside the 23-source
-recommendation totals above.
+baseline counts above.
 
 | Library | Free access and actual check | Use conditions / remaining scope |
 |---|---|---|

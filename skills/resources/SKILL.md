@@ -1,24 +1,48 @@
 ---
 name: resources
-description: Find and verify samples, loops, free instruments and effects. Check license terms, audio and plugin behavior, then record provenance and pin inputs for Tactus.
+description: Choose curated instruments and sources, explore the wider catalog, find local or online samples and plugins, and verify and pin Tactus inputs. Includes Splice files and optional Splice MCP.
 disable-model-invocation: true
 ---
 
-# Resources: Acquire & Verify Audio and VSTs
+# Choose and verify sounds for Tactus
 
-Turn a musical need into verified local audio or a tested VST bundle with explicit license and provenance records. Never trust HTTP 200, file extensions, or title tags alone.
+Honor a named source, sound, budget or local-only request. Inspect the work and
+the user's existing files first. For personal items, use `tactus library list`
+and `tactus library show ITEM`. [Keep a reusable copy](../tactus/references/deep-modules.md#keep-a-reusable-copy)
+where permitted, or pin the selected material privately.
 
-For previously collected items, inspect `tactus library list` and `tactus library show ITEM`
-before searching online. [Copy reusable inputs into the work](../tactus/references/deep-modules.md#keep-a-reusable-copy)
-so it can run independently of a personal collection. Use the catalogs below as
-starting points and recheck current terms for the chosen item.
+## Choose a route
 
-## 1. Acquire & verify audio samples/loops
+For an open-ended recommendation, start with **Curated**. Open only the
+relevant **Catalog** section if the picks do not fit, the user wants more
+options, or you need the exact build or license evidence.
 
-1. **Source & license check:** Start from [audio sources](references/audio-sources.md), then check the official item page for actual license terms (CC0, CC-BY, commercial/modification limits). For login/email/credit-gated sites, hand the exact official URL and license terms to the human to download rather than signing in on their behalf.
-2. **Decode and hash locally:** Decode the entire file with SoundFile or FFmpeg, inspect the actual sample rate/channel count/duration and reject HTML or error responses. Hash the bytes with SHA-256 and retain the checks with provenance. A successful download or plausible extension is insufficient.
-3. **Verify musical content:** Before building on a sample, confirm its actual pitch/root or tempo with [listen](../listen/SKILL.md) (a file titled `"A5"` may be a chord, not a single note; check CLAP similarity against the requested sound).
-4. **Save provenance beside the material (`provenance.json`):**
+| Need | Read |
+|---|---|
+| A particular musical role | [Curated instruments and voicings](references/curated/instruments.md) |
+| Where to look for sounds | [Curated sources](references/curated/sources.md) |
+| More choices or technical evidence | [Audio and sample packs](references/catalog/audio-sources.md) · [VST instruments](references/catalog/vst-sources.md#instruments) · [effects](references/catalog/vst-sources.md#effects) |
+| An original file | [Splice local files and optional MCP](references/acquisition/splice.md) · [other tools and publisher downloads](references/acquisition/external-tools.md) |
+
+For effects and sample packs, the catalog currently offers candidates only.
+A source recommendation never endorses every asset on that platform.
+For a recommendation alone, explain the musical fit and limits. Stop before
+acquiring anything unless the task calls for it.
+
+## Audio files
+
+1. **Check the item.** Confirm price, access and license for the actual use
+   (music, modification, attribution, redistribution). Follow the acquisition
+   guide for the chosen source. Distinguish a preview from an original.
+2. **Decode and hash locally.** Decode the entire file with SoundFile or FFmpeg.
+   Check the sample rate, channels and duration. Reject HTML, error responses
+   and incomplete audio. Record the SHA-256 of the original file.
+3. **Check musical fit.** Use [listen](../listen/SKILL.md) to audition the
+   shortlist in context and verify pitch or tempo when relevant. Report
+   untested qualities if you cannot hear the result.
+4. **Save provenance** beside the material in `provenance.json`. Use public,
+   stable URLs only. Omit a private or expiring download URL and record an
+   asset ID when available. Example:
    ```json
    {
      "title": "Dry Jazz Kick 01",
@@ -40,10 +64,14 @@ starting points and recheck current terms for the chosen item.
    ```
    See [Inputs](../references/runtime.md#inputs) for file vs folder (`tree:sha256:...`) refs.
 
-## 2. Acquire & verify VST instruments/effects
+## VST instruments and effects
 
-1. **Choose & download:** Consult [VST sources](references/vst-sources.md) for reviewed free builds matching OS, CPU architecture, and format (VST3/AU). Keep full free editions distinct from trials; retain version, URL, SHA-256, license, and required factory data.
-2. **Test in an isolated Tactus run:** Declare the bundle with `tool()` and verify actual audio output (compare MIDI note vs no-note control for instruments; wet vs dry for effects) — parameter enumeration alone does not prove it makes sound:
+1. **Choose a build.** Check the [VST catalog](references/catalog/vst-sources.md)
+   for the matching OS, architecture and format. Distinguish free editions
+   from trials. Retain version, official URL, SHA-256, license and factory data.
+2. **Test in an isolated Tactus run.** Declare the bundle with `tool()` and
+   verify the audio output. Compare a MIDI note against a no-note control for
+   instruments, or wet against dry for effects. For example:
    ```python
    from mido import Message
    from pedalboard import load_plugin
@@ -59,4 +87,16 @@ starting points and recheck current terms for the chosen item.
    Message times are absolute seconds; this API takes MIDI messages, not sampler
    `(start_s, pitch, duration_s, velocity)` note tuples.
    See [Plugin helpers](../references/runtime.md#helpers-from-tactus-import-plugin).
-3. **Report scope honestly:** Label OS, architecture, format, and checks actually run (a Linux VST3 pass does not certify macOS AU). Keep audio and VST catalogs maintained separately in `references/audio-sources.md` and `references/vst-sources.md`.
+3. **Report the tested scope.** Give the OS, architecture, format and checks
+   actually run. A Linux VST3 pass does not certify macOS AU.
+
+## Maintaining the lists
+
+Keep discovery leads, checks, failures and terms in the catalog. Promote an
+exact sound to Curated only after hands-on use, listening in context and an
+explicit maintainer endorsement. Explain what it adds, which setting was heard
+and when to avoid it. For a source, require maintainer approval
+based on actual use and explain which searches it handles well.
+Keep provider instructions in acquisition guides and link to the evidence.
+Record unresolved rights or compatibility even for a favorite. A review,
+download or successful render alone cannot promote an entry.

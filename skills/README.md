@@ -11,7 +11,7 @@ sound design, rendering, candidate adoption, delivery and navigation to speciali
 | Explicit skill | When to use it |
 |---|---|
 | [listen](listen/SKILL.md) | Audition filtered views, compare mixes and measure audio |
-| [resources](resources/SKILL.md) | Find and verify samples, free instruments and effects |
+| [resources](resources/SKILL.md) | Choose curated sounds and sources, explore the catalog, and acquire verified inputs |
 | [serve](serve/SKILL.md) | Expose controls and outputs to apps or agents and manage a local HTTP service |
 | [daw](daw/SKILL.md) | Exchange projects or work in REAPER, Ableton Live or Bitwig Studio |
 
