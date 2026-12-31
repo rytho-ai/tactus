@@ -13,6 +13,10 @@ the source, work-local assets, `pyproject.toml` and `uv.lock` so the receipt poi
 to a recoverable version. The plugin and the Python
 [runtime](../references/runtime.md#creating-a-work) install separately.
 
+## Check the sound
+
+For sound decisions, hear the passage before editing and the latest version before approving it. Use native audio input such as multimodal `read_file`, not base64 text. Check final levels and exact values with measurements. Use semantic search for large unlabeled collections. Follow the user's workflow. Without audio input, say so and use available evidence.
+
 ## Make the next edit easy
 
 - Let `render(*, ...)` tell the story of the piece. Follow named parts down to
