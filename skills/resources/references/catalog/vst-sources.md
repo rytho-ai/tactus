@@ -1,4 +1,8 @@
-# Free VST instruments and effects
+# Catalog of free VST instruments and effects
+
+For listening picks, start with [curated instruments](../curated/instruments.md).
+Catalog entries document reviews, builds and host checks. A passed signal test
+does not establish musical preference.
 
 Choose by musical purpose from **eleven instruments and ten effects**. Check the
 tested platform and build before downloading. Two grand pianos have separate
@@ -243,8 +247,8 @@ Rendered music rights were not separately assessed.
 
 Use `pedalboard.load_plugin(str(tool("/absolute/path/Plugin.vst3")))` in a work;
 retain the downloaded package and the factory data it needs. Consult the
-[runtime helpers](../../references/runtime.md#helpers-from-tactus-import-plugin) and
-[Tactus](../../tactus/SKILL.md) for MIDI/effect rendering and receipted audio.
+[runtime helpers](../../../references/runtime.md#helpers-from-tactus-import-plugin) and
+[Tactus](../../../tactus/SKILL.md) for MIDI/effect rendering and receipted audio.
 Read back parameter values: requested Nova 400 Hz resolved to 401 Hz, and Dragonfly's
 2-second decay resolved to 2.0008 seconds. With `plugin.set_param`, specify `unit="s"`
 for that decay rather than assuming a unitless number means seconds.

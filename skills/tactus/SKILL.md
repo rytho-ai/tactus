@@ -42,7 +42,7 @@ specialists can also be opened directly. Reading a guide requires no second comm
 | Write C or C++ DSP, bind a library or replace a resonator | [Native audio ABI](references/native.md) |
 | Reuse local code or samples across works | [Personal library](references/deep-modules.md#keep-a-reusable-copy) |
 | Hear a detail, measure a mix or compare sounds | [Listen](../listen/SKILL.md) · [mix measurements](../listen/references/metrics.md) · [loop checks](../listen/references/joins.md) |
-| Find, verify and pin external audio or plugins | [Resources](../resources/SKILL.md) · [samples](../resources/references/audio-sources.md) · [free VSTs](../resources/references/vst-sources.md) |
+| Choose a sound, find Splice samples or verify external audio and plugins | [Resources](../resources/SKILL.md) for curated picks, catalog evidence and acquisition |
 | Hand off a project or work in an open DAW | [DAW](../daw/SKILL.md) · [identify the live target](../daw/references/first-read.md) |
 | Expose part of a work to an app or agent, design inputs, or manage a render service | [Serve](../serve/SKILL.md) · [HTTP contract](../serve/references/serve.md) |
 | Deliver an offline player, time map, subtitles or synced video | [Players and visuals](references/players.md) |

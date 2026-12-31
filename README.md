@@ -258,7 +258,7 @@ parts, rendering, revision and delivery. Its guide links directly to each specia
 | Open explicitly | Purpose |
 |---|---|
 | [listen](skills/listen/SKILL.md) | Audition views, compare mixes and measure audio |
-| [resources](skills/resources/SKILL.md) | Find, verify and pin samples, instruments and effects |
+| [resources](skills/resources/SKILL.md) | Choose curated sounds and sources, explore the catalog, verify and pin inputs |
 | [serve](skills/serve/SKILL.md) | Design a callable musical interface and manage a local render service |
 | [daw](skills/daw/SKILL.md) | Exchange projects, control a DAW and adopt edits |
 

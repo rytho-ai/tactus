@@ -258,7 +258,9 @@ adapter 與各種動態 Max／plugin 的可攜狀態處方；普通 Python／Max
 
 音檔請求的成功交付是實際音檔與來源紀錄；搜尋頁、試聽串流、下載工具與 plugin installer 都不能替代音檔。零元取得、登入門檻、使用授權與檔案有效性分別記錄；測過一筆素材不代表整站全部免費可用。純取得素材不需要 render；外掛出聲測試與繼續創作接回 tactus 及既有 run receipt 流程。見 [resources](../skills/resources/SKILL.md)。
 
-[VST 清單](../skills/resources/references/vst-sources.md) 依用途精選有具體評介支持的免費外掛，記錄評價來源與日期，不以數量或杜撰評分代替推薦理由。每項分開列出 OS／架構、格式、版本、下載與授權、factory data 需求、載入／音訊處理／GUI 的實測範圍；歷史口碑不代表當前 build 相容。Native 測試以獨立 process 執行，保留警訊與失敗；在一個 Linux VST3 上通過的短測試不延伸成所有平台、預設與長時間穩定性的承諾。軟體再散布權與產生音樂的使用條件分開核對。
+開放式推薦先看[精選音色](../skills/resources/references/curated/instruments.md)與[精選來源](../skills/resources/references/curated/sources.md)。精選音色限實際使用、試聽並經維護者認可的版本或設定。推薦平台只表示它適合尋找某類素材。以 Splice 為例，本機檔案與 MCP 是同一平台的兩種[取得方式](../skills/resources/references/acquisition/splice.md)。已有指定素材或本機限制時，先依使用者要求處理。
+
+[音檔目錄](../skills/resources/references/catalog/audio-sources.md)保留候選、驗證範圍與排除理由。[VST 目錄](../skills/resources/references/catalog/vst-sources.md) 依用途整理有具體評介支持的免費外掛，記錄評價來源與日期，不以數量或杜撰評分代替推薦理由。每項分開列出 OS／架構、格式、版本、下載與授權、factory data 需求、載入／音訊處理／GUI 的實測範圍；歷史口碑不代表當前 build 相容。Native 測試以獨立 process 執行，保留警訊與失敗；在一個 Linux VST3 上通過的短測試不延伸成所有平台、預設與長時間穩定性的承諾。軟體再散布權與產生音樂的使用條件分開核對。
 
 ## 時間表達：Temporal abstraction 有價值，但 clock 可選
 
