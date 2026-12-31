@@ -1,6 +1,6 @@
 ---
 name: tactus
-description: Use Tactus to create, revise, render and deliver music in Python, work with its CLI and library, or find the right Tactus workflow for listening, samples, DAWs and callable music.
+description: For Tactus tasks, open this entry first and follow only the guides linked from this installation. Avoid mixing it with other installed versions. Use Tactus to create, revise, render and deliver music in Python, work with its CLI and library, or find the right Tactus workflow for listening, samples, DAWs and callable music.
 ---
 
 # Make music with Tactus
