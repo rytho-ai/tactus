@@ -1,6 +1,6 @@
 ---
 name: tactus
-description: Use Tactus to create, revise, render and deliver music in Python, work with its CLI and library, or find the right Tactus workflow for listening, samples, DAWs and callable music.
+description: For Tactus tasks, open this entry first and follow only the guides linked from this installation. Avoid mixing it with other installed versions. Use Tactus to create, revise, render and deliver music in Python, work with its CLI and library, or find the right Tactus workflow for listening, samples, DAWs and callable music.
 ---
 
 # Make music with Tactus
@@ -12,6 +12,10 @@ and a [minimal render](../examples/minimal.py). Before the first render, commit
 the source, work-local assets, `pyproject.toml` and `uv.lock` so the receipt points
 to a recoverable version. The plugin and the Python
 [runtime](../references/runtime.md#creating-a-work) install separately.
+
+## Check the sound
+
+For sound decisions, hear the passage before editing and the latest version before approving it. Use native audio input such as multimodal `read_file`, not base64 text. Check final levels and exact values with measurements. Use semantic search for large unlabeled collections. Follow the user's workflow. Without audio input, say so and use available evidence.
 
 ## Make the next edit easy
 
